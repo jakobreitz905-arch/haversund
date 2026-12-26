@@ -16,6 +16,11 @@ run/max_fps=0
 [autoload]
 
 Zeit="*res://skripte/zeit.gd"
+Einstellungen="*res://skripte/einstellungen.gd"
+Eingabe="*res://skripte/eingabe.gd"
+Ton="*res://skripte/ton.gd"
+Wirkung="*res://skripte/wirkung.gd"
+Spiel="*res://skripte/spiel.gd"
 
 [display]
 
@@ -23,6 +28,14 @@ window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[navigation]
+
+3d/default_cell_size=0.15
+3d/default_cell_height=0.15
+3d/default_edge_connection_margin=0.45
+3d/warnings/navmesh_edge_merge_errors=false
+3d/warnings/navmesh_cell_size_mismatch=false
 
 [physics]
 

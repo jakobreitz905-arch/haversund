@@ -1,0 +1,263 @@
+class_name Auftraege extends Node3D
+## Rahmen fuer die Geschichte: Gespraeche, Ziele, Zwischenstaende, Neustart. Die acht Auftraege selbst stehen in geschichte.gd
+const ICH:="Mika"
+const LISTE:=["Heimkehr","Der Kompass","Der Mann mit der Weste","Nachtschicht","Kaikampf","Heiße Fracht","Leuchtfeuer","Sturmnacht"]
+const LOHN:=[10,40,50,60,60,80,80,250]
+const MODELL:={"Hauke Tamms":"Gardener_Male_01","Birte Lönn":"Female_Adult_09","Inken Sörgel":"Female_Adult_14","Eckhard Rolvering":"Male_Adult_03","Dierk Stang":"Business_Male_04","Wachführer Janssen":"Police_Male_03","Wachtmeisterin Tietje":"Police_Female_01","Kapitän Bohlen":"Pilot_Male_03","Frauke":"Female_Adult_13","Jonte":"Male_Adult_05","Dieb":"Male_Adult_11"}
+signal takt
+var aktiv:=false;var nr:=-1;var aktiv_wieder:=-1;var cp:=0;var _tok:=0;var cpd:={};var _dt:=.016
+var dinge:Array=[];var punkte:Array=[];var rest:Array=[];var rollen:={};var offen:Array=[];var zu:Array=[];var bahn_zu:=false
+var _wartet:="";var _wartet_l:Passant;var g:Geschichte;var ueberspringen:=false
+func _ready()->void:g=Geschichte.new();g.a=self
+func _physics_process(dt:float)->void:
+	_dt=dt;takt.emit()
+	if Engine.get_physics_frames()%30==0 and rest.size()>0 and Spiel.spieler:
+		for i in range(rest.size()-1,-1,-1):
+			var x=rest[i];if not is_instance_valid(x):rest.remove_at(i);continue
+			if x is Node3D and x.global_position.distance_to(Spiel.spieler.global_position)>42.0:_frei(x);rest.remove_at(i)
+func _frei(x:Variant)->void:
+	if not is_instance_valid(x):return
+	if x is Passant:Spiel.leute.leute.erase(x)
+	if x is Fahrzeug:
+		Spiel.verkehr.autos.erase(x);if x.fahrer is Spieler:x.fahrer.aussteigen(true)
+	x.queue_free()
+# ---- Ablauf --------------------------------------------------------------
+func starte(i:int,ab:=0)->void:
+	_tok+=1;aktiv=true;nr=i;aktiv_wieder=i;cp=ab;Spiel.fahndung_aus=false;var t:=_tok;Spiel.hud.auftrag(LISTE[i],"")
+	if ab==0 and cpd.get("nr",-1)!=i:cpd={"nr":i,"ort":Spiel.spieler.global_position,"blick":Spiel.spieler.rotation.y,"stunde":Zeit.stunde}
+	var gut:bool=await g.lauf(i,ab)
+	if t!=_tok or not gut:return
+	_fertig(i)
+func _fertig(i:int)->void:
+	_tok+=1;aktiv=false;aktiv_wieder=-1;cpd={};Spiel.stand.auftrag=i+1;Spiel.spieler.geld+=LOHN[i];_aufraeumen(false);Spiel.hud.titel("Auftrag abgeschlossen",LISTE[i]+"   +%d Taler"%LOHN[i],4.5);Ton.spiele("erfolg",-3.0);Ton.musik("");Spiel.fahndung_setzen(0);Spiel.geheim.aufbauen();Spiel.speichern(false)
+	if i==7:Spiel.stand.fertig=true;Spiel.speichern(false)
+	vorbereiten()
+func gescheitert_still()->void:
+	_tok+=1;aktiv=false;aktiv_wieder=nr;_aufraeumen(true);if Spiel.in_gespraech:_gespraech_ende()
+func scheitere(grund:String)->void:
+	gescheitert_still();Spiel.hud.titel("Nicht geschafft",grund,3.2);Ton.spiele("scheitern",-4.0);Spiel.laeuft=false;await get_tree().create_timer(2.4).timeout;await Spiel.hud.blende(1.0,.6);Spiel.laeuft=true;await neu_starten()
+func neu_starten(_nach_ko:=false)->void:
+	var i:=aktiv_wieder if aktiv_wieder>=0 else nr;if i<0:return
+	if Spiel.hud._schwarz.color.a<.9:await Spiel.hud.blende(1.0,.5)
+	_tok+=1;_aufraeumen(true);Spiel.fahndung_leeren();var s:=Spiel.spieler;Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();var c:=cpd
+	if c.is_empty():c={"ort":s.letzter_boden,"blick":s.rotation.y,"stunde":Zeit.stunde}
+	Zeit.setze(float(c.stunde));s.aufstehen((c.ort as Vector3)+Vector3.UP*.06,c.blick)
+	if c.has("magazin"):s.magazin=maxi(int(c.magazin),6);s.munition=maxi(int(c.munition),24 if i>=6 else 0);s.kaffee=maxi(int(c.kaffee),1)
+	Spiel.laeuft=true;starte(i,cp);if not Spiel.in_gespraech:Spiel.hud.blende(0.0,.8)
+func abbruch()->void:
+	_tok+=1;aktiv=false;aktiv_wieder=-1;cpd={};_aufraeumen(true);start_weg();if Spiel.in_gespraech:_gespraech_ende()
+	offen.clear();zu.clear()
+## Zwischenstand: hier geht es nach einem Fehlschlag weiter
+func sicher(n:int,ort:=Vector3.INF,blick:=99.0)->void:
+	var s:=Spiel.spieler;cp=n;cpd={"nr":nr,"ort":ort if ort!=Vector3.INF else (s.global_position if s.z!=Spieler.Z.AUTO else s.letzter_boden),"blick":blick if blick<90.0 else s.rotation.y,"stunde":Zeit.stunde,"magazin":s.magazin,"munition":s.munition,"kaffee":s.kaffee}
+func _aufraeumen(sofort:bool)->void:
+	for p in punkte:Spiel.punkt_weg(p)
+	punkte.clear();rollen.clear();_wartet=""
+	if sofort:
+		for x in dinge:_frei(x)
+		for x in rest:_frei(x)
+		rest.clear()
+	else:rest.append_array(dinge)
+	dinge.clear();var h:=Spiel.hud;h.ziele=[];h.auftrag("","");h.messer=[];h.zeit_bis=-1.0;h.fortschritt_=-1.0;h.still();Spiel.auto_gesperrt=false;Zeit.laeuft=true;offen.clear();zu.clear();bahn_zu=false
+	Spiel.leute.immer.clear();Spiel.leute.gesperrt.clear();Spiel.leute.sperren_auf();Spiel.fahndung_aus=false;Zeit.sturm=0.0;_balken(0.0)
+# ---- Startpunkt des naechsten Auftrags -------------------------------------
+var _sp:Array=[]
+func start_weg()->void:
+	for p in _sp:Spiel.punkt_weg(p)
+	_sp.clear()
+func vorbereiten()->void:
+	start_weg();var i:=int(Spiel.stand.auftrag);if aktiv:return
+	Spiel.hud.ziele=[];Spiel.hud.auftrag("","")
+	if i>=LISTE.size():g.nachher();return
+	if i==0:starte.call_deferred(0);return
+	var d:Dictionary=g.start(i);var ziel:Variant=d.get("node",d.get("ort"));Spiel.hud.auftrag("Nächster Auftrag",d.text);Spiel.hud.ziele=[{"ort":d.ort,"farbe":Hud.GOLD,"text":LISTE[i],"hoch":2.2}]
+	if d.has("raum"):_wartet="start:"+String(d.raum);return
+	_sp.append(Spiel.punkt(ziel,d.knopf,func():start_weg();starte(i),2.2,Callable(),1.5));_sp[-1]["blick"]=true
+## Personal hinter einem Tresen wurde angesprochen
+func personal(l:Passant)->bool:
+	var r:String=l.get_meta("raum","");if r=="":return false
+	if _wartet==r:_wartet="";_wartet_l=l;return true
+	if _wartet=="start:"+r:_wartet="";start_weg();starte(int(Spiel.stand.auftrag));_wartet_l=l;return true
+	Spiel.geheim.laden(l,r);return true
+# ---- Figuren und Dinge -----------------------------------------------------
+func person(n:String,ort:Vector3,blick:float,anim:="stehen1",innen:=false)->Passant:
+	var a:Passant=rollen[n] if rollen.has(n) and is_instance_valid(rollen[n]) else null
+	if a==null:
+		for x in rest:if is_instance_valid(x) and x is Passant and x.name_anzeige==n:a=x;rest.erase(x);break
+	Spiel.leute.sperre(n)
+	if a==null:
+		a=Passant.neu(MODELL.get(n,"Male_Adult_08"));Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
+	elif a.global_position.distance_to(ort)>9.0:a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,.2)
+	a.t=Passant.T.ROLLE;a.ruhe=anim;a.pfad=[];rollen[n]=a;if not a in dinge:dinge.append(a)
+	return a
+func gegner(modell:String,x:float,z:float,blick:float,art:="schlaeger",leben:=75.0,streife:=[])->Gegner:
+	var e:=Gegner.neu(modell,art,leben);Spiel.welt.add_child(e);e.setze(Spiel.boden(x,z)+Vector3.UP*.05,blick)
+	for p in streife:e.streife.append(Spiel.boden(p[0],p[1]))
+	dinge.append(e);return e
+func ding(vorlage:String,ort:Vector3,dreh:=0.0,fest:=Vector3.ZERO)->Node3D:
+	var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/%s.res"%vorlage);m.visibility_range_end=160.0;Spiel.welt.add_child(m);m.global_position=ort;m.rotation.y=dreh;dinge.append(m)
+	if fest!=Vector3.ZERO:var b:=StaticBody3D.new();b.collision_layer=1;b.collision_mask=0;var c:=CollisionShape3D.new();var s:=BoxShape3D.new();s.size=fest;c.shape=s;c.position.y=fest.y*.5;b.add_child(c);m.add_child(b)
+	return m
+func auto(art:String,ort:Vector3,dreh:float,farbe:=-1)->Fahrzeug:
+	var f:=Fahrzeug.neu(art,farbe);Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_transform=Transform3D(Basis(Vector3.UP,dreh),ort+Vector3.UP*.15);f.reset_physics_interpolation();f.set_meta("fest",true);f.gestohlen=true;dinge.append(f);return f
+# ---- Zeit ------------------------------------------------------------------
+func warte(z:float)->bool:
+	var k:=_tok;var t:=0.0
+	while t<z:
+		await takt;t+=_dt
+		if k!=_tok:return false
+	return true
+func spaeter(z:float,f:Callable)->void:
+	var k:=_tok;if await warte(z) and k==_tok:f.call()
+func zeitsprung(h:float,text:String,ort:=Vector3.INF,blick:=0.0)->bool:
+	var k:=_tok;var s:=Spiel.spieler;s.fest(true);if Spiel.hud._schwarz.color.a<.9:await Spiel.hud.blende(1.0,.8)
+	if k!=_tok:return false
+	if h<Zeit.stunde-.01:Zeit.tag+=1
+	Zeit.setze(h);Spiel.hud.tafel(text);Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();s.fest(false);if ort!=Vector3.INF:s.versetze(ort+Vector3.UP*.06,blick)
+	s.fest(true);if not await warte(2.0):return false
+	Spiel.hud.tafel("");await Spiel.hud.blende(0.0,.9)
+	if k!=_tok:return false
+	s.fest(false);return true
+# ---- Gespraeche ------------------------------------------------------------
+func _balken(z:float)->void:var t:=create_tween();t.tween_property(Spiel.hud,"leiste",z,.35)
+func _kopf(n:Node3D)->Vector3:
+	var f:Figur=n.fig;var i:=f.koerper.ih;if i<0:return n.global_position+Vector3.UP*1.62
+	return f.sk.global_transform*f.sk.get_bone_global_pose(i).origin+Vector3.UP*.05
+var _seite:=1.0;var _art:=0
+func _einstellung(x:Node3D,y:Node3D,art:int)->void:
+	var ka:=_kopf(x);var kb:=_kopf(y);var d:=ka-kb;d.y=0;var l:=maxf(d.length(),.1);var r:=d/l;var kam:=Spiel.kamera;var p:=Vector3.ZERO;var z:=Vector3.ZERO;var f:=36.0;var se:=_seite*(1.0 if x!=Spiel.spieler else -1.0)
+	for v in 3:
+		var q:=r.cross(Vector3.UP)*se
+		match art:
+			0:p=kb-r*.72+q*.46+Vector3.UP*.07;z=ka-Vector3.UP*.07-q*.10;f=clampf(rad_to_deg(2.0*atan(.46/(l+.72))),22.0,44.0)
+			1:p=ka-r*1.15+q*.52+Vector3.UP*.02;z=ka-Vector3.UP*.06;f=31.0
+			_:var m:=(ka+kb)*.5;p=m+q*(l*.85+1.35)+Vector3.UP*.12-r*.35;z=m-Vector3.UP*.22;f=42.0
+		var aus:Array[RID]=[];var e:=kam._kugel(z,p,.12,aus)
+		if e>.93:break
+		if v==0:se=-se
+		elif v==1:art=1;se=-se
+		else:p=z+(p-z)*maxf(e-.04,.35)
+	kam.zeige(p,z,f)
+func _knoten(n:String,partner:Node3D)->Node3D:
+	if n==ICH:return Spiel.spieler
+	if rollen.has(n) and is_instance_valid(rollen[n]):return rollen[n]
+	return partner
+## z: Liste aus [Name, Text]; die Kamera wechselt zwischen den Sprechenden
+func gespraech(partner:Node3D,z:Array)->bool:
+	var k:=_tok;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;h.angebot({});h.hinw.clear();s.fest(true);Zeit.laeuft=false;_balken(1.0);_seite=1.0 if randf()<.5 else -1.0
+	if partner:
+		var d:=s.global_position-partner.global_position;d.y=0;var l:=d.length()
+		if (l<1.15 or l>2.5) and Spiel.welt.raum_bei(partner.global_position).is_empty():s.gehe_zu(partner.global_position+d.normalized()*1.5,1.6)
+		if partner is Passant:partner.schau(s.global_position);partner.fig.spiele("stehen1" if partner.ruhe in ["arbeiten","tippen","telefon","anlehnen"] else partner.ruhe,.4)
+		s.schau(partner.global_position);partner.fig.koerper.blick_ziel=s.kopf()
+	var letzter:Node3D=partner;var i:=0;ueberspringen=false
+	for x in z:
+		var n:String=x[0];var t:String=x[1];var a:Node3D=_knoten(n,partner);var b:Node3D=(letzter if letzter!=null and letzter!=s else partner) if a==s else s
+		if x.size()>2:b=_knoten(x[2],partner)
+		if a is Passant:letzter=a
+		if a and b and a!=b:
+			if a is Mensch:a.schau(b.global_position)
+			elif a is Passant and i==0 or x.size()>2:a.schau(b.global_position)
+			_einstellung(a,b,2 if i==0 else ([0,1,0,0,1][i%5]));a.fig.koerper.blick_ziel=_kopf(b);b.fig.koerper.blick_ziel=_kopf(a)
+		h.sage(n,t,0.0,true)
+		if a:
+			a.fig.koerper.spricht=true;var ge:String=["reden1","reden2","reden3","reden4"][(i+t.length())%4]
+			if a is Passant and not String(a.ruhe).begins_with("sitz") and a.ruhe!="tisch1" and a.ruhe!="hocken":a.fig.spiele(ge,.45)
+			elif a is Mensch and a.fig.baum:a.fig.tu(ge,1.0,false,0.0,.5)
+		var u:=0.0;var weiter:=false
+		while not weiter:
+			await takt
+			if k!=_tok:return false
+			u+=_dt
+			if a and is_instance_valid(a) and u>t.length()/19.0:a.fig.koerper.spricht=false
+			if u>.22 and Input.is_action_just_pressed("weiter"):weiter=true
+			elif u>.3 and Input.is_action_just_pressed("abbruch") and not Input.is_action_just_pressed("weiter"):ueberspringen=true;weiter=true
+			elif u>t.length()*.072+2.8:weiter=true
+		if a and is_instance_valid(a):
+			a.fig.koerper.spricht=false
+			if a is Passant and not String(a.ruhe).begins_with("sitz"):a.fig.spiele(a.ruhe,.5)
+			elif a is Mensch and a.fig.baum:a.fig.brich_ab()
+		i+=1
+		if ueberspringen:break
+	_gespraech_ende();return true
+func _gespraech_ende()->void:
+	Spiel.in_gespraech=false;Eingabe.gesperrt=false;Spiel.hud.still();_balken(0.0);Zeit.laeuft=true;var s:=Spiel.spieler;s.fest(false);s.fig.koerper.spricht=false
+	if Spiel.kamera.modus==Kamera.M.REGIE:Spiel.kamera.gier=s.ziel_blick;Spiel.kamera.neig=-.08;Spiel.kamera.frei()
+## Untertitel ohne Kamerawechsel (Selbstgespraech, Funk, Belauschtes)
+func rede(z:Array)->bool:
+	for x in z:
+		var t:String=x[1];var d:=1.6+t.length()*.062;Spiel.hud.sage(x[0],t,d);var a:=_knoten(x[0],null)
+		if a:a.fig.koerper.spricht=true;get_tree().create_timer(t.length()*.055,false).timeout.connect(Spiel.mund_zu.bind(a.fig.koerper.get_instance_id()))
+		if not await warte(d+.15):return false
+	return true
+## Auswahl; liefert die Nummer der Antwort
+func wahl(titel:String,l:Array)->int:
+	var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;s.fest(true);h.angebot({});h.wahl_={"t":titel,"l":l,"i":0};var k:=_tok;var halt:=.2;var alt:=0
+	while true:
+		await takt
+		if k!=_tok:h.wahl_={};return -1
+		halt-=_dt;var r:=0
+		if Input.is_action_pressed("ui_down") or Input.is_action_pressed("zurueck"):r=1
+		elif Input.is_action_pressed("ui_up") or Input.is_action_pressed("vor"):r=-1
+		if r!=0 and (r!=alt or halt<=0.0):h.wahl_.i=wrapi(h.wahl_.i+r,0,l.size());halt=.32 if r!=alt else .16;Ton.spiele("m_wahl",-10.0)
+		alt=r
+		if halt<.0 or r==0:
+			if halt<=0.0 and Input.is_action_just_pressed("weiter"):break
+			if halt<=0.0 and Input.is_action_just_pressed("abbruch") and not Input.is_action_just_pressed("weiter"):h.wahl_.i=l.size()-1;break
+	var i:int=h.wahl_.i;h.wahl_={};Ton.spiele("m_ok",-8.0);Spiel.in_gespraech=false;Eingabe.gesperrt=false;s.fest(false);return i
+## Schriftstueck in der Hand lesen
+func zettel(titel:String,text:String)->bool:
+	var k:=_tok;var s:=Spiel.spieler;Spiel.in_gespraech=true;Eingabe.gesperrt=true;s.fest(true);Spiel.hud.angebot({});Spiel.hud.zettel_={"t":titel,"x":text};Ton.spiele("papier",-4.0);var u:=0.0
+	while true:
+		await takt;u+=_dt
+		if k!=_tok:Spiel.hud.zettel_={};return false
+		if u>.5 and (Input.is_action_just_pressed("weiter") or Input.is_action_just_pressed("abbruch")):break
+	Spiel.hud.zettel_={};Ton.spiele("papier",-6.0,1.15);Spiel.in_gespraech=false;Eingabe.gesperrt=false;s.fest(false);return true
+# ---- Ziele -------------------------------------------------------------------
+func _ort(o:Variant)->Vector3:return (o as Node3D).global_position if o is Node3D else o
+func _ziel(text:String,o:Variant,opt:Dictionary)->void:
+	Spiel.hud.auftrag(LISTE[nr],text);var z:={"farbe":opt.get("farbe",Hud.GOLD),"text":opt.get("name","")};if o is Node3D:z["node"]=o
+	else:z["ort"]=o
+	for x in opt:z[x]=opt[x]
+	Spiel.hud.ziele=[z]
+## Zu einem Ort gehen
+func gehe(text:String,o:Variant,r:=2.5,opt:={})->bool:
+	var k:=_tok;_ziel(text,o,opt);var s:=Spiel.spieler
+	while true:
+		await takt
+		if k!=_tok:return false
+		if o is Node3D and not is_instance_valid(o):return false
+		var d:=s.global_position-_ort(o);if Vector2(d.x,d.z).length()<r and absf(d.y)<float(opt.get("dy",3.0)) and not (opt.get("zu_fuss",false) and s.z==Spieler.Z.AUTO) and s.z!=Spieler.Z.LUFT:break
+		if opt.has("je") and not (opt.je as Callable).call():return false
+	Spiel.hud.ziele=[];return true
+## Etwas benutzen oder nehmen
+func nimm(text:String,o:Variant,knopf:String,r:=1.8,opt:={})->bool:
+	var k:=_tok;_ziel(text,o,opt);var da:=[false];var p:=Spiel.punkt(o,knopf,func():da[0]=true,r,Callable(),2.5);p["blick"]=opt.get("blick",false);punkte.append(p)
+	while not da[0]:
+		await takt
+		if k!=_tok:return false
+		if opt.has("je") and not (opt.je as Callable).call():return false
+	Spiel.punkt_weg(p);punkte.erase(p);Spiel.hud.ziele=[];return true
+func sprich(text:String,p:Passant,z:Array)->bool:
+	if not await nimm(text,p,"Ansprechen: "+p.name_anzeige,2.3,{"blick":true}):return false
+	return await gespraech(p,z)
+func tresen(text:String,raum:String)->Passant:
+	var k:=_tok;if not raum in Spiel.leute.immer:Spiel.leute.immer.append(raum)
+	if not raum in offen:offen.append(raum)
+	var o:Vector3=Spiel.ort(raum,"theke");_ziel(text,o,{});_wartet=raum;_wartet_l=null
+	while _wartet_l==null:
+		await takt
+		if k!=_tok:return null
+	Spiel.hud.ziele=[];return _wartet_l
+func besiege(text:String,l:Array,opt:={})->bool:
+	var k:=_tok
+	while true:
+		var n:=0;var z:=[]
+		for e in l:if is_instance_valid(e) and not e.ko:n+=1;z.append({"node":e,"farbe":Hud.ROT,"nah":4.0})
+		if n==0:break
+		Spiel.hud.auftrag(LISTE[nr],text+("" if l.size()==1 else "  (%d übrig)"%n));Spiel.hud.ziele=z
+		for i in 8:
+			await takt
+			if k!=_tok:return false
+		if opt.has("je") and not (opt.je as Callable).call():return false
+	Spiel.hud.ziele=[];return true

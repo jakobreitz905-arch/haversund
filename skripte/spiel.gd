@@ -1,0 +1,224 @@
+extends Node
+## Spielkern: verbindet Welt, Spieler, Leute, Verkehr, Fahndung, Aufträge und Spielstand
+signal laerm(ort:Vector3,weite:float,wer:Node3D)
+signal schuss_gefallen(ort:Vector3)
+signal fahndung_neu(stufe:int)
+const MODELLE:=["Female_Adult_04","Male_Adult_20","Female_Adult_07","Male_Adult_04"]
+const DATEI:="user://spielstand.json"
+var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse
+var laeuft:=false;var auto_gesperrt:=false;var in_auftrag:=false;var in_gespraech:=false
+var punkte:Array[Dictionary]=[]       # {ort/node, r, text, tu, wenn?, blick?}
+var tueren:Array[Tuer]=[]
+var stand:={}
+# Fahndung
+var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _melde_wert:=0.0;var letzter_ort:=Vector3.ZERO;var _wt:=2.0;var streifen:Array=[];var wachen:Array[Gegner]=[];var fahndung_aus:=false;var _gesehen:=false
+var _zl:=0.0
+func _ready()->void:
+	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);neuer_stand()
+func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"kaffee":1,"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[]}
+func hat_stand()->bool:return FileAccess.file_exists(DATEI)
+func laden_stand()->bool:
+	if not hat_stand():return false
+	var j=JSON.parse_string(FileAccess.get_file_as_string(DATEI));if not j is Dictionary:return false
+	neuer_stand()
+	for k in j:stand[k]=j[k]
+	return true
+func speichern(zeigen:=true)->void:
+	if spieler==null:return
+	stand.geld=spieler.geld;stand.kaffee=spieler.kaffee;stand.munition=spieler.munition;stand.magazin=spieler.magazin;stand.besitz=spieler.besitz.duplicate();stand.stunde=Zeit.stunde;stand.tag=Zeit.tag;var p:=spieler.global_position if spieler.z!=Spieler.Z.AUTO else spieler.letzter_boden;stand.ort=[p.x,p.y,p.z];stand.blick=spieler.rotation.y;stand.modell=spieler.fig.modell
+	stand["wolken"]=Zeit.ziel_wolken;stand["regen"]=Zeit.ziel_regen;stand["nass"]=Zeit.nass
+	var f:=FileAccess.open(DATEI,FileAccess.WRITE);if f:f.store_string(JSON.stringify(stand));f.close();if zeigen and hud:hud.gespeichert()
+func anwenden_stand()->void:
+	spieler.geld=int(stand.geld);spieler.kaffee=int(stand.kaffee);spieler.munition=int(stand.munition);spieler.magazin=int(stand.magazin);spieler.besitz.clear();for b in stand.besitz:spieler.besitz.append(String(b))
+	Zeit.tag=int(stand.tag);Zeit.setze(float(stand.stunde),float(stand.get("nass",.5)),float(stand.get("wolken",.46)),float(stand.get("regen",0.0)))
+	if spieler.fig.modell!=stand.modell and stand.modell in MODELLE:spieler.modell_wechseln(stand.modell)
+	if (stand.ort as Array).size()==3:spieler.versetze(Vector3(stand.ort[0],stand.ort[1]+.1,stand.ort[2]),float(stand.blick))
+# ---- Umgebung -------------------------------------------------------------
+func ort(n:String,a:String,i:=0)->Vector3:
+	var k:=0
+	for o in welt.daten.orte:
+		if o.n==n and o.a==a:
+			if k==i:return Vector3(o.p[0],o.p[1],o.p[2])
+			k+=1
+	push_error("Ort fehlt: "+n+"/"+a);return Vector3.ZERO
+func marke(n:String)->Vector3:
+	for m in welt.daten.marken:if m.n==n:return Vector3(m.p[0],m.p[1],m.p[2])
+	push_error("Marke fehlt: "+n);return Vector3.ZERO
+func boden(x:float,z:float)->Vector3:return Vector3(x,welt.boden_y(x,z),z)
+func ort_name(p:Vector3)->String:
+	var r:=welt.raum_bei(p)
+	if not r.is_empty():return {"kontor":"Kontor Rolvering","bote":"Haversunder Bote","schiff":"Schiffsbedarf Quast","cafe":"Kaffeerösterei Lönn","fisch":"Fischladen Jorid","anker":"Gasthaus Zum Anker","museum":"Stadtmuseum","wache":"Stadtwache","kirche":"St.-Nikolai-Kirche","boot":"Bootshaus","fischhalle":"Fischhalle","halle7":"Halle 7","huette":"Funkhütte"}.get(r.n,"")
+	var a:=welt.bodenart(p.x,p.z)
+	if a==4:return "Marktplatz"
+	if a==12:return "Mole"
+	if a==8:return "Strand"
+	if a==10:return "Strandpromenade"
+	if a==13:return "Bürgerpark" if p.x<-100 else "Kirchhof"
+	if a==7:return "Haversunder Bucht" if p.z>180 else "Wasser"
+	if p.z>192 and p.x>146:return "Frachthafen"
+	if a==6:return "Hafenkai"
+	if p.z<-285 and absf(p.x+20)<200:return "Tannenwald"
+	var best:="";var bd:=16.0
+	for g in [welt.daten.strassen,welt.daten.wege]:
+		for s in g:
+			for i in range(1,s.p.size()):
+				var x:=Vector2(s.p[i-1][0],s.p[i-1][1]);var y:=Vector2(s.p[i][0],s.p[i][1]);var q:=Geometry2D.get_closest_point_to_segment(Vector2(p.x,p.z),x,y).distance_to(Vector2(p.x,p.z));if q<bd:bd=q;best=s.name
+	return best if best!="" else "Haversund"
+func naechster_punkt(s:Spieler)->Dictionary:
+	var best:={};var bw:=99.0;var p:=s.global_position;var f:=s.vorn();var kf:=kamera.flach()
+	for q in punkte:
+		var o:Vector3=(q.node as Node3D).global_position if q.has("node") and is_instance_valid(q.node) else q.get("ort",Vector3.INF)
+		if o==Vector3.INF:continue
+		var d:=o-p;if absf(d.y)>1.9:continue
+		d.y=0;var l:=d.length();if l>float(q.get("r",1.7)):continue
+		if q.has("wenn") and not (q.wenn as Callable).call():continue
+		var w:=l*(1.5-.5*maxf(d.normalized().dot(f),d.normalized().dot(kf)))-float(q.get("vorrang",0.0));if w<bw:bw=w;best=q
+	if not in_gespraech and fahndung<2:
+		for l in get_tree().get_nodes_in_group("leute"):
+			if l.ko or not l.ansprechbar or l.t==Passant.T.FLIEHT or l.t==Passant.T.ROLLE:continue
+			var d:Vector3=l.global_position-p;if absf(d.y)>1.5:continue
+			d.y=0;var e:=d.length();if e>2.0+(0.8 if l.rolle=="personal" else 0.0) or d.normalized().dot(f)<.1:continue
+			var w:=e*(1.5-.5*d.normalized().dot(f));if w<bw:bw=w;best={"node":l,"text":"Ansprechen"+(": "+l.name_anzeige if l.name_anzeige!="" else ""),"tu":ansprechen.bind(l),"blick":true}
+	if verkehr and not auto_gesperrt:
+		var a:=verkehr.naechstes_auto(p)
+		if a and bw>.9:best={"node":a,"text":"Einsteigen","tu":verkehr.nimm.bind(a)}
+	return best
+func punkt(o:Variant,text:String,tu:Callable,r:=1.7,wenn:=Callable(),vorrang:=0.0)->Dictionary:
+	var d:={"text":text,"tu":tu,"r":r,"vorrang":vorrang}
+	if o is Node3D:d["node"]=o
+	else:d["ort"]=o
+	if wenn.is_valid():d["wenn"]=wenn
+	punkte.append(d);return d
+func punkt_weg(d:Dictionary)->void:punkte.erase(d)
+func _laerm(o:Vector3,w:float,wer:Node3D)->void:
+	for g in get_tree().get_nodes_in_group("gegner"):g.hoere(o,w,wer)
+	if w>40.0 and leute:leute.schreck(o,30.0)
+## Kurzer Ausruf einer Figur als Untertitel und mit bewegtem Mund
+func ruf(wer:Node3D,text:String,dauer:=2.6)->void:
+	if hud==null or not is_instance_valid(wer):return
+	var d:=wer.global_position.distance_to(kamera.c.global_position);if d>26.0:return
+	var n:String=wer.get("name_anzeige") if wer.get("name_anzeige") else "";hud.ausruf(wer,n,text,dauer);var k:Koerperspiel=wer.fig.koerper;k.spricht=true;get_tree().create_timer(minf(dauer,text.length()*.06+.4),false).timeout.connect(mund_zu.bind(k.get_instance_id()))
+func mund_zu(id:int)->void:
+	var k=instance_from_id(id);if k:k.spricht=false
+const SPRUECHE_TAG:=["Moin.","Schönes Licht heute.","Riecht nach Regen.","Hast du die Möwen gesehen? Frech wie immer.","Der Kaffee bei Birte Lönn ist der beste an der Küste.","Am Hafen ist wieder Betrieb. Fragt sich nur, wofür.","Der Leuchtturm? Seit dem Unglück dunkel.","Im Anker gibt es abends Labskaus. Oder Streit. Je nachdem.","Ich hab eine Flaschenpost gefunden. Lag am Strand unter dem Pier.","Rolvering kauft die halbe Stadt auf. Sag das aber nicht laut.","Der alte Wasserturm hat die beste Aussicht.","Entschuldige, ich hab es eilig.","Früher war mehr Fisch.","Im Wald steht eine Funkhütte. Da brennt manchmal Licht."]
+const SPRUECHE_NACHT:=["Spät unterwegs, was?","Nachts hört man die Taue knarren.","Ich will nur noch nach Hause.","Die Laternen flackern wieder.","Hast du den Lieferwagen ohne Licht gesehen?"]
+var _spruch:=0
+func ansprechen(l:Passant)->void:
+	if not is_instance_valid(l):return
+	l.schau(spieler.global_position);l._warte=3.4;l.fig.koerper.blick_ziel=spieler.kopf();var t:="";spieler.fig.tu("winken",1.3) if randf()<.25 else null
+	if l.rolle=="personal" and auftraege and auftraege.personal(l):return
+	if l.zeilen.size()>0:var i:int=l.get_meta("zeile",0);t=l.zeilen[i%l.zeilen.size()];l.set_meta("zeile",i+1)
+	else:var a:=SPRUECHE_NACHT if Zeit.ist_nacht() else SPRUECHE_TAG;_spruch=(_spruch+1+randi()%4)%a.size();t=a[_spruch]
+	ruf(l,t,maxf(2.6,t.length()*.065))
+	if l.t==Passant.T.STEHT and l.rolle in ["bewohner","passant"]:l.fig.spiele("reden1",.3);get_tree().create_timer(3.4,false).timeout.connect(l.ausgeredet)
+func zeitlupe(f:float,dauer:float)->void:Engine.time_scale=f;_zl=dauer
+func fallen_lassen(art:String,p:Vector3)->void:
+	if spieler.hat_waffe("pistole") or art!="munition":
+		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/paket.res");m.scale=Vector3.ONE*.5;welt.add_child(m);m.global_position=p+Vector3(.5,.02,.2);var d:=punkt(m,"Munition nehmen",func():pass,1.6);d.tu=func():punkt_weg(d);m.queue_free();spieler.munition+=9;Ton.spiele("nehmen",-4.0);hud.hinweis("+9 Schuss",1.8)
+		m.tree_exiting.connect(punkt_weg.bind(d));get_tree().create_timer(90.0,false).timeout.connect(m.queue_free)
+# ---- Fahndung -------------------------------------------------------------
+const TATEN:={"angriff":.7,"schuss":1.3,"ueberfahren":1.1,"autodiebstahl":1.0,"autoknacken":.6,"wache":1.2,"einbruch":.8}
+func vergehen(art:String,p:Vector3)->void:
+	if fahndung_aus or not laeuft:return
+	var w:float=TATEN.get(art,.5);var sofort:=false
+	for g in wachen:if is_instance_valid(g) and not g.ko and g.global_position.distance_to(p)<45.0:sofort=true
+	if art=="wache":sofort=true
+	if fahndung>0 and (sofort or art in ["schuss","ueberfahren"]):_druck+=w*.55;_stufe();return
+	if sofort:_druck=maxf(_druck+w,1.0);letzter_ort=p;_stufe();return
+	if _meldung>0.0:_melde_wert+=w*.4;return
+	var z:=leute.zeuge(p,60.0 if art=="schuss" else 30.0)
+	if z:_meldung=3.2;_melde_wert=maxf(w,1.0);letzter_ort=p;ruf(z,["Ich rufe die Wache!","Hilfe! Wache!","Das melde ich!"].pick_random(),2.4)
+func _stufe()->void:
+	var n:=clampi(int(floor(_druck)),0,5)
+	if n>fahndung:
+		fahndung=n;_ungesehen=0.0;_wt=minf(_wt,1.5);fahndung_neu.emit(n);hud.fahndung(n);Ton.spiele("fahndung",-3.0)
+func fahndung_setzen(n:int)->void:
+	_druck=float(n);_meldung=-1.0
+	if n==0:fahndung=0;_aufloesen();fahndung_neu.emit(0);hud.fahndung(0)
+	else:fahndung=0;_stufe()
+func _aufloesen()->void:
+	for g in wachen:
+		if is_instance_valid(g) and not g.ko and not g.has_meta("fest"):g.a=Gegner.A.RUHE;g.heim=Vector3.INF;g.gewahr=0.0;g.set_meta("ab",Time.get_ticks_msec())
+	for s in streifen:if is_instance_valid(s):s.auto.sirene_an(false);s.ruhe=999.0
+func _fahndung_takt(dt:float)->void:
+	if _meldung>0.0:
+		_meldung-=dt;if _meldung<=0.0:_druck=maxf(_druck,_melde_wert);_stufe()
+	_wt-=dt;var p:=spieler.global_position
+	for i in range(wachen.size()-1,-1,-1):
+		var g:=wachen[i];if not is_instance_valid(g):wachen.remove_at(i);continue
+		if g.has_meta("fest"):continue
+		var d:=g.global_position.distance_to(p);if (fahndung==0 and d>40.0 and not verkehr._sichtbar(g.global_position,90.0)) or d>150.0 or (g.ko and d>45.0):wachen.remove_at(i);g.queue_free()
+	for i in range(streifen.size()-1,-1,-1):
+		var s=streifen[i];if not is_instance_valid(s):streifen.remove_at(i);continue
+		var a:Fahrzeug=s.auto;var d:=a.global_position.distance_to(p)
+		if (fahndung==0 and d>60.0 and not verkehr._sichtbar(a.global_position)) or d>260.0:streifen.remove_at(i);verkehr.autos.erase(a);a.queue_free();continue
+		# Besatzung steigt aus, wenn der Spieler zu Fuss ist
+		if fahndung>0 and not s.has_meta("leer") and d<22.0 and s.steht() and spieler.z!=Spieler.Z.AUTO:
+			s.set_meta("leer",true);s.ruhe=999.0
+			for k in 2:_wache_rein(a.global_transform*Vector3(1.6 if k==0 else -1.6,0,.3),a.rotation.y)
+	if fahndung==0:return
+	var ges:=false
+	for g in wachen:if is_instance_valid(g) and not g.ko and g.sicht_t<.6 and g.a==Gegner.A.KAMPF:ges=true
+	for s in streifen:
+		if is_instance_valid(s) and not s.has_meta("leer") and s.auto.global_position.distance_to(p)<55.0 and s._frei(s.auto.global_position,p):ges=true
+	if ges:
+		if not _gesehen:pass
+		_ungesehen=0.0;letzter_ort=p
+	else:_ungesehen+=dt
+	_gesehen=ges
+	var frist:=9.0+fahndung*6.0;hud.flucht(clampf(_ungesehen/frist,0.0,1.0))
+	if _ungesehen>frist:fahndung_setzen(0);_druck=0.0;hud.hinweis("Abgehängt. Die Wache hat deine Spur verloren.",3.5);Ton.spiele("entkommen",-4.0);return
+	if _wt<=0.0:
+		_wt=3.0;var aktiv:=0
+		for g in wachen:if is_instance_valid(g) and not g.ko and not g.has_meta("fest"):aktiv+=1
+		var wagen:=0
+		for s in streifen:if is_instance_valid(s) and not s.has_meta("leer") and s.auto.leben>0.0:wagen+=1
+		if wagen<[0,1,1,2,3,3][fahndung] and p.z<240.0:_streife()
+		if aktiv<[0,1,3,4,6,8][fahndung] and spieler.z!=Spieler.Z.AUTO:_fusswache()
+func _wache_rein(p:Vector3,blick:float)->Gegner:
+	var sp:=fahndung>=4 and randf()<.6;var g:=Gegner.neu("Police_Female_01" if sp else "Police_Male_03","spezial" if sp else "wache",110.0);welt.add_child(g);p.y=welt.boden_y(p.x,p.z)+.05;g.setze(p,blick);g.heim=Vector3.INF;g.letzte=letzter_ort;g.a=Gegner.A.KAMPF;g.sicht_t=1.0;g.treff=.34+.05*fahndung;wachen.append(g);return g
+func _fusswache()->void:
+	var best:=Vector3.INF;var bd:=1e9
+	for i in netz.gehn.size():
+		var k:=netz.gehn[i];var d:=k.distance_to(letzter_ort);if d<26.0 or d>75.0 or verkehr._sichtbar(k,70.0):continue
+		var w:=d+randf()*22.0;if w<bd:bd=w;best=k
+	if best!=Vector3.INF:_wache_rein(best,0.0)
+func _streife()->void:
+	var best:=-1;var bd:=1e9;var o:=Vector3.ZERO;var ri:=Vector3.FORWARD
+	for i in netz.spuren.size():
+		var q:PackedVector3Array=netz.spuren[i].p
+		for k in range(0,q.size()-1,3):
+			var d:=q[k].distance_to(spieler.global_position);if d<70.0 or d>170.0 or (d<130.0 and verkehr._sichtbar(q[k],130.0)):continue
+			var r:=(q[k+1]-q[k]).normalized();var w:=d*(1.4-r.dot((spieler.global_position-q[k]).normalized())*.4)+randf()*30.0;if w<bd:bd=w;best=i;o=q[k];ri=r
+	if best<0:return
+	for b in verkehr.autos:if is_instance_valid(b) and b.global_position.distance_to(o)<9.0:return
+	var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(ri,Vector3.UP),o+Vector3.UP*.12);a.reset_physics_interpolation();a.v_max=33.0;a.kraft=6400.0;var s:=Streifenwagen.neu(a);s.ziel=spieler;s.tempo=15.0+fahndung*1.6;streifen.append(s);a.linear_velocity=ri*9.0;a.sirene_an(true);a.licht_an=true;verkehr._fahrer(a)
+func fahndung_leeren()->void:
+	for g in wachen:if is_instance_valid(g) and not g.has_meta("fest"):g.queue_free()
+	for s in streifen:if is_instance_valid(s):verkehr.autos.erase(s.auto);s.auto.queue_free()
+	wachen=wachen.filter(func(g):return is_instance_valid(g) and g.has_meta("fest"));streifen.clear();_druck=0.0;_meldung=-1.0;fahndung=0;hud.fahndung(0);fahndung_neu.emit(0)
+func verhaftet()->void:
+	if not laeuft or spieler.ko:return
+	laeuft=false;spieler.fest(true);hud.titel("Festgenommen","Die Wache nimmt 25 Taler Bußgeld");Ton.spiele("scheitern",-4.0);await get_tree().create_timer(2.6).timeout
+	await hud.blende(1.0,.7);var g:=mini(spieler.geld,25);spieler.geld-=g;fahndung_leeren();if auftraege.aktiv:auftraege.gescheitert_still()
+	spieler.fest(false);spieler.leben=spieler.leben_max;Zeit.vorstellen(1.0);spieler.versetze(marke("wache")+Vector3(1.6,.15,0),-1.57);leute.alle_weg();verkehr.neu_ordnen();laeuft=true;await hud.blende(0.0,.9);if auftraege.aktiv_wieder>=0:auftraege.neu_starten()
+func spieler_ko(_art:String)->void:
+	if not laeuft:return
+	laeuft=false;stand.ko=int(stand.ko)+1;zeitlupe(.35,.9);hud.titel("Ausgeknockt","");Ton.spiele("scheitern",-4.0);await get_tree().create_timer(2.4,true,false,true).timeout;await hud.blende(1.0,.8)
+	fahndung_leeren();spieler.kamera.frei()
+	if auftraege.aktiv:auftraege.gescheitert_still();laeuft=true;await auftraege.neu_starten(true)
+	else:
+		Zeit.vorstellen(2.0);var p:=Vector3(-128.5,0,188.0);p.y=welt.boden_y(p.x,p.z)+.1;spieler.aufstehen(p,-1.57);leute.alle_weg();verkehr.neu_ordnen();laeuft=true;await hud.blende(0.0,1.0);hud.hinweis("Hauke hat dich zum Bootshaus gebracht. Ruh dich aus.",4.0)
+func _process(dt:float)->void:
+	if _zl>0.0:
+		_zl-=dt/maxf(Engine.time_scale,.05);if _zl<=0.0:Engine.time_scale=1.0
+	if laeuft and spieler and not get_tree().paused:stand.zeit=float(stand.zeit)+dt
+func _physics_process(dt:float)->void:
+	if laeuft and spieler and not get_tree().paused:_fahndung_takt(dt)
+func _input(e:InputEvent)->void:
+	if menue==null or hud==null:return
+	if laeuft and not menue.offen:
+		if e.is_action_pressed("pause") and not in_gespraech:menue.pause();get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("karte") and not in_gespraech:menue.karte_zeigen();get_viewport().set_input_as_handled()
+func _notification(w:int)->void:
+	if w==NOTIFICATION_WM_WINDOW_FOCUS_OUT and laeuft and menue and not menue.offen and OS.has_feature("template"):menue.pause()

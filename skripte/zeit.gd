@@ -17,6 +17,7 @@ var sturm:=0.0
 var wind:=Vector2(.75,.35)
 var lampen:=0.0
 var belichtung:=1.0
+var anpassung:=1.0          # Augenanpassung der Kamera
 var sonne_hoehe:=0.0
 var sonne_ri:=Vector3.UP
 var licht:DirectionalLight3D
@@ -101,4 +102,4 @@ func aktualisiere()->void:
 		if nacht<.5 and so.x>.0002:
 			var mx:=maxf(so.x,maxf(so.y,so.z));licht.light_color=Color(so.x/mx,so.y/mx,so.z/mx).linear_to_srgb();licht.light_energy=mx*1.05;licht.visible=true
 		else:licht.light_color=Color(.62,.74,1.0);licht.light_energy=mh;licht.visible=nacht>.02
-	if umgebung:umgebung.tonemap_exposure=belichtung
+	if umgebung:umgebung.tonemap_exposure=belichtung*anpassung

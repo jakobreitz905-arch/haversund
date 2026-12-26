@@ -1,0 +1,156 @@
+class_name Fahrzeug extends RigidBody3D
+## Einfaches, griffiges Fahrmodell: vier Radstrahlen mit Federung, Seitenhalt und Handbremse.
+## Verkehrsautos folgen starr ihrer Spur (frei=false), bis sie angestossen oder gestohlen werden.
+signal rammt(o:Object,v:float)
+const LACK:=[Color(.42,.05,.04),Color(.03,.09,.22),Color(.05,.17,.13),Color(.50,.48,.44),Color(.05,.05,.055),Color(.46,.30,.06),Color(.20,.24,.27),Color(.62,.60,.55),Color(.16,.04,.05),Color(.10,.22,.30)]
+static var typen:={}
+var art:="kombi";var d:Dictionary;var modell:Node3D;var karosse:MeshInstance3D;var raeder:Array[MeshInstance3D]=[]
+var gas:=0.0;var lenk:=0.0;var hand:=false;var _lw:=0.0;var fahrer:Node3D=null;var licht_an:=false;var _brems:=false
+var leben:=100.0;var frei:=true;var boden_raeder:=0;var v_max:=31.0;var kraft:=5600.0;var sirene:=false;var blaulicht:=false
+var _rad_dreh:=0.0;var _feder:=[0.0,0.0,0.0,0.0];var _alt_v:=Vector3.ZERO;var _t:=0.0;var _motor:AudioStreamPlayer3D;var _quietsch:AudioStreamPlayer3D;var _sir:AudioStreamPlayer3D;var _strahl:Array[SpotLight3D]=[];var _quer:=0.0
+var gehoert_spieler:=false;var verkehr:Dictionary={};var blinker:=0;var _rauch_t:=0.0;var insasse:Figur;var gestohlen:=false;var _krach:=0.0;var ruhig:=0.0
+static func neu(a:String,farbe:=-1)->Fahrzeug:
+	if typen.is_empty():
+		for t in Welt.aktuell.daten.fahrzeuge:typen[t.name]=t
+	var f:=Fahrzeug.new();f.art=a;f.d=typen[a];f._bauen(farbe);return f
+func _bauen(farbe:int)->void:
+	name="Auto_"+art;mass=1650.0 if art in ["lieferwagen","rolvering"] else 1200.0;collision_layer=4;collision_mask=1|2|4|8;center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM;center_of_mass=Vector3(0,.42,0);gravity_scale=1.35;linear_damp=.03;angular_damp=.9;contact_monitor=true;max_contacts_reported=4;can_sleep=true
+	var pm:=PhysicsMaterial.new();pm.friction=.25;pm.bounce=.12;physics_material_override=pm
+	var W:=float(d.W);var L:=float(d.L);var h:=float(d.h);var k:=CollisionShape3D.new();var b:=BoxShape3D.new();b.size=Vector3(W*2.0,.62,L);k.shape=b;k.position=Vector3(0,.62,0);add_child(k)
+	var k2:=CollisionShape3D.new();var b2:=BoxShape3D.new();b2.size=Vector3(W*1.6,h-.9,L*(.86 if h>1.8 else .52));k2.shape=b2;k2.position=Vector3(0,.9+(h-.9)*.5,(.0 if h>1.8 else .22));add_child(k2)
+	modell=Node3D.new();modell.name="Modell";modell.rotation.y=PI;add_child(modell);karosse=MeshInstance3D.new();karosse.mesh=load("res://stadt/vorlagen/auto_%s.res"%art);karosse.visibility_range_end=320.0;modell.add_child(karosse)
+	var c:Color=LACK[(farbe if farbe>=0 else randi())%LACK.size()]
+	if art=="taxi":c=Color(.62,.42,.03)
+	elif art=="wache":c=Color(.02,.05,.13)
+	elif art=="rolvering":c=Color(.03,.10,.12)
+	karosse.set_instance_shader_parameter("lack",c.linear_to_srgb());karosse.set_instance_shader_parameter("schmutz",randf_range(.05,.45));karosse.set_instance_shader_parameter("lichter",Vector4.ZERO)
+	for i in 4:
+		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/autorad.res");m.scale=Vector3.ONE*(float(d.rr)/.32);m.visibility_range_end=90.0;modell.add_child(m);raeder.append(m);m.position=Vector3((W-.10)*(1.0 if i%2==0 else -1.0),float(d.rr),float(d.radV) if i<2 else float(d.radH));if i%2==1:m.rotation.y=PI
+	body_entered.connect(_beruehrt)
+func _ready()->void:_rad_bilder(0.0)
+func sitz()->Transform3D:
+	var s:Array=d.sitz;var t:=get_global_transform_interpolated() if Engine.is_in_physics_frame()==false else global_transform
+	return t*Transform3D(Basis(),Vector3(-float(s[0]),float(s[1])-.24,-float(s[2])+.08))
+func lenkrad(s:float)->Vector3:
+	var a:Array=d.sitz;var m:=Vector3(-float(a[0]),float(a[1])+.62,-float(a[2])-.36);var w:=-_lw*2.2+(PI*.12 if s>0 else PI*.88);return global_transform*(m+Vector3(cos(w)*.175,sin(w)*.16,sin(w)*.05))
+func ausstieg()->Vector3:
+	var sp:=get_world_3d().direct_space_state;var W:=float(d.W)
+	for p:Vector3 in [Vector3(-W-.55,0,-.2),Vector3(W+.55,0,-.2),Vector3(-W-.55,0,1.2),Vector3(W+.55,0,1.2),Vector3(0,0,-float(d.L)*.5-.6),Vector3(0,0,float(d.L)*.5+.6)]:
+		var w:=global_transform*p;w.y=global_position.y
+		var h:=sp.intersect_ray(PhysicsRayQueryParameters3D.create(w+Vector3.UP*1.6,w+Vector3.DOWN*1.2,1))
+		if h.is_empty():continue
+		var q:=PhysicsShapeQueryParameters3D.new();var c:=CapsuleShape3D.new();c.radius=.26;c.height=1.6;q.shape=c;q.transform=Transform3D(Basis(),h.position+Vector3.UP*.92);q.collision_mask=1|4;q.exclude=[get_rid()]
+		if sp.intersect_shape(q,1).is_empty():return h.position+Vector3.UP*.03
+	return global_position+Vector3.UP*(float(d.h)+.1)
+func befreien()->void:
+	if frei:return
+	frei=true;freeze=false;verkehr={};var v:=_alt_v;linear_velocity=v;sleeping=false
+func starr()->void:frei=false;freeze_mode=RigidBody3D.FREEZE_MODE_KINEMATIC;freeze=true
+func fahrer_rein(s:Node3D)->void:
+	fahrer=s;befreien();gehoert_spieler=true;ruhig=0.0
+	if insasse:insasse.queue_free();insasse=null
+	licht_an=Zeit.lampen>.02;_toene();Ton.spiele3d("autotuer",global_position,-3.0)
+	if _strahl.is_empty():
+		for s2 in [-1.0,1.0]:var l:=SpotLight3D.new();l.position=Vector3(s2*.6,.66,-float(d.L)*.5+.1);l.rotation.x=-.07;l.spot_range=34.0;l.spot_angle=32.0;l.spot_attenuation=1.2;l.light_color=Color(1,.92,.76);l.light_energy=.07;l.shadow_enabled=false;add_child(l);_strahl.append(l)
+func fahrer_raus()->void:
+	fahrer=null;gas=0.0;hand=false;lenk=0.0;licht_an=false;Ton.spiele3d("autotuer",global_position,-3.0)
+	if _motor:_motor.stop()
+	if _quietsch:_quietsch.stop()
+func _toene()->void:
+	if _motor==null and Ton.hat("motor"):_motor=Ton.schleife("motor",self,-8.0,70.0);_quietsch=Ton.schleife("reifen",self,-60.0,50.0)
+	if _motor and not _motor.playing:_motor.play();_quietsch.play()
+func hupen()->void:Ton.spiele3d("hupe",global_position+Vector3.UP,0.0,1.0 if art!="lieferwagen" else .8,80.0);Spiel.laerm.emit(global_position,25.0,self)
+func sirene_an(ja:bool)->void:
+	blaulicht=ja;sirene=ja
+	if ja and _sir==null:_sir=Ton.schleife("sirene",self,-4.0,160.0)
+	if _sir:
+		if ja and not _sir.playing:_sir.play()
+		elif not ja:_sir.stop()
+func steuern(g:float,l:float,h:bool)->void:gas=g if leben>0.0 else 0.0;lenk=l;hand=h
+func tacho()->float:return absf(linear_velocity.dot(-global_basis.z))*3.6
+func _physics_process(dt:float)->void:
+	_t+=dt;_krach=maxf(0.0,_krach-dt)
+	if not frei:return
+	var t:=global_transform;var up:=t.basis.y;var vor:=-t.basis.z;var re:=t.basis.x;var v:=linear_velocity;var vf:=v.dot(vor);var sp:=get_world_3d().direct_space_state
+	if fahrer==null and verkehr.is_empty():
+		hand=true;gas=0.0
+		if v.length()<.15 and angular_velocity.length()<.1:ruhig+=dt
+		else:ruhig=0.0
+		if ruhig>1.5:sleeping=true;_rad_bilder(dt);return
+	var max_l:=lerpf(.62,.13,clampf(absf(vf)/28.0,0.0,1.0));_lw=lerpf(_lw,lenk*max_l,1.0-exp(-dt*(7.0 if absf(lenk)>.05 else 10.0)))
+	var rr:=float(d.rr);var W:=float(d.W)-.12;var feder_l:=.30;boden_raeder=0;_quer=0.0;var last:=mass*9.8*1.35*.25;var rueck:=gas<-.05 and vf<.6;var bremse:=(gas<-.05 and vf>.6) or (gas>.05 and vf<-.6);_brems=bremse or (hand and absf(vf)>.5)
+	var nass:=1.0-.16*Zeit.nass;var zug:=0.0
+	if not bremse and not hand:
+		if gas>0.05:zug=gas*kraft*clampf(1.12-vf/v_max,0.0,1.0)
+		elif rueck:zug=gas*kraft*.7*clampf(1.0+vf/9.0,0.0,1.0)
+	for i in 4:
+		var lp:=Vector3(W*(-1.0 if i%2==0 else 1.0),rr+.32,-float(d.radV) if i<2 else -float(d.radH));var p:=t*lp;var laenge:=feder_l+rr
+		var q:=PhysicsRayQueryParameters3D.create(p,p-up*(laenge+.06),1,[get_rid()]);var h:=sp.intersect_ray(q)
+		if h.is_empty():_feder[i]=lerpf(_feder[i],-.05,.2);continue
+		boden_raeder+=1;var dl:float=(p-(h.position as Vector3)).dot(up);var druck:=clampf((laenge-dl)/feder_l,0.0,1.4);var arm:Vector3=h.position-t.origin;var pv:=v+angular_velocity.cross(arm);var n:Vector3=h.normal
+		_feder[i]=lerpf(_feder[i],druck*feder_l,.5)
+		var fn:=clampf(druck*last*3.1-pv.dot(up)*mass*1.9,0.0,last*4.2);apply_force(up*fn,arm)
+		var rv:=vor;var rs:=re
+		if i<2:rv=vor.rotated(up,-_lw);rs=re.rotated(up,-_lw)
+		rv=(rv-n*rv.dot(n)).normalized();rs=(rs-n*rs.dot(n)).normalized();var vs:=pv.dot(rs);var vl:=pv.dot(rv)
+		var mu:=1.32*nass*(.42 if hand and i>=2 else 1.0)*(1.06 if i>=2 else .98);var fs:=clampf(-vs*mass*.25/dt*.55,-mu*maxf(fn,last*.4),mu*maxf(fn,last*.4));_quer=maxf(_quer,absf(vs))
+		var fl:=0.0
+		if zug!=0.0:fl=zug*(.5 if i>=2 else .0)
+		if bremse:fl-=signf(vl)*minf(absf(vl)*mass*.25/dt*.5,2600.0*absf(gas)*nass)
+		if hand and i>=2:fl-=signf(vl)*minf(absf(vl)*mass*.25/dt*.5,2400.0)
+		if zug==0.0 and not bremse:fl-=vl*(38.0 if fahrer!=null or not verkehr.is_empty() else 260.0)
+		# Angriffspunkt leicht angehoben: das Auto wankt, kippt aber nicht
+		var an:=arm+up*(.30)
+		apply_force(rs*fs+rv*fl,an)
+	if boden_raeder==0:
+		apply_torque(Vector3(0,-lenk*mass*1.2,0)+re*(gas*mass*-.6))
+		if up.y<.4 and v.length()<1.5:_umdrehen(dt)
+	else:
+		apply_central_force(-up*absf(vf)*22.0)
+		if up.y<.5 and v.length()<1.0:_umdrehen(dt)
+	if global_position.y<-.2:_im_wasser(dt)
+	_rad_dreh+=vf*dt/rr;_rad_bilder(dt);_ton(dt,vf);_alt_v=v
+	if leben<45.0:
+		_rauch_t-=dt
+		if _rauch_t<=0.0:_rauch_t=.25+leben*.012;Wirkung.rauch(global_position+vor*(float(d.L)*.40)+up*.95)
+var _um:=0.0
+func _umdrehen(dt:float)->void:
+	_um+=dt
+	if _um>1.6:_um=0.0;var g:=atan2(global_basis.z.x,global_basis.z.z);global_transform=Transform3D(Basis(Vector3.UP,g),global_position+Vector3.UP*.9);linear_velocity=Vector3.ZERO;angular_velocity=Vector3.ZERO;reset_physics_interpolation()
+func _im_wasser(dt:float)->void:
+	if _nass_t==0.0:Ton.spiele3d("platsch",global_position,4.0,.7);Wirkung.spritzer(Vector3(global_position.x,.1,global_position.z),1.0)
+	_nass_t+=dt;apply_central_force(Vector3.UP*mass*9.0*clampf(1.0-_nass_t*.22,0.0,1.0)-linear_velocity*mass*.8);leben=0.0
+	if _nass_t>1.2 and fahrer is Spieler:(fahrer as Spieler).aussteigen(true)
+var _nass_t:=0.0
+func _rad_bilder(_dt:float)->void:
+	var rr:=float(d.rr);var W:=float(d.W)-.10
+	for i in 4:
+		var m:=raeder[i];var y:=clampf(rr-.02+_feder[i]-.10,rr-.10,rr+.13) if frei else rr;m.position=Vector3(W*(1.0 if i%2==0 else -1.0),y,float(d.radV) if i<2 else float(d.radH))
+		var b:=Basis(Vector3.UP,(-_lw if i<2 else 0.0))*Basis(Vector3.RIGHT,_rad_dreh);if i%2==1:b=b*Basis(Vector3.UP,PI)
+		m.basis=b.scaled_local(Vector3.ONE*(rr/.32))
+	var blink:=1.0 if blinker!=0 and fmod(_t,.8)<.42 else 0.0;karosse.set_instance_shader_parameter("lichter",Vector4(1.0 if licht_an else 0.0,1.0 if _brems else 0.0,blink,1.0 if blaulicht else 0.0))
+	for l in _strahl:l.visible=licht_an and fahrer!=null
+	modell.position=Vector3(0,0,0)
+func _ton(dt:float,vf:float)->void:
+	if _motor==null or not _motor.playing:return
+	var a:=absf(vf);var gang:=0.0;var g:=[0.0,6.5,12.5,19.5,40.0]
+	for i in 4:if a>=g[i] and a<g[i+1]:gang=(a-g[i])/(g[i+1]-g[i])*.62+(.30 if i>0 else .0)
+	_motor.pitch_scale=lerpf(_motor.pitch_scale,.72+gang*.95+absf(gas)*.12,1.0-exp(-dt*7.0));_motor.volume_db=lerpf(_motor.volume_db,-13.0+absf(gas)*6.0+gang*2.0,1.0-exp(-dt*6.0))
+	var s:=clampf((_quer-2.4)/5.0,0.0,1.0) if boden_raeder>1 else 0.0;if hand and a>5.0 and boden_raeder>1:s=maxf(s,.6)
+	_quietsch.volume_db=lerpf(_quietsch.volume_db,linear_to_db(maxf(s*.7,.0008)),1.0-exp(-dt*12.0));_quietsch.pitch_scale=.9+s*.25
+	if s>.5 and fmod(_t,.12)<dt:Wirkung.staub(global_position+global_basis.z*float(d.L)*.32+Vector3.UP*.1)
+func _beruehrt(o:Node)->void:
+	var rel:=_alt_v.length() if _alt_v.length()>linear_velocity.length() else linear_velocity.length()
+	if o is Fahrzeug:
+		if not o.frei:o.befreien();o.linear_velocity=_alt_v*.35
+		if not frei:befreien()
+		rel=(_alt_v-(o as Fahrzeug)._alt_v).length()
+	if o.has_method("schaden") and not (o is Fahrzeug):
+		var v:=_alt_v.length();if v>2.6:o.schaden(v*7.5,self,"auto",global_position);rammt.emit(o,v);if fahrer is Spieler and not (o.is_in_group("gegner") and not o.is_in_group("wache")):Spiel.vergehen("ueberfahren",global_position)
+		return
+	if rel>3.5 and _krach<=0.0:
+		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*1.5);rammt.emit(o,rel)
+		if fahrer is Spieler:(fahrer as Spieler).kamera.ruck(clampf(rel*.035,.1,.7));Eingabe.ruettle(.5,.9,clampf(rel*.02,.08,.3))
+func schaden(m:float,durch:Node3D,_art:="",ort:=Vector3.ZERO)->void:
+	leben=maxf(0.0,leben-m*.35);Ton.spiele3d("blech",ort if ort!=Vector3.ZERO else global_position,-2.0,randf_range(.9,1.1));Wirkung.funken(ort if ort!=Vector3.ZERO else global_position+Vector3.UP,Vector3.UP)
+	if durch is Spieler and not gehoert_spieler and frei==false:befreien();verkehr={}

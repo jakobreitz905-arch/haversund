@@ -95,6 +95,25 @@ func _exit_tree()->void:
 func hoehe(x:float,z:float)->float:
 	var u:=clampf(x+511.5,0,1022.0);var v:=clampf(z+511.5,0,1022.0);var i:=int(u);var j:=int(v);var a:=u-i;var b:=v-j
 	return lerpf(lerpf(boden.get_pixel(i,j).r,boden.get_pixel(i+1,j).r,a),lerpf(boden.get_pixel(i,j+1).r,boden.get_pixel(i+1,j+1).r,a),b)
+## Raum an einem Punkt (leeres Dictionary = draussen)
+func raum_bei(p:Vector3)->Dictionary:
+	for r in daten.raeume:
+		if p.x>r.lo[0] and p.x<r.hi[0] and p.z>r.lo[2] and p.z<r.hi[2] and p.y>r.lo[1]-.4 and p.y<r.hi[1]+.2:return r
+	return {}
+## Licht der Raumlampen fuer Figuren und Gegenstaende (rgb, a=1 im Raum)
+func raumlicht(p:Vector3)->Vector4:
+	var r:=raum_bei(p);if r.is_empty():return Vector4.ZERO
+	var c:=Vector3(.5,.42,.32)*.42*maxf(Zeit.lampen,.02)
+	for l in r.lampen:
+		var d2:=Vector3(l[0],l[1],l[2]).distance_squared_to(p);var ab:=maxf(1.0-d2/(l[7]*l[7]*2.2),0.0);c+=Vector3(l[3],l[4],l[5])*(l[6]*.62*ab*ab/(d2+.45))*.72
+	return Vector4(c.x,c.y,c.z,1.0)
+## Sichtbare Bodenhoehe ohne Physikabfrage (Gehwege liegen 12 cm ueber der Fahrbahn)
+func boden_y(x:float,z:float)->float:
+	match bodenart(x,z):
+		1,7,8:return hoehe(x,z)
+		6:return 2.12
+		12:return 2.62
+	return hoehe(x,z)+.12
 ## Bodenart: 0 Natur 1 Fahrbahn 2 Gehweg 3 Gasse 4 Markt 5 Hof 6 Kai 7 Wasser 8 Strand 9 Haus 10 Promenade 11 Weg 12 Mole 13 Park
 func bodenart(x:float,z:float)->int:return int(round(art.get_pixel(clampi(int(x+512),0,1023),clampi(int(z+512),0,1023)).r*255.0))
 func _process(dt:float)->void:
