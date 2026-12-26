@@ -23,7 +23,7 @@ void vertex(){
 		v.xz+=normalize(weg+vec2(.001))*dr*t*.16;v.y*=1.0-.55*dr;
 		v+=wind_versatz(p,vec4(0.0,t*t*h*.55,z,0.0))*vec3(1.0,.3,1.0);
 		VERTEX=p+v;wnor=normalize(vec3(f.x*2.2,1.0,f.z*2.2));NORMAL=wnor;
-		vec3 bf=textureLod(welt_a,vec3(fuss.xz/SM[36],36.0),4.0).rgb*vec3(.70,1.05,.47);vec4 r1=texture(rauschen,fuss.xz*.021);bf*=.86+.28*r1.r;
+		vec3 bf=textureLod(welt_a,vec3(fuss.xz/SM[36],36.0),4.0).rgb*vec3(.67,.97,.48);vec4 r1=texture(rauschen,fuss.xz*.021);bf*=.86+.28*r1.r;
 		bf*=mix(vec3(1.0),vec3(1.24,1.06,.80),smoothstep(.80,1.0,fract(z*13.7)))*(.86+.30*fract(z*5.3));
 		v_farbe=bf*mix(.50,1.46,t);
 		Ort q=ort_licht(p+vec3(0.0,.12,0.0),wnor);v_licht=ort_diffus(q,wnor)*mix(.55,1.0,t);v_frei=sonne_frei(q);v_dunst=nebel(VERTEX,CAMERA_POSITION_WORLD);

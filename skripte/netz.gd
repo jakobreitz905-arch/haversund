@@ -92,7 +92,19 @@ func naechster_knoten(p:Vector3)->int:
 func _gk(p:Vector2)->int:
 	for i in gehn.size():if Vector2(gehn[i].x,gehn[i].z).distance_squared_to(p)<2.2:return i
 	gehn.append(Vector3(p.x,w.boden_y(p.x,p.y),p.y));gehk.append([]);return gehn.size()-1
+## Kleine Boegen um Hindernisse auf den Gehwegen, berechnet von werkzeuge/umwege.gd
+static var _umwege:=JSON.parse_string(FileAccess.get_file_as_string("res://stadt/umwege.json")) as Dictionary if FileAccess.file_exists("res://stadt/umwege.json") else {}
+static func kennung(a:Vector3,b:Vector3)->String:return "%d,%d|%d,%d"%[roundi(a.x*10.0),roundi(a.z*10.0),roundi(b.x*10.0),roundi(b.z*10.0)]
+func _umweg(p:PackedVector3Array)->PackedVector3Array:
+	if p.size()<2:return p
+	var k:=kennung(p[0],p[p.size()-1]);var rueck:=false
+	if not _umwege.has(k):k=kennung(p[p.size()-1],p[0]);rueck=true
+	if not _umwege.has(k):return p
+	var o:PackedVector3Array=[];for q in _umwege[k]:o.append(Vector3(q[0],w.boden_y(q[0],q[1]),q[1]))
+	if rueck:o.reverse()
+	return o
 func _gverb(a:int,b:int,p:PackedVector3Array,art:String)->void:
+	p=_umweg(p)
 	if a==b:return
 	var l:=l3(p);var r:=p.duplicate();r.reverse();gehk[a].append([b,p,l,art]);gehk[b].append([a,r,l,art])
 func _gerade(a:int,b:int,art:String)->void:_gverb(a,b,_dicht(PackedVector2Array([Vector2(gehn[a].x,gehn[a].z),Vector2(gehn[b].x,gehn[b].z)]),2.0,true),art)

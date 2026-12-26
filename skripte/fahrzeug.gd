@@ -6,7 +6,7 @@ const LACK:=[Color(.23,.022,.018),Color(.022,.065,.16),Color(.035,.12,.09),Color
 static var typen:={}
 var art:="kombi";var d:Dictionary;var modell:Node3D;var karosse:MeshInstance3D;var raeder:Array[MeshInstance3D]=[]
 var gas:=0.0;var lenk:=0.0;var hand:=false;var _lw:=0.0;var fahrer:Node3D=null;var licht_an:=false;var _brems:=false
-var leben:=100.0;var frei:=true;var boden_raeder:=0;var v_max:=31.0;var kraft:=5600.0;var sirene:=false;var blaulicht:=false
+var leben:=100.0;var robust:=1.0;var frei:=true;var boden_raeder:=0;var v_max:=31.0;var kraft:=5600.0;var sirene:=false;var blaulicht:=false
 var _rad_dreh:=0.0;var _feder:=[0.0,0.0,0.0,0.0];var _alt_v:=Vector3.ZERO;var _t:=0.0;var _motor:AudioStreamPlayer3D;var _quietsch:AudioStreamPlayer3D;var _sir:AudioStreamPlayer3D;var _strahl:Array[SpotLight3D]=[];var _quer:=0.0
 var gehoert_spieler:=false;var verkehr:Dictionary={};var blinker:=0;var _rauch_t:=0.0;var insasse:Figur;var gestohlen:=false;var _krach:=0.0;var ruhig:=0.0
 static func neu(a:String,farbe:=-1)->Fahrzeug:
@@ -160,8 +160,8 @@ func _beruehrt(o:Node)->void:
 		var v:=_alt_v.length();if v>2.6:o.schaden(v*7.5,self,"auto",global_position);rammt.emit(o,v);if fahrer is Spieler and not (o.is_in_group("gegner") and not o.is_in_group("wache")):Spiel.vergehen("ueberfahren",global_position)
 		return
 	if rel>3.5 and _krach<=0.0:
-		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*(.8 if fahrer is Spieler else 1.5));rammt.emit(o,rel)
+		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*(.8 if fahrer is Spieler else 1.5)/robust);rammt.emit(o,rel)
 		if fahrer is Spieler:(fahrer as Spieler).kamera.ruck(clampf(rel*.035,.1,.7));Eingabe.ruettle(.5,.9,clampf(rel*.02,.08,.3))
 func schaden(m:float,durch:Node3D,_art:="",ort:=Vector3.ZERO)->void:
-	leben=maxf(0.0,leben-m*(.2*Einstellungen.haerte() if fahrer is Spieler else .35));Ton.spiele3d("blech",ort if ort!=Vector3.ZERO else global_position,-2.0,randf_range(.9,1.1));Wirkung.funken(ort if ort!=Vector3.ZERO else global_position+Vector3.UP,Vector3.UP)
+	leben=maxf(0.0,leben-m*(.2*Einstellungen.haerte() if fahrer is Spieler else .35)/robust);Ton.spiele3d("blech",ort if ort!=Vector3.ZERO else global_position,-2.0,randf_range(.9,1.1));Wirkung.funken(ort if ort!=Vector3.ZERO else global_position+Vector3.UP,Vector3.UP)
 	if durch is Spieler and not gehoert_spieler and frei==false:befreien();verkehr={}

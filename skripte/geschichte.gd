@@ -196,12 +196,12 @@ func _fracht(ab:int)->bool:
 		a.sicher(1)
 	var v:Fahrzeug;var wa:=[]
 	if ab<2:
-		v=a.auto("rolvering",b(213,234),PI*.5);v.kraft=6400.0
+		v=a.auto("rolvering",b(213,234),PI*.5);v.kraft=6400.0;v.robust=1.8
 		for x in [["Construction_Male_03",209.6,231.5,PI],["Male_Adult_09",217.6,232.0,PI*.5]]:var e:=a.gegner(x[0],x[1],x[2],x[3],"schlaeger",62.0);e.folgt_nicht=true;wa.append(e)
 		Spiel.fahndung_aus=true
 		if not await _einsteigen(v,"Stiehl den Lieferwagen vor Halle 5"):return false
 		h.hinweis("{gas} Gas   {bremse} Bremse   {handbremse} Handbremse   {aktion} aussteigen",7.0);a.sicher(2,b(213,238),0.0)
-	else:v=a.auto("rolvering",b(213,234),PI*.5);v.kraft=6400.0;s().versetze(b(213,237.5)+Vector3.UP*.05,0.0);s().einsteigen(v);v.licht_an=true
+	else:v=a.auto("rolvering",b(213,234),PI*.5);v.kraft=6400.0;v.robust=1.8;s().versetze(b(213,237.5)+Vector3.UP*.05,0.0);s().einsteigen(v);v.licht_an=true
 	Spiel.fahndung_aus=false;Ton.musik("jagd");Spiel.letzter_ort=v.global_position
 	if not await a.warte(2.0):return false
 	Spiel.ruf(s(),"",.1);a.rede([["Funk der Stadtwache","An alle Streifen: Lieferwagen der Reederei gestohlen. Anhalten. Befehl von Wachführer Janssen."]]);Spiel.fahndung_setzen(3);var heil:=_heil.bind(v)

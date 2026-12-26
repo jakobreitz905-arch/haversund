@@ -73,6 +73,8 @@ Die Befehle in `werkzeuge/skripte/` sind für einen Linux-Rechner geschrieben, z
 ```bash
 werkzeuge/skripte/einrichten.sh                    # einmalig: Godot, Übersetzer, Testbildschirm
 werkzeuge/skripte/alles.sh                         # Stadt neu bauen und einlesen
+godot --headless --path . res://test/skript.tscn -- werkzeuge/navi_bauen.gd   # nach Änderungen an der Stadt: Laufkarte der Gegner
+godot --headless --path . res://test/skript.tscn -- werkzeuge/umwege.gd       # danach: Bögen um Hindernisse auf Gehwegen
 werkzeuge/skripte/pruef.sh                         # lädt alle Skripte und Shader, meldet Fehler
 werkzeuge/skripte/bots.sh "a ab=0 bis=2"           # Testspieler spielt die Aufträge 1 und 2
 werkzeuge/skripte/pruefung.sh "bewegung" "auto"    # einzelne Prüfungen
@@ -81,7 +83,7 @@ werkzeuge/skripte/ausgabe.sh Haversund-Mac.zip     # Mac-App erzeugen
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
-Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben`
+Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand`
 
 `neben` spielt alle 14 Nebenaufträge durch (`NEBEN="rennen,post"` wählt einzelne aus), `ereignisse_ganz` alle zehn Ereignisse.
 

@@ -394,3 +394,23 @@ func t_altstand()->void:
 	var j:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Spiel.DATEI));for k in ["neben","rad_eigen","ansehen","unfug","meldungen","hilfen"]:j.erase(k)
 	j["auftrag"]=3;var f:=FileAccess.open(Spiel.DATEI,FileAccess.WRITE);f.store_string(JSON.stringify(j));f.close();Spiel.neuer_stand();ok(Spiel.laden_stand() and int(Spiel.stand.auftrag)==3,"Alter Stand gelesen, Auftrag 3");Spiel.anwenden_stand();Spiel.neben.alle_weg();await w(3.0)
 	ok(Spiel.neben.stand("rennen")==0 and Spiel.neben.uebersicht()!="" and Gerede.schlagzeilen().size()>2,"Alter Stand: Nebenauftraege beginnen von vorn, Zeitung in Ordnung")
+## Alle Gehwege der Stadt abfahren: Steht auf den Wegen der Passanten etwas im Weg?
+func t_gehwege()->void:
+	var r:=Spiel.welt.get_world_3d().direct_space_state;var n:=0;var zu:=[];var gesehen:={}
+	var k:=CapsuleShape3D.new();k.radius=.24;k.height=1.1;var q:=PhysicsShapeQueryParameters3D.new();q.shape=k;q.collision_mask=1
+	for a in Spiel.netz.gehk.size():
+		for e in Spiel.netz.gehk[a]:
+			var l:PackedVector3Array=e[1]
+			for i in range(1,l.size()):
+				var L:=l[i-1].distance_to(l[i]);var m:=int(ceil(L/.4))
+				for j in m:
+					var p:=l[i-1].lerp(l[i],float(j)/m);var kk:=Vector2i(roundi(p.x*2.0),roundi(p.z*2.0));if gesehen.has(kk):continue
+					gesehen[kk]=1;n+=1;var y:=Spiel.welt.boden_y(p.x,p.z);q.transform=Transform3D(Basis(),Vector3(p.x,y+1.05,p.z));var h:=r.intersect_shape(q,1)
+					if not h.is_empty():zu.append(Vector3(p.x,y,p.z))
+	var gr:=[]
+	for p in zu:
+		var da:=false
+		for g in gr:if g[0].distance_to(p)<2.5:g[1]+=1;da=true;break
+		if not da:gr.append([p,1])
+	for g in gr:print("     WEG ZU (%.1f, %.1f) %d Punkte"%[g[0].x,g[0].z,g[1]])
+	ok(gr.size()<=4,"%d Wegpunkte geprueft, %d Stellen verstellt"%[n,gr.size()])
