@@ -64,7 +64,7 @@ func lade_alles(nur_nah:Vector3=Vector3.INF)->void:
 	var oc:=OccluderInstance3D.new();oc.occluder=load(S+"verdecker.res");add_child(oc)
 	for m in ["welt","fahrzeug","wasser"]:lampen_m.append(load(S+"m_"+m+".tres"))
 	for m in ["welt","fahrzeug"]:lampen_m.append(Uebergang.material(load(S+"m_"+m+".tres")))
-	add_child(Gras.new());uebergang=Uebergang.new();add_child(uebergang);uebergang.aufnehmen(regionen);sichtweite(float(Einstellungen.wert("sicht")));bereit=true;fortschritt.emit(1.0)
+	_umland();add_child(Gras.new());uebergang=Uebergang.new();add_child(uebergang);uebergang.aufnehmen(regionen);sichtweite(float(Einstellungen.wert("sicht")));bereit=true;fortschritt.emit(1.0)
 ## Sichtweite aller Einzelteile und Feinheit der Haeuser je nach Grafikstufe
 var uebergang:Uebergang
 func sichtweite(f:float)->void:
@@ -99,6 +99,35 @@ func _kollision()->void:
 	for j in 1025:
 		for i in 1025:hd[j*1025+i]=boden.get_pixel(mini(i,1023),mini(j,1023)).r-.10
 	hm.map_width=1025;hm.map_depth=1025;hm.map_data=hd;var nb:=StaticBody3D.new();nb.collision_layer=1;nb.collision_mask=0;var nc:=CollisionShape3D.new();nc.shape=hm;nc.position=Vector3(.5,0,.5);nb.add_child(nc);add_child(nb)
+## Das Huegelland hinter dem Stadtrand: fester Boden und ein Waldsaum, damit die Welt dort weitergeht. Die Baeume sind nur in Randnaehe sichtbar.
+const WALD_TIEFE:=190.0;const WALD_SICHT:=430.0;const WALD_FELD:=128.0
+func _umland()->void:
+	var u:MeshInstance3D=null
+	for r in regionen:if r.has_node("umland"):u=r.get_node("umland")
+	if u==null:return
+	u.position.y-=.9   # Das grobe Raster liegt an der Naht bis .85 m ueber der Stadt; tiefer gelegt verdeckt die Stadtkante die Naht
+	var fl:=u.mesh.get_faces();var form:=ConcavePolygonShape3D.new();form.backface_collision=true;form.set_faces(fl)
+	var k:=StaticBody3D.new();k.name="Umlandboden";k.collision_layer=1;k.collision_mask=0;var c:=CollisionShape3D.new();c.shape=form;k.add_child(c);add_child(k);k.global_transform=u.global_transform
+	var z:=RandomNumberGenerator.new();z.seed=1874;var felder:={}
+	for i in range(0,fl.size(),3):
+		var a:=u.global_transform*fl[i];var b:=u.global_transform*fl[i+1];var d:=u.global_transform*fl[i+2];var m:=(a+b+d)/3.0;var n:=(b-a).cross(d-a);var fla:=n.length()*.5
+		var ab:=maxf(absf(m.x),-m.z)-512.0
+		if fla<.01 or ab>WALD_TIEFE+80.0 or absf(n.normalized().y)<.7:continue
+		for j in int(fla/150.0+z.randf()):
+			var s1:=sqrt(z.randf());var s2:=z.randf();var p:=a*(1.0-s1)+b*(s1*(1.0-s2))+d*(s1*s2);var weit:=maxf(absf(p.x),-p.z)-512.0
+			# am Rand dicht, nach hinten lichter; Strand, Ufer und die drei Strassen bleiben frei
+			if weit<5.0 or p.y<3.4 or z.randf()<weit/WALD_TIEFE or _strasse_nah(p):continue
+			var art_:String=["fichte0","fichte1","fichte2","kiefer0","kiefer1","birke0"][z.randi()%6] if p.y>8.0 else ["birke0","kiefer1"][z.randi()%2];var key:=[art_,floori(p.x/WALD_FELD),floori(p.z/WALD_FELD)]
+			if not felder.has(key):felder[key]=[]
+			felder[key].append(Transform3D(Basis(Vector3.UP,z.randf()*TAU).scaled(Vector3.ONE*z.randf_range(.85,1.3)),p-Vector3.UP*.15))
+	for key in felder:
+		var l:Array=felder[key];var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=load(S+"vorlagen/%s.res"%key[0]);mm.instance_count=l.size()
+		for i in l.size():mm.set_instance_transform(i,l[i]);mm.set_instance_color(i,Color.WHITE)
+		var mi:=MultiMeshInstance3D.new();mi.multimesh=mm;mi.name="wald_%s_%d_%d"%key;mi.visibility_range_end=WALD_SICHT;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;u.get_parent().add_child(mi)
+func _strasse_nah(p:Vector3)->bool:
+	for e:Array in Grenze.STRASSEN:
+		if Geometry2D.get_closest_point_to_segment(Vector2(p.x,p.z),e[0],e[1]).distance_to(Vector2(p.x,p.z))<11.0:return true
+	return false
 ## [Mitte, halbe Groesse] der Boeden in den grossen Hallen
 func hallenboden()->Array:
 	var l:=[]
