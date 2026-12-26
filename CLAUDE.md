@@ -15,7 +15,7 @@ Wende die Regeln der gewählten Skills, Agents und Workflows strikt an. Überspr
 
 ## Skills finden
 
-Viele Game-Skills liegen eine Ebene tiefer in Kategorie-Ordnern und fehlen deshalb womöglich in der automatischen Skill-Liste. Verlass dich nicht auf die Liste, sondern suche im Dateisystem und öffne die Datei direkt:
+Jeder Skill liegt direkt unter `.claude/skills/<name>/SKILL.md`. Lege keine Kategorie-Ordner an, sonst lädt Claude Code die Skills nicht automatisch. Fehlt ein Skill in der automatischen Liste, suche im Dateisystem und öffne die Datei direkt:
 
 ```bash
 find .claude/skills -name SKILL.md | grep -i <stichwort>
@@ -23,24 +23,24 @@ find .claude/skills -name SKILL.md | grep -i <stichwort>
 
 | Aufgabe | Zuerst lesen (unter `.claude/skills/`) |
 |---|---|
-| Jede Änderung an GDScript | `godot-patterns`, `godot/godot-gdscript` |
-| Szenen, Nodes, Signale, Ressourcen | `godot/godot-nodes-scenes`, `godot/godot-signals-groups`, `godot/godot-resources` |
-| 3D-Welt, Licht, Aussehen | `godot/godot-3d-essentials`, `disciplines/game-visuals` |
-| Bewegung, Fahrzeuge, Kollision | `godot/godot-physics`, `disciplines/physics-tuning` |
-| Kampf, Treffer, Spielgefühl | `disciplines/game-feel`, `genres/fps-shooter` (Fernkampf) |
-| Kamera | `disciplines/camera-systems` |
-| Steuerung, Controller | `disciplines/input-systems` |
-| Gegner, Passanten, Verkehr | `disciplines/game-ai`, `disciplines/ai-behavior-trees-utility-ai` |
-| Figuren, Animation | `godot/godot-animation` |
-| Shader | `godot/godot-shaders`, `disciplines/shader-programming` |
-| Ton, Musik | `godot/godot-audio`, `disciplines/audio-design` |
-| HUD, Menüs | `godot/godot-ui-control`, `disciplines/game-ui-ux` |
-| Aufträge, Gespräche, Stadt | `disciplines/dialogue-systems`, `disciplines/level-design` |
-| Speichern | `disciplines/save-systems` |
-| Bildrate | `disciplines/performance-optimization` |
-| Neue Bausteine | `disciplines/create-game-assets` |
-| Tests | `godot-testing`, `godot/godot-gdscript-headless-testing` |
-| Mac-Ausgabe | `godot/godot-export` |
+| Jede Änderung an GDScript | `godot-patterns`, `godot-gdscript` |
+| Szenen, Nodes, Signale, Ressourcen | `godot-nodes-scenes`, `godot-signals-groups`, `godot-resources` |
+| 3D-Welt, Licht, Aussehen | `godot-3d-essentials`, `game-visuals` |
+| Bewegung, Fahrzeuge, Kollision | `godot-physics`, `physics-tuning` |
+| Kampf, Treffer, Spielgefühl | `game-feel`, `fps-shooter` (Fernkampf) |
+| Kamera | `camera-systems` |
+| Steuerung, Controller | `input-systems` |
+| Gegner, Passanten, Verkehr | `game-ai`, `ai-behavior-trees-utility-ai` |
+| Figuren, Animation | `godot-animation` |
+| Shader | `godot-shaders`, `shader-programming` |
+| Ton, Musik | `godot-audio`, `audio-design` |
+| HUD, Menüs | `godot-ui-control`, `game-ui-ux` |
+| Aufträge, Gespräche, Stadt | `dialogue-systems`, `level-design` |
+| Speichern | `save-systems` |
+| Bildrate | `performance-optimization` |
+| Neue Bausteine | `create-game-assets` |
+| Tests | `godot-testing`, `godot-gdscript-headless-testing` |
+| Mac-Ausgabe | `godot-export` |
 
 Die Tabelle ist ein Einstieg, keine vollständige Liste. Skills für andere Engines (Unity, Unreal, Roblox, Web) gelten hier nicht.
 
