@@ -82,6 +82,7 @@ werkzeuge/skripte/bots.sh "a ab=0 bis=2"           # Testspieler spielt die Auft
 werkzeuge/skripte/pruefung.sh "bewegung" "auto"    # einzelne Prüfungen
 werkzeuge/skripte/zeichenzeit.sh                   # Zeichenzeit an zehn Orten vergleichen
 werkzeuge/skripte/ausgabe.sh Haversund-Mac.zip     # Mac-App erzeugen
+werkzeuge/skripte/packen.sh <eingang.zip> <ziel.zip>   # dichter packen, falls die Zip zum Verschicken zu groß ist
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
