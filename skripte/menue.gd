@@ -36,16 +36,19 @@ func _seite(s:String)->void:
 			if Spiel.hat_stand():liste.append(_k("Weiterspielen",func():gewaehlt.emit("weiter")))
 			liste.append_array([_k("Neues Spiel",func():auf("neu_frage") if Spiel.hat_stand() else gewaehlt.emit("neu")),_k("Einstellungen",func():auf("einstellungen")),_k("Steuerung",func():auf("steuerung")),_k("Leistungstest",func():gewaehlt.emit("test"),"Misst eine Minute lang, wie flüssig das Spiel auf diesem Gerät läuft."),_k("Mitwirkende und Quellen",func():auf("quellen")),_k("Beenden",func():get_tree().quit())])
 		"neu_frage":titel="Neues Spiel beginnen?";text_="Der gespeicherte Spielstand wird dabei überschrieben.";liste=[_k("Nein, zurück",zurueck),_k("Ja, neu beginnen",func():gewaehlt.emit("neu"))]
+		"lade_fehler":
+			titel="Spielstand nicht lesbar";text_="Dieser Spielstand stammt aus einer neueren Version von Haversund. Mit der neuesten Version kannst du weiterspielen." if Spiel.lade_fehler=="neuer" else "Die Datei mit deinem Spielstand ist beschädigt, die Sicherung auch. Es wurde nichts überschrieben."
+			liste=[_k("Zurück",zurueck)]
 		"pause":
 			titel="Pause";liste=[_k("Fortsetzen",zu),_k("Karte",karte_zeigen)]
 			if Spiel.auftraege and Spiel.auftraege.aktiv and not Spiel.auftraege.neben_akt.is_empty():liste.append(_k("Nebenauftrag abbrechen",func():zu();Spiel.auftraege.neben_ende(false),"Du kannst jederzeit neu damit anfangen."))
 			elif Spiel.auftraege and Spiel.auftraege.aktiv:liste.append(_k("Auftrag neu starten",func():zu();Spiel.auftraege.neu_starten(),"Zurück zum Beginn des laufenden Auftrags."))
 			liste.append_array([_k("Speichern",func():
 				if Spiel.auftraege.aktiv:unten="Während eines Auftrags wird nicht gespeichert. Der Stand von davor ist sicher."
-				else:Spiel.speichern(false);unten="Gespeichert."),_k("Nebenaufträge",func():auf("neben")),_k("Spielstand und Funde",func():auf("statistik")),_k("Einstellungen",func():auf("einstellungen")),_k("Steuerung",func():auf("steuerung")),_k("Zum Hauptmenü",func():auf("ende_frage")),_k("Spiel beenden",func():auf("aus_frage"))])
+				else:unten="Gespeichert." if Spiel.speichern(false) else "Speichern hat nicht geklappt. Ist der Speicherplatz voll?"),_k("Nebenaufträge",func():auf("neben")),_k("Spielstand und Funde",func():auf("statistik")),_k("Einstellungen",func():auf("einstellungen")),_k("Steuerung",func():auf("steuerung")),_k("Zum Hauptmenü",func():auf("ende_frage")),_k("Spiel beenden",func():auf("aus_frage"))])
 		"ende_frage","aus_frage":
 			titel="Wirklich verlassen?";text_="Gespeichert wird automatisch nach jedem Auftrag und beim Schlafen im Bootshaus.";var aus:=s=="aus_frage";liste=[_k("Nein, zurück",zurueck),_k("Speichern und verlassen",func():
-				if not Spiel.auftraege.aktiv:Spiel.speichern(false)
+				if not Spiel.auftraege.aktiv and not Spiel.speichern(false):unten="Speichern hat nicht geklappt. Ist der Speicherplatz voll?";return
 				_verlassen(aus)),_k("Verlassen ohne Speichern",func():_verlassen(aus))]
 		"einstellungen":
 			titel="Einstellungen";liste=[_w("Schwierigkeit","schwer",[0,1,2],["Leicht","Normal","Schwer"],"Leicht: halber Schaden, und Wachen werden langsamer aufmerksam. Jederzeit änderbar."),

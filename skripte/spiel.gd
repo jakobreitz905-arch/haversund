@@ -16,18 +16,21 @@ var _zl:=0.0
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);schuss_gefallen.connect(_geschossen);neuer_stand()
 func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"kaffee":1,"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[],"ansehen":0,"unfug":0,"neben":{},"meldungen":[]}
-func hat_stand()->bool:return FileAccess.file_exists(DATEI)
+func hat_stand()->bool:return Ablage.da(DATEI)
+var lade_fehler:="";var aus_sicherung:=false # Ergebnis des letzten Ladens, siehe Ablage.lies
 func laden_stand()->bool:
-	if not hat_stand():return false
-	var j=JSON.parse_string(FileAccess.get_file_as_string(DATEI));if not j is Dictionary:return false
-	neuer_stand()
-	for k in j:stand[k]=j[k]
-	return true
-func speichern(zeigen:=true)->void:
-	if spieler==null:return
+	var a:=Ablage.lies(DATEI);lade_fehler=a.fehler;aus_sicherung=a.sicherung;if lade_fehler!="":return false
+	neuer_stand();stand.merge(a.stand,true);return true
+func speichern(zeigen:=true)->bool:
+	if spieler==null:return false
 	stand.geld=spieler.geld;stand.kaffee=spieler.kaffee;stand.munition=spieler.munition;stand.magazin=spieler.magazin;stand.besitz=spieler.besitz.duplicate();stand.stunde=Zeit.stunde;stand.tag=Zeit.tag;var p:=spieler.global_position if spieler.z!=Spieler.Z.AUTO else spieler.letzter_boden;stand.ort=[p.x,p.y,p.z];stand.blick=spieler.rotation.y;stand.modell=spieler.fig.modell
 	stand["wolken"]=Zeit.ziel_wolken;stand["regen"]=Zeit.ziel_regen;stand["nass"]=Zeit.nass
-	var f:=FileAccess.open(DATEI,FileAccess.WRITE);if f:f.store_string(JSON.stringify(stand));f.close();if zeigen and hud:hud.gespeichert()
+	var e:=Ablage.schreibe(DATEI,stand)
+	if e!=OK:
+		push_warning("Speichern fehlgeschlagen: "+error_string(e));if hud:hud.hinweis("Speichern hat nicht geklappt. Ist der Speicherplatz voll?",6.0)
+		return false
+	if zeigen and hud:hud.gespeichert()
+	return true
 func anwenden_stand()->void:
 	spieler.geld=int(stand.geld);spieler.kaffee=int(stand.kaffee);spieler.munition=int(stand.munition);spieler.magazin=int(stand.magazin);spieler.besitz.clear();for b in stand.besitz:spieler.besitz.append(String(b))
 	Zeit.tag=int(stand.tag);Zeit.setze(float(stand.stunde),float(stand.get("nass",.5)),float(stand.get("wolken",.46)),float(stand.get("regen",0.0)))

@@ -30,7 +30,10 @@ func _flug_wache()->void:
 		if Spiel.kamera.modus==Kamera.M.FLUG and Spiel.menue.hauptmenue:var p:=Spiel.kamera.c.global_position;Spiel.spieler.global_position=Vector3(p.x,0,p.z) if false else Vector3(clampf(p.x,-30,30),6.0,clampf(p.z-22.0,-40,160));Spiel.spieler.velocity=Vector3.ZERO
 func _wahl(w:String)->void:
 	match w:
-		"weiter":Spiel.laden_stand();await beginnen(false)
+		"weiter":
+			if not Spiel.laden_stand():Spiel.menue.auf("lade_fehler");return
+			await beginnen(false)
+			if Spiel.aus_sicherung:Spiel.hud.hinweis("Der letzte Spielstand war beschädigt. Es geht mit der Sicherung davor weiter.",7.0)
 		"neu":await figurwahl()
 		"figur_l","figur_r":_nr=wrapi(_nr+(1 if w=="figur_r" else -1),0,4);_probe_zeigen()
 		"figur":Spiel.neuer_stand();Spiel.stand.modell=Spiel.MODELLE[_nr];_probe.queue_free();_probe=null;await beginnen(true)
