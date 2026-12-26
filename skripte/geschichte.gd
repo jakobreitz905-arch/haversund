@@ -143,7 +143,8 @@ func _nachtschicht(ab:int)->bool:
 	var wa:=[];var gz:=[0]
 	for x in [["Security_Male_01",262,197.5,0.0,[[262,197.5],[306,197.5]]],["Security_Female_01",306,237,PI,[[306,237],[262,237]]],["Security_Male_01",274,221,0.0,[[274,221],[274,206],[281,206],[281,221]]],["Security_Female_01",287,227,0.0,[[287,227],[287,212],[278,214],[287,214]]],["Security_Male_01",291,209,PI,[]]]:
 		var e:=a.gegner(x[0],x[1],x[2],x[3],"schlaeger",62.0,x[4]);e.folgt_nicht=true;e.entdeckt_neu.connect(func():gz[0]+=1);wa.append(e)
-	Ton.musik("spannung");a.spaeter(1.5,func():h.hinweis("{ducken} zum Schleichen. Der Ring über einer Wache zeigt, wie aufmerksam sie ist.",7.0));a.spaeter(12.0,func():h.hinweis("Von hinten schaltest du ahnungslose Wachen mit {schlagen} lautlos aus.",7.0))
+	Ton.musik("spannung")
+	if ab<2:a.spaeter(1.5,func():h.hinweis("{ducken} zum Schleichen. Der Ring über einer Wache zeigt, wie aufmerksam sie ist.",7.0));a.spaeter(12.0,func():h.hinweis("Von hinten schaltest du ahnungslose Wachen mit {schlagen} lautlos aus.",7.0))
 	if ab<2:
 		if not await a.nimm("Hol die Frachtpapiere aus dem Büro in Halle 7",Spiel.ort("halle7","unterlagen"),"Papiere nehmen",2.0,{"hoch":.6}):return false
 		s().fig.tu("aufheben",1.2)

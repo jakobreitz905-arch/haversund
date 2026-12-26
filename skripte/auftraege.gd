@@ -123,7 +123,7 @@ func _balken(z:float)->void:var t:=create_tween();t.tween_property(Spiel.hud,"le
 func _kopf(n:Node3D)->Vector3:
 	var f:Figur=n.fig;var i:=f.koerper.ih;if i<0:return n.global_position+Vector3.UP*1.62
 	return f.sk.global_transform*f.sk.get_bone_global_pose(i).origin+Vector3.UP*.05
-var _seite:=1.0;var _art:=0
+var _seite:=1.0;var _art:=0;var _film:OmniLight3D
 func _einstellung(x:Node3D,y:Node3D,art:int)->void:
 	var ka:=_kopf(x);var kb:=_kopf(y);var d:=ka-kb;d.y=0;var l:=maxf(d.length(),.1);var r:=d/l;var kam:=Spiel.kamera;var p:=Vector3.ZERO;var z:=Vector3.ZERO;var f:=36.0;var se:=_seite*(1.0 if x!=Spiel.spieler else -1.0)
 	for v in 3:
@@ -138,6 +138,14 @@ func _einstellung(x:Node3D,y:Node3D,art:int)->void:
 		elif v==1:art=1;se=-se
 		else:p=z+(p-z)*maxf(e-.04,.35)
 	kam.zeige(p,z,f)
+	# Filmlicht: nachts im Freien ein weiches Licht von der Kameraseite, damit man die Gesichter sieht
+	var dunkel:=smoothstep(8.0,17.0,Zeit.belichtung) if Spiel.welt.raum_bei(x.global_position).is_empty() else 0.0
+	if _film==null:_film=OmniLight3D.new();_film.light_cull_mask=2;_film.shadow_enabled=false;_film.light_color=Color(1,.88,.74);_film.light_specular=.35;add_child(_film)
+	_film.visible=dunkel>.02
+	if _film.visible:
+		var zk:=p-ka;zk.y=0;zk=zk.normalized();var qs:=zk.cross(Vector3.UP)
+		_film.omni_range=6.0 if art==2 else 4.0;_film.global_position=(ka+kb)*.5+zk*1.5+Vector3.UP*.75 if art==2 else ka+zk*1.15+qs*.75*signf(qs.dot(kb-ka)+.001)+Vector3.UP*.42
+		_film.light_energy=dunkel*(.75 if art==2 else .62)*Zeit.vor/maxf(Zeit.belichtung*Zeit.anpassung,1.0)
 func _knoten(n:String,partner:Node3D)->Node3D:
 	if n==ICH:return Spiel.spieler
 	if rollen.has(n) and is_instance_valid(rollen[n]):return rollen[n]
@@ -147,7 +155,15 @@ func gespraech(partner:Node3D,z:Array)->bool:
 	var k:=_tok;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;h.angebot({});h.hinw.clear();s.fest(true);Zeit.laeuft=false;_balken(1.0);_seite=1.0 if randf()<.5 else -1.0
 	if partner:
 		var d:=s.global_position-partner.global_position;d.y=0;var l:=d.length()
-		if (l<1.15 or l>2.5) and Spiel.welt.raum_bei(partner.global_position).is_empty():s.gehe_zu(partner.global_position+d.normalized()*1.5,1.6)
+		if (l<1.15 or l>2.5) and Spiel.welt.raum_bei(partner.global_position).is_empty():
+			if l>3.6 and s.z in [Spieler.Z.FREI,Spieler.Z.FEST] and Navi.aktuell:# Filmschnitt: das letzte Stueck Weg entfaellt, sonst redet man ueber zehn Meter miteinander
+				var w:PackedVector3Array=Navi.aktuell.weg(s.global_position,partner.global_position);var r:=2.3;var i2:=w.size()-1
+				if w.size()>1 and w[i2].distance_to(partner.global_position)<1.6:
+					while i2>0 and w[i2].distance_to(w[i2-1])<r:r-=w[i2].distance_to(w[i2-1]);i2-=1
+					if i2>0:
+						var q:Vector3=w[i2].move_toward(w[i2-1],r);s.global_position=q+Vector3.UP*.06;s.velocity=Vector3.ZERO;s.letzter_boden=q;s.schau(partner.global_position);s.rotation.y=s.ziel_blick;s.reset_physics_interpolation()
+						d=s.global_position-partner.global_position;d.y=0
+			s.gehe_zu(partner.global_position+d.normalized()*1.5,1.6)
 		if partner is Passant:partner.schau(s.global_position);partner.fig.spiele("stehen1" if partner.ruhe in ["arbeiten","tippen","telefon","anlehnen"] else partner.ruhe,.4)
 		s.schau(partner.global_position);partner.fig.koerper.blick_ziel=s.kopf()
 	var letzter:Node3D=partner;var i:=0;ueberspringen=false
@@ -181,6 +197,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 		if ueberspringen:break
 	_gespraech_ende();return true
 func _gespraech_ende()->void:
+	if _film:_film.visible=false
 	Spiel.in_gespraech=false;Eingabe.gesperrt=false;Spiel.hud.still();_balken(0.0);Zeit.laeuft=true;var s:=Spiel.spieler;s.fest(false);s.fig.koerper.spricht=false
 	if Spiel.kamera.modus==Kamera.M.REGIE:Spiel.kamera.gier=s.ziel_blick;Spiel.kamera.neig=-.08;Spiel.kamera.frei()
 ## Untertitel ohne Kamerawechsel (Selbstgespraech, Funk, Belauschtes)

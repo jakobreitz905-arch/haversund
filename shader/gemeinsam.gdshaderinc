@@ -69,7 +69,7 @@ Ort ort_licht(vec3 p,vec3 n){
 }
 float sonne_frei(Ort o){return smoothstep(-.05,.05,himmel_wert.w-horizont_tan(o.ha,o.hb,sonne_ri.w,o.y));}
 vec3 ort_diffus(Ort o,vec3 n){
-	vec3 h=umgebung(n)*o.sicht+amb_haus.rgb*(1.0-o.sicht)*(.75+.25*n.y);
+	vec3 h=umgebung(n)*o.sicht+(amb_haus.rgb*(.75+.25*n.y)+nacht_himmel.rgb*.6)*(1.0-o.sicht);   // nachts bleibt auch in engen Gassen ein Rest Helligkeit
 	float r=max(dot(n,o.lri),0.0);return h+o.lampen*mix(1.0,r*1.75+.12,o.lfokus*.85);
 }
 vec3 ort_spiegel(Ort o,vec3 r,float rauh){

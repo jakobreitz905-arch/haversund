@@ -14,7 +14,7 @@ func _ready()->void:
 		if int(opt.ab)>=7:Spiel.stand.besitz=["faust","brecheisen","pistole"];Spiel.stand.munition=40
 		Spiel.stand.stunde=9.0;Spiel.stand.ort=[-128.5,2.3,186.0];Spiel.stand.blick=-1.5
 		await st.beginnen(false)
-		if opt.has("cp"):Spiel.auftraege.cpd={"nr":int(opt.ab),"ort":Spiel.spieler.global_position,"blick":0.0,"stunde":float(opt.get("stunde",12))}
+		if opt.has("cp"):Spiel.auftraege.cpd={"nr":int(opt.ab),"ort":Spiel.boden(opt.x,opt.z)+Vector3.UP*.1 if opt.has("x") else Spiel.spieler.global_position,"blick":deg_to_rad(float(opt.get("blick",0))),"stunde":float(opt.get("stunde",12))}
 		if opt.has("x"):Spiel.spieler.versetze(Spiel.boden(opt.x,opt.z)+Vector3.UP*.1,0.0)
 		if opt.has("cp"):Zeit.setze(float(opt.get("stunde",12)));Spiel.auftraege.start_weg();Spiel.auftraege.starte(int(opt.ab),int(opt.cp))
 	else:

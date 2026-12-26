@@ -33,7 +33,7 @@ static func neu(n:String,mit_baum:=false)->Figur:
 func lade(n:String,mit_baum:=false)->void:
 	vorbereiten();modell=n;frau=n.begins_with("Female") or n in FRAUEN;name=n
 	var w:=szene(n).instantiate();sk=w.get_node("Skelett");w.remove_child(sk);sk.owner=null;w.free();add_child(sk);netz=sk.get_node("Koerper");bein=sk.motion_scale
-	netz.visibility_range_end=170.0;netz.lod_bias=1.4
+	netz.visibility_range_end=170.0;netz.lod_bias=1.4;netz.layers=3 # Ebene 2 empfaengt das Filmlicht der Gespraeche
 	ap=AnimationPlayer.new();ap.name="Spieler";ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL;add_child(ap);ap.root_node=NodePath("..");ap.add_animation_library("g",_bib.f if frau else _bib.m);ap.add_animation_library("k",_bib.k)
 	koerper=Koerperspiel.new();koerper.name="Koerperspiel";sk.add_child(koerper);koerper.einrichten(self)
 	if mit_baum:_baum_bauen()
