@@ -303,8 +303,8 @@ func _sturmnacht(ab:int)->bool:
 		var o:=fl.global_position;var vor:=-fl.global_basis.z;vor.y=0;vor=vor.normalized();var re:=vor.cross(Vector3.UP);var rp:=o+vor*4.6+re*.4;rp.y=Spiel.welt.boden_y(rp.x,rp.z);ro=a.person("Eckhard Rolvering",rp,0.0,"nervoes");ro.fest_y=-999.0;ro.setze(rp,atan2(-vor.x,-vor.z));var ti:=a.person("Wachtmeisterin Tietje",rp+re*1.7+vor*.5,0.0,"stehen1");var pp:=rp+vor*1.7;pp.y=Spiel.welt.boden_y(pp.x,pp.z)+.05;sp.versetze(pp,atan2(vor.x,vor.z));ti.schau(ro.global_position);h.blende(0.0,.8)
 		if not await a.gespraech(ro,[["Eckhard Rolvering","Das … das ist ein Missverständnis. Fischmehl! Alles Fischmehl!"],["Wachtmeisterin Tietje","Eckhard Rolvering, im Namen der Stadt Haversund: Hände auf den Rücken.","Eckhard Rolvering"],["Wachtmeisterin Tietje","Janssen sitzt schon. Er redet wie ein Wasserfall.",ICH],["Wachtmeisterin Tietje","Gute Arbeit, Reents. Die Frachtpapiere. Wem gibst du sie?",ICH]]):return false
 		var w:=await a.wahl("Wem gibst du die Frachtpapiere?",["Tietje: Das Gericht soll sie zuerst sehen","Inken: Die ganze Stadt soll sie lesen"]);if w<0:return false
-		Spiel.stand["ende"]=w;if not await a.zeitsprung(8.1,"Drei Tage später",b(-14,-414),PI*.02):return false
-		a.sicher(5,b(-14,-414),PI*.02)
+		Spiel.stand["ende"]=w;if not await a.zeitsprung(8.1,"Drei Tage später",b(26.4,-391.8),.85):return false
+		a.sicher(5,b(26.4,-391.8),.85)
 	Zeit.setze(8.1,.35,.34,0.0);Zeit.sturm=0.0;Ton.musik("titel");a.offen.append("huette")
 	a.rede([["Inken Sörgel",("Titelseite, Mika! Mit Foto! Der Verlag gehört jetzt wieder uns." if int(Spiel.stand.get("ende",0))==1 else "Das Gericht hat alles. Rolvering, Janssen, Stang. Und ich darf endlich darüber schreiben.")],[ICH,"Bohlen hat gesagt: im Tannenwald. Vier Strich daneben. Genau da, wo der Kompass hinzeigt."]])
 	var jo:=a.person("Jonte",Spiel.ort("huette","mitte"),PI*.5,"stehen1",true)

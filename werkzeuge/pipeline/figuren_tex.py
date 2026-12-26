@@ -49,6 +49,30 @@ def wappen(b,x0=1330,y0=1500):
     for i in range(4):z.polygon([(425,478),(425+150*cos(i*pi/2),478+150*sin(i*pi/2)),(425+39*cos(i*pi/2+pi/4),478+39*sin(i*pi/2+pi/4))],fill=(120,122,130))
     s=ImageFont.truetype(SCHRIFT,96);t=Image.new('L',(380,100),0);q=ImageDraw.Draw(t);bb=q.textbbox((0,0),'WACHE',font=s);q.text(((380-bb[2]-bb[0])/2,(100-bb[3]-bb[1])/2),'WACHE',font=s,fill=255);t=t.rotate(-90,expand=True);k.paste(w,(614,287),t)
     b.paste(k.resize((200,190),Image.LANCZOS),(x0,y0))
+def rose(z,x,y,r,hell,dunkel):
+    """Kompassrose: vier lange, vier kurze Spitzen, jede zur Haelfte beschattet."""
+    from math import sin,cos,pi
+    for lang,ver in ((.62,pi/4),(1.0,0)):
+        for i in range(4):
+            w=i*pi/2+ver;s1=(x+r*lang*cos(w),y+r*lang*sin(w))
+            for v,f in((-1,hell),(1,dunkel)):z.polygon([(x,y),s1,(x+r*.24*cos(w+v*pi/4),y+r*.24*sin(w+v*pi/4))],fill=f)
+def schrift(z,x,y,h,b,text,f):
+    """Text mittig in ein Feld der Hoehe h und Breite b."""
+    s=ImageFont.truetype(SCHRIFT,int(h*1.4));bb=z.textbbox((0,0),text,font=s);k=min(b/(bb[2]-bb[0]),h/(bb[3]-bb[1]));s=ImageFont.truetype(SCHRIFT,int(h*1.4*k));bb=z.textbbox((0,0),text,font=s);z.text((x-(bb[0]+bb[2])/2,y-(bb[1]+bb[3])/2),text,font=s,fill=f)
+def auflage(b,mitte,w,h,malen,m=6):
+    """Zeichnet malen(z,breite,hoehe) sechsfach vergroessert und setzt es verkleinert auf den Stoff."""
+    t=Image.new('RGBA',(w*m,h*m),(0,0,0,0));malen(ImageDraw.Draw(t),w*m,h*m);t=t.resize((w,h),Image.LANCZOS);b.paste(t,(int(mitte[0]-w/2),int(mitte[1]-h/2)),t)
+def aermel(z,w,h):
+    """Aermelschild der Stadtwache Haversund."""
+    def form(e):return [(w*(.5+(x-.5)*(1-e)),h*(.5+(y-.5)*(1-e*w/h))) for x,y in((0,.03),(.5,0),(1,.03),(1,.60),(.965,.74),(.86,.85),(.69,.935),(.5,1),(.31,.935),(.14,.85),(.035,.74),(0,.60))]
+    z.polygon(form(0),fill=(206,172,70));z.polygon(form(.085),fill=(20,28,46));schrift(z,w*.5,h*.175,h*.115,w*.68,'WACHE',(226,228,232))
+    r=w*.315;y=h*.545;z.ellipse([w*.5-r,y-r,w*.5+r,y+r],outline=(206,172,70),width=int(w*.022));rose(z,w*.5,y,r*.93,(232,234,238),(138,146,160));schrift(z,w*.5,h*.865,h*.05,w*.40,'HAVERSUND',(206,172,70))
+def brust(z,w,h):
+    """Silberne Marke an der Brust."""
+    z.ellipse([0,0,w,h],fill=(92,96,102));z.ellipse([w*.035,h*.028,w*.965,h*.972],fill=(196,199,204));z.ellipse([w*.10,h*.08,w*.90,h*.92],outline=(120,124,130),width=int(w*.02))
+    rose(z,w*.5,h*.62,w*.29,(74,80,90),(128,133,141));z.rectangle([w*.05,h*.215,w*.95,h*.375],fill=(28,34,46));schrift(z,w*.5,h*.295,h*.10,w*.70,'WACHE',(232,234,238))
+def namen(z,w,h):
+    z.rectangle([0,0,w,h],fill=(186,189,194));z.rectangle([w*.012,h*.06,w*.988,h*.94],outline=(120,124,130),width=int(h*.05));schrift(z,w*.5,h*.5,h*.42,w*.8,'STADTWACHE HAVERSUND',(52,58,68))
 def blau(b):
     """Dunkler Stoff wird marineblau, Haut und helle Streifen bleiben."""
     a=np.asarray(b,np.float32);l=a.mean(2,keepdims=True);s=a.max(2,keepdims=True)-a.min(2,keepdims=True);m=np.clip((95-l)/30,0,1)*np.clip((26-s)/10,0,1);n=l*1.25*np.array([.66,.78,1.06])+np.array([3,5,10.])
@@ -65,6 +89,9 @@ def mach(name):
         haar=te in('opacity','glasses');gf={'koerper':1024,'kopf':1024 if h else 512,'haar':512}.get(zi,512);b=lade(f,2048 if (name.startswith('Police') and te in('body','head')) or (name=='Police_Female_02' and te=='hat') else gf,'RGBA' if haar else 'RGB')
         if name=='Police_Male_03' and te=='body':
             schild(b,(1023,443),246,78,180,3);schild(b,(1251.7,1157.4),74,21,8,1.4);b=blau(b)
+            for x in(289.8,1761.8):auflage(b,(x,1046.5),124,150,aermel)
+            st=tuple(int(c) for c in np.median(np.asarray(b.crop((1085,975,1115,1005))).reshape(-1,3),0));auflage(b,(1163.4,905),84,62,lambda z,w,h:z.rounded_rectangle([0,0,w,h],60,fill=st))
+            auflage(b,(1163.4,917),78,98,brust);auflage(b,(895,955.5),80,20,namen)
         if name=='Police_Male_03' and te=='head':schild(b,(1421,1912),100,33,0);wappen(b);b=blau(b)
         if name=='Police_Female_01' and te=='body':
             schild(b,(976,912),146,44,-2);schild(b,(307.5,1096.5),104,35,0);schild(b,(1754,1096.5),104,35,0);schild(b,(1110,1843),250,98,-94);b=blau(b)

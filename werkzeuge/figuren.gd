@@ -47,6 +47,21 @@ func ruhelagen(sk:Skeleton3D,F:Transform3D,haut:Skin,ML:Transform3D)->Array[Tran
 			if p>=0:t=g[p]*sk.get_bone_rest(i);g.append(t);continue
 		var q:=F*t;g.append(Transform3D(q.basis.orthonormalized(),q.origin))
 	return g
+## Mitte des Schaedels: Kopfpunkte oberhalb des Kopfgelenks
+func kopfmitte(m:Mesh,tr:Transform3D,ko:Vector3)->Vector3:
+	var lo:=Vector3.INF;var hi:=-Vector3.INF
+	for i in m.get_surface_count():
+		if not String(m.surface_get_material(i).resource_name).ends_with("_head"):continue
+		for q in (m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var p:=tr*q
+			if p.y>ko.y+.05:lo=lo.min(p);hi=hi.max(p)
+	return (lo+hi)*.5 if lo.x<hi.x else ko+Vector3.UP*.1
+## Haarstreifen sind flache Karten. Mit den Normalen einer Kapsel um Kopf und Hals wirken sie wie eine zusammenhaengende Frisur statt wie einzelne Platten
+func haar_glatt(A:Array,kopf:Vector3,hals:Vector3)->void:
+	var v:PackedVector3Array=A[Mesh.ARRAY_VERTEX];var n:PackedVector3Array=A[Mesh.ARRAY_NORMAL];var unten:=Vector3(kopf.x,hals.y-.22,kopf.z+.02)
+	for k in v.size():
+		var a:=Geometry3D.get_closest_point_to_segment(v[k],kopf,unten);var w:=(v[k]-a).normalized();var c:=n[k] if n[k].dot(w)>0.0 else -n[k];n[k]=(w*.80+c*.20).normalized()
+	A[Mesh.ARRAY_NORMAL]=n
 func figur(name:String)->void:
 	var o:=R+"avatare/"+name+"/";var fbx:=""
 	for f in DirAccess.get_files_at(o):if f.ends_with(".fbx"):fbx=o+f
@@ -77,6 +92,7 @@ func figur(name:String)->void:
 		if spiegel:push_warning("gespiegelt")
 		st.create_from_arrays(A);st.generate_tangents();A=st.commit_to_arrays()
 		var t:String=TEIL[te];var m:=ShaderMaterial.new();var haar:=t in ["haar","brille"]
+		if t=="haar":haar_glatt(A,kopfmitte(mi.mesh,tr,g[sk.find_bone("Bip01 Head")].origin),g[sk.find_bone("Bip01 Neck")].origin)
 		m.shader=load("res://shader/%s.gdshader"%("haar" if haar else ("kopf" if t=="kopf" else "figur")));m.set_shader_parameter("farbe",load(Z+"tex/%s_%s_f.webp"%[name,t]))
 		if not haar:
 			var np:=Z+"tex/%s_%s_n.webp"%[name,t];m.set_shader_parameter("normale",load(np if ResourceLoader.exists(np) else Z+"tex/flach_n.webp"))

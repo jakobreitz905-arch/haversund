@@ -1,0 +1,178 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Haversund: Anleitung</title>
+<style>
+@font-face{font-family:Titel;src:url(../../schrift/PlayfairDisplaySC-Bold.ttf)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../schrift/Barlow-Medium.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../schrift/Barlow-SemiBold.ttf)}
+@font-face{font-family:Schmal;src:url(../../schrift/BarlowCondensed-SemiBold.ttf)}
+@page{size:210mm 297mm;margin:0}
+:root{--tinte:#16222b;--grau:#56646d;--linie:#cfd5d6;--signal:#c9491c;--nacht:#0f1c26;--gold:#f7c76b;--hell:#f2ede0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font:500 11.2pt/1.45 Barlow,sans-serif;color:var(--tinte);background:#fff}
+section{width:210mm;height:297mm;padding:19mm 19mm 17mm;position:relative;overflow:hidden;break-after:page}
+section:last-child{break-after:auto}
+h1,h2{font-family:Titel,serif;font-weight:400;line-height:1.08}
+h2{font-size:25pt;margin-bottom:7mm}
+h3{font:600 13pt/1.25 Barlow,sans-serif;margin:0 0 1.6mm}
+p+p{margin-top:2.2mm}
+b{font-weight:600}
+code{font:500 10.4pt Barlow,sans-serif;background:#eef0ee;padding:.3mm 1.4mm;border-radius:1mm;white-space:nowrap}
+.fuss{position:absolute;left:19mm;right:19mm;bottom:9mm;display:flex;justify-content:space-between;font-size:9pt;color:var(--grau)}
+/* Titelbild */
+.held{position:absolute;left:0;top:0;width:210mm;height:112mm;background:var(--nacht) center 46%/cover no-repeat}
+.held::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,28,38,.10) 35%,rgba(15,28,38,.86) 100%)}
+.held div{position:absolute;z-index:1;left:19mm;bottom:10mm;color:var(--hell)}
+.held h1{font-size:46pt}
+.held p{font-size:13pt;color:var(--gold)}
+/* Schritte */
+ol.schritte{list-style:none;counter-reset:s}
+ol.schritte li{counter-increment:s;position:relative;padding:0 0 3.4mm 13mm}
+ol.schritte li::before{content:counter(s);position:absolute;left:0;top:-.6mm;font:400 20pt/1 Titel,serif;color:var(--signal)}
+.hinweis{border-top:.35mm solid var(--linie);border-bottom:.35mm solid var(--linie);padding:3.2mm 0;margin-top:2mm;color:var(--grau)}
+.hinweis b{color:var(--tinte)}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:10mm}
+.bild{display:block;width:100%;height:66mm;object-fit:cover}
+.block{margin-top:8mm}
+/* Tasten */
+.t{display:inline-block;min-width:6.4mm;padding:0 1.7mm;height:5.6mm;line-height:5.4mm;text-align:center;font:400 10.6pt/5.4mm Schmal,sans-serif;border:.3mm solid var(--tinte);border-radius:1.2mm;background:#fff;white-space:nowrap}
+.t.k{border-radius:3mm;min-width:5.6mm;width:5.6mm;padding:0}
+.t svg,.kreuz{vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:10.6pt}
+td,th{text-align:left;vertical-align:top;padding:1.25mm 3mm 1.25mm 0;border-bottom:.2mm solid var(--linie);line-height:1.35}
+th{font-weight:600;color:var(--grau);font-size:9.6pt;border-bottom:.35mm solid var(--tinte)}
+.hilfe td:first-child{width:52mm;font-weight:600}
+.hilfe td{padding:2mm 4mm 2mm 0}
+/* beschriftetes Bild */
+.karte{position:relative}
+.karte img{display:block;width:172mm;height:96.75mm;object-fit:cover}
+.karte i{position:absolute;width:7mm;height:7mm;border-radius:50%;background:var(--signal);color:#fff;font:600 11.5pt/6.9mm Barlow;text-align:center;font-style:normal;transform:translate(-50%,-50%)}
+ol.zahlen{list-style:none;counter-reset:z;display:grid;grid-template-columns:1fr 1fr;gap:1.6mm 9mm;margin-top:4.5mm}
+ol.zahlen li{counter-increment:z;padding-left:8mm;position:relative}
+ol.zahlen li::before{content:counter(z);position:absolute;left:0;top:.6mm;width:5.2mm;height:5.2mm;border-radius:50%;background:var(--signal);color:#fff;font:600 9.6pt/5.1mm Barlow;text-align:center}
+ul.fragen{list-style:none}
+ul.fragen li{padding:0 0 2mm 8mm;position:relative}
+ul.fragen li::before{content:"";position:absolute;left:0;top:1.1mm;width:3.9mm;height:3.9mm;border:.35mm solid var(--tinte)}
+svg text{font-family:Barlow,sans-serif}
+</style></head><body>
+
+<section>
+ <div class="held" style="background-image:url(../../docs/bilder/markt-abend.jpg)"><div><h1>Haversund</h1><p>Anleitung für Version 0.1</p></div></div>
+ <div style="height:102mm"></div>
+ <h2>So startest du das Spiel</h2>
+ <ol class="schritte">
+  <li><h3>Herunterladen</h3>Öffne am Mac im Browser <b>claude.ai/code</b>, melde dich an und öffne diese Unterhaltung. Lade dort die Datei <b>Haversund-Mac.zip</b> herunter.</li>
+  <li><h3>In den Ordner „Programme“ legen</h3>Öffne im Finder den Ordner „Downloads“. Liegt dort noch die Zip-Datei, doppelklicke sie. Zieh dann die App „Haversund“ in den Ordner „Programme“.</li>
+  <li><h3>Einmal öffnen</h3>Doppelklicke Haversund. Der Mac meldet, dass er die App nicht überprüfen kann. Klick auf <b>„Fertig“</b>, nicht auf „Papierkorb“.</li>
+  <li><h3>Erlauben</h3>Klick oben links auf das Apfel-Zeichen, dann auf „Systemeinstellungen“ und „Datenschutz &amp; Sicherheit“. Scrolle nach unten zu „Sicherheit“ und klick auf <b>„Dennoch öffnen“</b>. Fragt der Mac noch einmal nach, bestätige es wieder, mit Passwort oder Touch ID.</li>
+ </ol>
+ <p class="hinweis"><b>Warum die Warnung?</b> Apple prüft nur Apps aus einem kostenpflichtigen Entwicklerkonto, und dieses Spiel hat keins. Du erlaubst damit nur diese eine App. Der erste Start dauert länger, weil der Mac die Grafik vorbereitet.</p>
+ <div class="fuss"><span>Haversund</span><span>1</span></div>
+</section>
+
+<section>
+ <h2>Controller und Fernseher</h2>
+ <div class="zwei">
+  <div><h3>Switch Pro Controller verbinden</h3>
+   <p><b>Mit Kabel:</b> Controller mit einem USB-C-Kabel an den Mac stecken. Das ist der sicherste Weg.</p>
+   <p><b>Ohne Kabel:</b> Halte oben am Controller die kleine runde SYNC-Taste neben dem USB-Anschluss gedrückt, bis die Lämpchen laufen. Öffne am Mac „Systemeinstellungen“, dann „Bluetooth“, und klick beim Controller auf „Verbinden“.</p>
+   <p>Drück im Spiel einen Knopf. Die Hinweise wechseln dann von Tasten zu Controller-Knöpfen.</p>
+  </div>
+  <div><h3>Am Fernseher spielen</h3>
+   <p>Dein MacBook Air hat keinen HDMI-Anschluss. Du brauchst einen <b>Adapter von USB-C auf HDMI</b> und ein HDMI-Kabel.</p>
+   <p>Startet das Spiel auf dem falschen Bildschirm, stell es im Spiel um: „Einstellungen“, „Grafik und Bild“, „Bildschirm“.</p>
+   <p>Hat dein Fernseher einen Spielmodus, schalte ihn ein. Dann reagiert das Bild schneller auf den Controller.</p>
+  </div>
+ </div>
+ <p class="hinweis" style="margin-top:6mm"><b>Lass den Deckel offen und steck das Ladegerät an.</b> Das MacBook Air hat keinen Lüfter. Zugeklappt wird es heißer und damit deutlich langsamer.</p>
+ <img class="bild block" src="../../docs/bilder/hafen.jpg" alt="Hafen von Haversund" style="margin-left:-19mm;width:210mm;height:74mm;max-width:none">
+ <div class="block"><h3 style="font-size:15pt">Bitte zuerst: der Leistungstest</h3>
+  <p>Er steht im Hauptmenü, dauert eine Minute und zeigt am Ende die Bildrate. Mach ein Foto vom Ergebnis, einmal am MacBook und einmal am Fernseher, und schick es mir. Das ist die wichtigste Rückmeldung, denn ich konnte das Spiel nicht auf einem Mac testen.</p>
+  <p><b>Weniger als 30 Bilder pro Sekunde?</b> Stell unter „Grafik und Bild“ die Grafik auf „Niedrig“ und die Ziel-Bildrate auf 30.</p>
+ </div>
+ <div class="fuss"><span>Haversund</span><span>2</span></div>
+</section>
+
+<section>
+ <h2>Steuerung</h2>
+ <div id="pad"></div>
+ <table id="tab" style="margin-top:5mm"></table>
+ <div class="fuss"><span>Haversund</span><span>3</span></div>
+</section>
+
+<section>
+ <h2>Das siehst du im Spiel</h2>
+ <div class="karte"><img src="../../docs/bilder/anzeigen.jpg" alt="Spielbild mit Anzeigen">
+  <i style="left:8.2%;top:80%">1</i><i style="left:6.2%;top:8.5%">2</i><i style="left:91%;top:8.5%">3</i><i style="left:91%;top:93%">4</i></div>
+ <ol class="zahlen">
+  <li><b>Umgebungskarte.</b> Der weiße Ring ist deine Gesundheit. Oben ist immer deine Blickrichtung.</li>
+  <li><b>Auftrag.</b> Hier steht, was als Nächstes zu tun ist. Ein Zeichen in der Welt zeigt den Weg.</li>
+  <li><b>Fahndung.</b> Je mehr Wimpel, desto mehr Stadtwache. Außer Sicht bleiben, dann hört sie auf zu suchen.</li>
+  <li><b>Waffe.</b> Was du in der Hand hast und wie viel Munition übrig ist.</li>
+ </ol>
+ <div class="zwei block">
+  <div><h3>Die ersten Minuten</h3><p>Wähle „Neues Spiel“ und eines von vier Aussehen. Der erste Auftrag führt dich durch den Hafen und erklärt die Steuerung nebenbei. Danach kannst du frei herumlaufen oder dem nächsten Auftrag folgen.</p><p>Auf der großen Karte findest du Läden, Aufträge und die Haltestellen der Hafenbahn.</p></div>
+  <div><h3>Gut zu wissen</h3><p><b>Kaffee heilt.</b> Du bekommst ihn im Kaffeehaus.</p><p><b>Kontern:</b> Drück den Schlagknopf im letzten Moment, bevor dich ein Schlag trifft.</p><p><b>Speichern:</b> geschieht nach jedem Auftrag und beim Schlafen im Bootshaus, sonst im Pausenmenü.</p><p><b>Zu schwer?</b> „Leicht“ gibt es jederzeit in den Einstellungen.</p></div>
+ </div>
+ <div class="fuss"><span>Haversund</span><span>4</span></div>
+</section>
+
+<section>
+ <h2>Wenn etwas nicht klappt</h2>
+ <table class="hilfe">
+  <tr><td>Es ruckelt</td><td>„Einstellungen“, „Grafik und Bild“: Grafik auf „Niedrig“, Ziel-Bildrate auf 30. Deckel offen lassen, andere Programme schließen.</td></tr>
+  <tr><td>Das Bild ist schwarz oder fehlerhaft</td><td>Meist merkt das Spiel es selbst und startet mit einem anderen Grafikmodus neu. Sonst schalte „Sparsamer Renderer“ ein. Hilft das nicht, stell „Grafiktreiber“ auf Vulkan.</td></tr>
+  <tr><td>Der Controller reagiert nicht</td><td>In den Bluetooth-Einstellungen trennen und neu verbinden oder das Kabel nehmen. Sind A und B oder X und Y vertauscht, hilft „Kamera und Controller“, „Knöpfe tauschen“.</td></tr>
+  <tr><td>Das Auto hängt fest</td><td><span data-k="links"></span> oder die Taste <span class="t">R</span> setzt es zurück auf die Straße.</td></tr>
+  <tr><td>Der Mac sagt, die App sei beschädigt</td><td>Öffne das Programm „Terminal“, füge <code>xattr -cr /Applications/Haversund.app</code> ein und drück die Eingabetaste. Das entfernt nur die Download-Markierung dieser App.</td></tr>
+  <tr><td>Das Spiel stürzt ab</td><td>Schreib mir, was du gerade gemacht hast. Schick mir, wenn möglich, die neueste Datei aus dem Ordner „logs“. Du findest ihn im Finder über „Gehe zu“, „Gehe zum Ordner“:<br><code>~/Library/Application Support/Godot/app_userdata/Haversund</code></td></tr>
+ </table>
+ <div class="block"><h2 style="margin-bottom:5mm">Was ich von dir wissen möchte</h2>
+  <ul class="fragen">
+   <li>Welche Bildrate zeigt der Leistungstest am MacBook und am Fernseher?</li>
+   <li>Funktioniert dein Controller, und stimmen alle Knöpfe? Ist es der Controller der Switch oder der Switch 2?</li>
+   <li>Wie klingt das Spiel? Ich konnte den Ton nur messen, nicht hören.</li>
+   <li>Kannst du am Fernseher vom Sofa aus alles lesen?</li>
+   <li>Gefallen dir Look, Kamera, Lauftempo und Kampf?</li>
+   <li>Wo bist du hängen geblieben, was war zu leicht oder zu schwer?</li>
+  </ul></div>
+ <div class="fuss"><span>Haversund</span><span>5</span></div>
+</section>
+
+<script>
+const T='#16222b',S='#c9491c';
+function kreuz(r){const w={oben:[7,1],unten:[7,13],links:[1,7],rechts:[13,7]}[r];return `<svg class="kreuz" width="5.8mm" height="5.8mm" viewBox="0 0 20 20"><path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6z" fill="#fff" stroke="${T}" stroke-width="1.1" stroke-linejoin="round"/><rect x="${w[0]}" y="${w[1]}" width="6" height="6" fill="${T}"/></svg>`}
+function k(n){if(['oben','unten','links','rechts'].includes(n))return kreuz(n);if('ABXY+−'.includes(n))return `<span class="t k">${n}</span>`;return `<span class="t">${n}</span>`}
+document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=k(e.dataset.k));
+const Z=[
+['Laufen','Linker Stick','W A S D'],['Umsehen','Rechter Stick','Maus'],['Rennen','Linken Stick drücken','Umschalt'],['Springen, klettern','B','Leertaste'],['Reden, nehmen, öffnen, einsteigen','A','E'],['Schlagen, kontern','Y','F'],['In Deckung gehen','X','Q'],['Zielen / Schießen','ZL / ZR','rechte / linke Maustaste'],['Schleichen','L','C'],['Rolle','R','X'],['Kamera nach vorn drehen','Rechten Stick drücken','V'],['Kaffee trinken','oben','H'],['Taschenlampe, Autolicht','unten','L'],['Nachladen','links','R'],['Waffe wechseln','rechts','Tab'],['Karte / Pause','− / +','M / Esc'],
+['Auto: Gas / Bremse, rückwärts','ZR / ZL','W / S'],['Auto: Handbremse / Hupe','B / Linken Stick drücken','Leertaste / G']];
+const pf=s=>s.split(' / ').map(x=>k(x)).join(' ');
+tab.innerHTML='<tr><th style="width:66mm">Aktion</th><th style="width:58mm">Controller</th><th>Tastatur und Maus</th></tr>'+Z.map(z=>`<tr><td>${z[0]}</td><td>${pf(z[1])}</td><td>${/[Mm]aus/.test(z[2])?z[2]:z[2].split(' / ').map(x=>x.split(' ').length==4?x.split(' ').map(y=>`<span class="t">${y}</span>`).join(' '):`<span class="t">${x}</span>`).join(' ')}</td></tr>`).join('');
+// Controller-Zeichnung: eigene, schematische Form
+const st=`fill="#fff" stroke="${T}" stroke-width="1.1"`;
+const kn=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="7.6" ${st}/><text x="${x}" y="${y+3.4}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${T}">${n}</text>`;
+const li=(p,x,y,t,a,u)=>`<polyline points="${p}" fill="none" stroke="${S}" stroke-width=".8"/><text x="${x}" y="${y}" text-anchor="${a}" font-size="10" font-weight="600" fill="${T}">${t}</text>${u?`<text x="${x}" y="${y+11}" text-anchor="${a}" font-size="8.6" fill="#56646d">${u}</text>`:''}`;
+pad.innerHTML=`<svg width="172mm" height="74mm" viewBox="0 0 516 222">
+<path d="M150 34c-10-13 34-20 46-10M366 34c10-13-34-20-46-10" fill="none" stroke="${T}" stroke-width="1.1"/>
+<path d="M150 46c6-14 40-20 52-14l12 4h88l12-4c12-6 46 0 52 14 14 34 28 92 30 134 1 24-22 32-36 16-16-18-26-40-42-44H198c-16 4-26 26-42 44-14 16-37 8-36-16 2-42 16-100 30-134z" fill="#f4f5f3" stroke="${T}" stroke-width="1.4"/>
+<circle cx="184" cy="76" r="17" ${st}/><circle cx="184" cy="76" r="10.5" fill="#e4e8e6" stroke="${T}" stroke-width=".9"/>
+<circle cx="292" cy="116" r="17" ${st}/><circle cx="292" cy="116" r="10.5" fill="#e4e8e6" stroke="${T}" stroke-width=".9"/>
+<path d="M217 100h12v11h11v12h-11v11h-12v-11h-11v-12h11z" ${st} stroke-linejoin="round"/>
+${kn(334,59,'X')}${kn(351,76,'A')}${kn(334,93,'B')}${kn(317,76,'Y')}
+<circle cx="228" cy="54" r="5" ${st}/><path d="M225.5 54h5" stroke="${T}" stroke-width="1.2"/><circle cx="288" cy="54" r="5" ${st}/><path d="M285.5 54h5M288 51.5v5" stroke="${T}" stroke-width="1.2"/>
+${li('160,24 120,14 112,14',108,17,'ZL zielen','end','im Auto: Bremse')}
+${li('152,38 112,46',108,49,'L schleichen','end')}
+${li('167,78 112,84',108,83,'Linker Stick: laufen','end','drücken: rennen')}
+${li('206,117 150,122 112,126',108,125,'Steuerkreuz','end','Kaffee, Licht, Waffe')}
+${li('228,49 228,16',228,11,'− Karte','middle')}
+${li('288,49 288,16',288,11,'+ Pause','middle')}
+${li('356,24 396,14 404,14',408,17,'ZR schießen','start','im Auto: Gas')}
+${li('364,38 404,46',408,49,'R Rolle','start')}
+${li('340,53 372,60 404,68',408,71,'X Deckung','start')}
+${li('358.6,76 404,88',408,91,'A reden, nehmen, öffnen','start')}
+${li('341,96 404,108',408,111,'B springen, klettern','start')}
+${li('317,84 330,112 404,128',408,131,'Y schlagen, kontern','start')}
+${li('306,126 350,152 404,152',408,151,'Rechter Stick: umsehen','start','drücken: Kamera nach vorn')}
+</svg>`;
+document.fonts.ready.then(()=>document.body.dataset.fertig=1);
+</script></body></html>

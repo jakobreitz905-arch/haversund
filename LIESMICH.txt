@@ -1,0 +1,94 @@
+﻿HAVERSUND
+Version 0.1
+
+Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
+
+
+1. STARTEN
+
+   1. Zieh die App "Haversund" aus diesem Ordner in den Ordner "Programme".
+   2. Doppelklick auf Haversund. Beim ersten Mal meldet macOS, dass es die
+      App nicht überprüfen kann. Klick auf "Fertig", nicht auf "Papierkorb".
+   3. Öffne Systemeinstellungen > Datenschutz & Sicherheit und scrolle nach
+      unten zu "Sicherheit". Dort steht jetzt ein Hinweis auf Haversund.
+      Klick auf "Dennoch öffnen". Fragt der Mac noch einmal nach, wähle
+      wieder "Dennoch öffnen" und bestätige mit Passwort oder Touch ID.
+   Das ist nur einmal nötig. Der Grund: Die App ist nicht bei Apple
+   angemeldet, weil das ein kostenpflichtiges Entwicklerkonto braucht.
+
+   Der allererste Start dauert länger, weil der Mac die Grafik vorbereitet.
+
+
+2. STEUERUNG
+
+   Aktion                    Switch Pro Controller    Tastatur und Maus
+   --------------------------------------------------------------------
+   Laufen                    linker Stick             W A S D
+   Umsehen                   rechter Stick            Maus
+   Rennen                    linken Stick drücken     Umschalt
+   Springen, klettern        B                        Leertaste
+   Reden, nehmen, öffnen     A                        E
+   Schlagen, kontern         Y                        F
+   Deckung                   X                        Q
+   Zielen                    ZL                       rechte Maustaste
+   Schießen                  ZR                       linke Maustaste
+   Schleichen                L                        C
+   Rolle                     R                        X
+   Kamera nach vorn          rechten Stick drücken    V
+   Nachladen                 Steuerkreuz links        R
+   Waffe wechseln            Steuerkreuz rechts       Tab
+   Kaffee trinken (heilt)    Steuerkreuz oben         H
+   Taschenlampe, Licht       Steuerkreuz unten        L
+   Karte                     -                        M
+   Pause                     +                        Esc
+
+   Im Auto
+   Gas                       ZR                       W
+   Bremse, rückwärts         ZL                       S
+   Handbremse                B oder R                 Leertaste
+   Hupe                      linken Stick drücken     G
+   Aussteigen                A                        E
+
+   Kontern: im letzten Moment vor dem Treffer Y oder F drücken.
+   Auto hängt fest: Steuerkreuz links oder R setzt es auf die Straße.
+
+
+3. WENN ETWAS NICHT STIMMT
+
+   Es ruckelt
+      Einstellungen > Grafik und Bild > Grafik: Niedrig.
+      Deckel des MacBooks offen lassen, sonst wird es deutlich langsamer.
+
+   Das Bild ist schwarz oder fehlerhaft
+      Das Spiel merkt es meist selbst und startet mit einer anderen
+      Grafikart neu. Sonst: Einstellungen > Grafik und Bild >
+      "Sparsamer Renderer" an. Hilft das nicht: "Grafiktreiber" auf Vulkan.
+
+   Das Spiel erscheint auf dem falschen Bildschirm
+      Einstellungen > Grafik und Bild > Bildschirm.
+
+   Der Controller reagiert nicht
+      Über Bluetooth trennen und neu koppeln, oder mit USB-C-Kabel
+      anschließen. Stimmen A und B oder X und Y nicht: Einstellungen >
+      Kamera und Controller > "Knöpfe tauschen".
+
+   macOS sagt, die App sei beschädigt
+      Das Programm "Terminal" öffnen, diese Zeile einfügen und Enter drücken:
+      xattr -cr /Applications/Haversund.app
+      Die Zeile entfernt nur die Download-Markierung dieser einen App.
+
+
+4. SPEICHERN
+
+   Das Spiel speichert nach jedem Auftrag und beim Schlafen im Bootshaus.
+   Von Hand: Pause > Speichern (nicht während eines Auftrags).
+
+   Spielstand und Protokolle liegen hier:
+   ~/Library/Application Support/Godot/app_userdata/Haversund/
+
+
+5. LIZENZEN
+
+   Stadt, Geschichte, Namen und Marken sind frei erfunden. Fremde Bausteine
+   und ihre Lizenzen stehen in LIZENZEN.txt und im Spiel unter
+   "Mitwirkende und Quellen".

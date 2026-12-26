@@ -158,12 +158,27 @@ func _knoten(n:String,partner:Node3D)->Node3D:
 	if n==ICH:return Spiel.spieler
 	if rollen.has(n) and is_instance_valid(rollen[n]):return rollen[n]
 	return partner
+## Abstand von p zur naechsten anderen Figur des Auftrags
+func _abstand_andere(p:Vector3,ausser:Node3D)->float:
+	var o:=99.0
+	for x in rollen.values():
+		if is_instance_valid(x) and x!=ausser and x is Node3D and x.is_inside_tree():o=minf(o,Vector2(x.global_position.x-p.x,x.global_position.z-p.z).length())
+	return o
+## Platz 1,5 m vor dem Gespraechspartner: moeglichst in der bisherigen Richtung, aber nicht in einer dritten Figur und nicht im Gebuesch
+func _standort(partner:Node3D,ri:Vector3)->Vector3:
+	var o:=partner.global_position;var best:=o+ri*1.5;var bw:=-99.0
+	for g:float in [0.0,25.0,-25.0,50.0,-50.0,75.0,-75.0,100.0,-100.0,130.0,-130.0]:
+		var p:=o+ri.rotated(Vector3.UP,deg_to_rad(g))*1.5;var ab:=0.0
+		if Navi.aktuell:var q:=Navi.aktuell.punkt(p);ab=Vector2(q.x-p.x,q.z-p.z).length()
+		var w:=minf(_abstand_andere(p,partner),1.3)*2.0-minf(ab,1.0)*2.5-absf(g)*.006
+		if w>bw+.001:bw=w;best=p
+	return best
 ## z: Liste aus [Name, Text]; die Kamera wechselt zwischen den Sprechenden
 func gespraech(partner:Node3D,z:Array)->bool:
-	var k:=_tok;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;h.angebot({});h.hinw.clear();s.fest(true);s.fig.brich_ab();Zeit.laeuft=false;_balken(1.0);_seite=1.0 if randf()<.5 else -1.0
+	_rede_nr+=1;var k:=_tok;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;h.angebot({});h.hinw.clear();s.fest(true);s.fig.brich_ab();Zeit.laeuft=false;_balken(1.0);_seite=1.0 if randf()<.5 else -1.0
 	if partner:
 		var d:=s.global_position-partner.global_position;d.y=0;var l:=d.length()
-		if (l<1.15 or l>2.5) and Spiel.welt.raum_bei(partner.global_position).is_empty():
+		if (l<1.15 or l>2.5 or _abstand_andere(s.global_position,partner)<.85) and Spiel.welt.raum_bei(partner.global_position).is_empty():
 			if l>3.6 and s.z in [Spieler.Z.FREI,Spieler.Z.FEST] and Navi.aktuell:# Filmschnitt: das letzte Stueck Weg entfaellt, sonst redet man ueber zehn Meter miteinander
 				var w:PackedVector3Array=Navi.aktuell.weg(s.global_position,partner.global_position);var r:=2.3;var i2:=w.size()-1
 				if w.size()>1 and w[i2].distance_to(partner.global_position)<1.6:
@@ -171,7 +186,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 					if i2>0:
 						var q:Vector3=w[i2].move_toward(w[i2-1],r);s.global_position=q+Vector3.UP*.06;s.velocity=Vector3.ZERO;s.letzter_boden=q;s.schau(partner.global_position);s.rotation.y=s.ziel_blick;s.reset_physics_interpolation()
 						d=s.global_position-partner.global_position;d.y=0
-			s.gehe_zu(partner.global_position+d.normalized()*1.5,1.6)
+			s.gehe_zu(_standort(partner,d.normalized()),1.6)
 		if partner is Passant:partner.schau(s.global_position);partner.fig.spiele("stehen1" if partner.ruhe in ["arbeiten","tippen","telefon","anlehnen"] else partner.ruhe,.4)
 		s.schau(partner.global_position);partner.fig.koerper.blick_ziel=s.kopf()
 	var letzter:Node3D=partner;var i:=0;ueberspringen=false
@@ -208,16 +223,19 @@ func _gespraech_ende()->void:
 	if _film:_film.visible=false
 	Spiel.in_gespraech=false;Eingabe.gesperrt=false;Spiel.hud.still();_balken(0.0);Zeit.laeuft=true;var s:=Spiel.spieler;s.fest(false);s.fig.koerper.spricht=false
 	if Spiel.kamera.modus==Kamera.M.REGIE:Spiel.kamera.gier=s.ziel_blick;Spiel.kamera.neig=-.08;Spiel.kamera.frei()
-## Untertitel ohne Kamerawechsel (Selbstgespraech, Funk, Belauschtes)
+## Untertitel ohne Kamerawechsel (Selbstgespraech, Funk, Belauschtes). Beginnt ein Gespraech, bricht der Rest ab, sonst ueberschreiben sich die Zeilen
+var _rede_nr:=0
 func rede(z:Array)->bool:
+	_rede_nr+=1;var nr:=_rede_nr
 	for x in z:
+		if nr!=_rede_nr:return true
 		var t:String=x[1];var d:=1.6+t.length()*.062;Spiel.hud.sage(x[0],t,d);var a:=_knoten(x[0],null)
 		if a:a.fig.koerper.spricht=true;get_tree().create_timer(t.length()*.055,false).timeout.connect(Spiel.mund_zu.bind(a.fig.koerper.get_instance_id()))
 		if not await warte(d+.15):return false
 	return true
 ## Auswahl; liefert die Nummer der Antwort
 func wahl(titel:String,l:Array)->int:
-	var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;s.fest(true);h.angebot({});h.wahl_={"t":titel,"l":l,"i":0};var k:=_tok;var halt:=.2;var alt:=0
+	_rede_nr+=1;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;s.fest(true);h.angebot({});h.wahl_={"t":titel,"l":l,"i":0};var k:=_tok;var halt:=.2;var alt:=0
 	while true:
 		await takt
 		if k!=_tok:h.wahl_={};return -1
