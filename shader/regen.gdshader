@@ -10,8 +10,8 @@ void vertex(){
 	vec3 cam=CAMERA_POSITION_WORLD,m=cam+vec3(0.0,1.2,0.0);vec3 p=r*box+vec3(drift.x,-fall*s,drift.y);p=m+mod(p-m,box)-box*.5;
 	vec3 ax=normalize(vec3(neigung.x,-9.0*s,neigung.y)),zu=cam-p;float d=length(zu);vec3 sei=normalize(cross(ax,zu));
 	Ort o=ort_licht(p,vec3(0.0,1.0,0.0));float da=smoothstep(.13,.21,o.sicht)*smoothstep(.35,1.6,d)*(1.0-smoothstep(6.2,8.3,d));
-	farbe=(umgebung(vec3(0.0,1.0,0.0))*.34+umgebung(vec3(0.0,0.0,1.0))*.12+o.lampen*.95)*da*staerke;
-	q=vec2(VERTEX.x*2.0,VERTEX.y);float br=da>.01?.0010+.0015*d:0.0;VERTEX=p+ax*(VERTEX.y*(.30+.24*r.z))+sei*(VERTEX.x*br*2.0);
+	farbe=(umgebung(vec3(0.0,1.0,0.0))*.32+umgebung(vec3(0.0,0.0,1.0))*.12+o.lampen*.52)*da*staerke;
+	q=vec2(VERTEX.x*2.0,VERTEX.y);float br=da>.01?.0007+.0010*d:0.0;VERTEX=p+ax*(VERTEX.y*(.30+.24*r.z))+sei*(VERTEX.x*br*2.0);
 }
 void fragment(){
 	ALBEDO=farbe;VORBELICHTET_FLACH ALPHA=(1.0-q.x*q.x)*smoothstep(0.0,.3,q.y)*smoothstep(1.0,.55,q.y)*.5;

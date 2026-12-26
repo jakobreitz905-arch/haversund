@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Wandelt die Rocketbox-Texturen (MIT, Microsoft) in kleine WebP-Dateien um.
 Police_Female_02 ist eine Kopie des Ordners Security_Female_01 (gleiche Dateien, hier mit der Aufschrift WACHE).
-Farbe -> <k>_<teil>_f.webp, Normale (RG) + Glanz (B) -> <k>_<teil>_n.webp. Uniformen bekommen die Aufschrift WACHE."""
+Farbe -> <k>_<teil>_f.webp, Normale (RG) + Glanz (B) -> <k>_<teil>_n.webp. Uniformen bekommen die Aufschrift WACHE.
+Fremde Motive auf zwei T-Shirts, ein kleines Logo und eine Taetowierung sind durch eigene ersetzt oder entfernt."""
 import os,sys,glob
 from multiprocessing import Pool
 import numpy as np
@@ -73,6 +74,19 @@ def brust(z,w,h):
     rose(z,w*.5,h*.62,w*.29,(74,80,90),(128,133,141));z.rectangle([w*.05,h*.215,w*.95,h*.375],fill=(28,34,46));schrift(z,w*.5,h*.295,h*.10,w*.70,'WACHE',(232,234,238))
 def namen(z,w,h):
     z.rectangle([0,0,w,h],fill=(186,189,194));z.rectangle([w*.012,h*.06,w*.988,h*.94],outline=(120,124,130),width=int(h*.05));schrift(z,w*.5,h*.5,h*.42,w*.8,'STADTWACHE HAVERSUND',(52,58,68))
+def sauber(b,ziel,quelle):
+    """Entfernt einen fremden Aufdruck: Grundton aus der Umgebung, feine Struktur aus einem unbedruckten Stueck desselben Stoffs."""
+    from scipy.ndimage import gaussian_filter as g
+    a=np.asarray(b,np.float32).copy();x0,y0,x1,y1=ziel;w,h=x1-x0,y1-y0;R=max(w,h);X0,Y0,X1,Y1=max(0,x0-R),max(0,y0-R),min(a.shape[1],x1+R),min(a.shape[0],y1+R);u=a[Y0:Y1,X0:X1];m=np.ones(u.shape[:2],np.float32);m[y0-Y0:y1-Y0,x0-X0:x1-X0]=0
+    si=max(8.,min(w,h)*.22);n=g(m,si)+1e-4;grund=np.stack([g(u[...,c]*m,si)/n for c in range(3)],2)[y0-Y0:y1-Y0,x0-X0:x1-X0];q=a[quelle[1]:quelle[1]+h,quelle[0]:quelle[0]+w][::-1];fein=q-np.stack([g(q[...,c],si*.5) for c in range(3)],2)
+    yy,xx=np.mgrid[0:h,0:w];f=np.clip(np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))/(min(w,h)*.10),0,1)[...,None];a[y0:y1,x0:x1]=a[y0:y1,x0:x1]*(1-f)+(grund+fein)*f;return Image.fromarray(np.clip(a,0,255).astype(np.uint8))
+def anker(z,x,y,r,f):
+    b=r*.15;z.ellipse([x-r*.21,y-r,x+r*.21,y-r*.58],outline=f,width=max(1,int(b*.8)));z.rectangle([x-b/2,y-r*.60,x+b/2,y+r*.84],fill=f);z.rectangle([x-r*.42,y-r*.42,x+r*.42,y-r*.42+b],fill=f);z.arc([x-r*.74,y-r*.62,x+r*.74,y+r*.86],18,162,fill=f,width=max(1,int(b*1.15)))
+    for s in(-1,1):z.polygon([(x+s*r*.95,y+r*.10),(x+s*r*.48,y+r*.30),(x+s*r*.86,y+r*.62)],fill=f)
+def hafenshirt(z,w,h):
+    f=(158,161,168,150);z.ellipse([w*.17,0,w*.83,h*.66],outline=f,width=int(w*.012));z.ellipse([w*.20,h*.03,w*.80,h*.63],outline=f,width=int(w*.005));anker(z,w*.5,h*.33,h*.22,f);schrift(z,w*.5,h*.755,h*.105,w*.96,'ALTER HAFEN',(196,120,62,190));schrift(z,w*.5,h*.90,h*.055,w*.6,'HAVERSUND',f)
+def segelshirt(z,w,h):
+    f=(74,77,74,175);z.ellipse([w*.14,0,w*.86,h*.69],outline=f,width=int(w*.02));z.ellipse([w*.20,h*.057,w*.80,h*.633],outline=f,width=int(w*.006));rose(z,w*.5,h*.345,w*.27,(74,77,74,185),(74,77,74,110));schrift(z,w*.5,h*.79,h*.10,w*.94,'SEGELSCHULE',f);schrift(z,w*.5,h*.925,h*.06,w*.6,'HAVERSUND',f)
 def blau(b):
     """Dunkler Stoff wird marineblau, Haut und helle Streifen bleiben."""
     a=np.asarray(b,np.float32);l=a.mean(2,keepdims=True);s=a.max(2,keepdims=True)-a.min(2,keepdims=True);m=np.clip((95-l)/30,0,1)*np.clip((26-s)/10,0,1);n=l*1.25*np.array([.66,.78,1.06])+np.array([3,5,10.])
@@ -86,12 +100,17 @@ def mach(name):
     for te,zi in TEIL.items():
         f=suche(te,'color')
         if not f:continue
-        haar=te in('opacity','glasses');gf={'koerper':1024,'kopf':1024 if h else 512,'haar':512}.get(zi,512);b=lade(f,2048 if (name.startswith('Police') and te in('body','head')) or (name=='Police_Female_02' and te=='hat') else gf,'RGBA' if haar else 'RGB')
+        haar=te in('opacity','glasses');gf={'koerper':1024,'kopf':1024 if h else 512,'haar':512}.get(zi,512);b=lade(f,2048 if (name.startswith('Police') and te in('body','head')) or (name=='Police_Female_02' and te=='hat') or (name in('Male_Adult_09','Female_Adult_08','Male_Adult_06') and te=='body') else gf,'RGBA' if haar else 'RGB')
         if name=='Police_Male_03' and te=='body':
             schild(b,(1023,443),246,78,180,3);schild(b,(1251.7,1157.4),74,21,8,1.4);b=blau(b)
             for x in(289.8,1761.8):auflage(b,(x,1046.5),124,150,aermel)
             st=tuple(int(c) for c in np.median(np.asarray(b.crop((1085,975,1115,1005))).reshape(-1,3),0));auflage(b,(1163.4,905),84,62,lambda z,w,h:z.rounded_rectangle([0,0,w,h],60,fill=st))
             auflage(b,(1163.4,917),78,98,brust);auflage(b,(895,955.5),80,20,namen)
+        if name=='Male_Adult_09' and te=='body':   # Aufdruck erinnerte an eine bekannte Spielfigur
+            b=sauber(b,(890,1085,1200,1395),(890,390));b=sauber(b,(1095,1605,1255,1712),(880,1605));b=sauber(b,(182,1505,264,1706),(290,1505));auflage(b,(1036,1230),236,250,hafenshirt);auflage(b,(222,1600),52,66,lambda z,w,h:anker(z,w*.5,h*.5,h*.46,(52,58,78,165)))
+        if name=='Male_Adult_06' and te=='body':b=sauber(b,(1218,1640,1274,1704),(1140,1640))
+        if name=='Female_Adult_08' and te=='body':
+            b=sauber(b,(880,970,1178,1306),(880,140));auflage(b,(1024,1112),214,236,segelshirt)
         if name=='Police_Male_03' and te=='head':schild(b,(1421,1912),100,33,0);wappen(b);b=blau(b)
         if name=='Police_Female_01' and te=='body':
             schild(b,(976,912),146,44,-2);schild(b,(307.5,1096.5),104,35,0);schild(b,(1754,1096.5),104,35,0);schild(b,(1110,1843),250,98,-94);b=blau(b)

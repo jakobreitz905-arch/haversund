@@ -1,6 +1,6 @@
 class_name Regen extends Node3D
 ## Fallender Regen und Tropfenringe rund um die Kamera, dazu Gewitter mit Blitz und Donner
-const TROPFEN:=2400
+const TROPFEN:=3400
 const RINGE:=260
 var _st:MultiMeshInstance3D;var _ri:MultiMeshInstance3D;var _ms:ShaderMaterial;var _mr:ShaderMaterial
 var _fall:=0.0;var _drift:=Vector2.ZERO;var _uhr:=0.0;var _bis_blitz:=5.0;var _folge:Array=[];var _folge_t:=0.0;var _donner:=-1.0;var _nah:=1.0

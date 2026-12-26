@@ -21,10 +21,10 @@ func lauf()->void:
 		await warte(1.5);await bild(0);get_viewport().disable_3d=true;await st.figurwahl();await warte(1.5);await bild(1);get_tree().quit();return
 	Spiel.neuer_stand();Spiel.stand.auftrag=8;Spiel.stand.fertig=true;Spiel.stand.besitz=["faust","pistole","brecheisen"];Spiel.stand.munition=48;Spiel.stand.magazin=12;Spiel.stand.ort=[4.0,2.3,150.0];Spiel.stand.stunde=18.0;if OS.get_environment("MODELL")!="":Spiel.stand.modell=OS.get_environment("MODELL")
 	await st.beginnen(false);var k:=0
-	if OS.get_environment("STUFE")!="":Einstellungen.stufe=int(OS.get_environment("STUFE"));Einstellungen.anwenden();Einstellungen.skala=float(Einstellungen.wert("max"));Einstellungen._skala_setzen()
+	if OS.get_environment("STUFE")!="":Einstellungen.stufe=int(OS.get_environment("STUFE"));Einstellungen.anwenden();Einstellungen.skala=float(Einstellungen.wert("max"));Einstellungen._skala_setzen();Einstellungen.fps_anzeige=false
 	if OS.get_environment("HUD")=="0":Spiel.hud.visible=false;Einstellungen.fps_anzeige=false   # reine Szenenbilder fuer die Anleitung
 	for i in range(3,a.size()):
-		var q:=a[i].split(" ");var s:=Spiel.spieler;var bef:=q[8] if q.size()>8 else "";Zeit.setze(float(q[4]),float(q[6]),float(q[5]),1.0 if bef=="regen" else 0.0);Zeit.laeuft=false
+		var q:=a[i].split(" ");var s:=Spiel.spieler;var bef:=q[8] if q.size()>8 else "";Zeit.setze(float(q[4]),float(q[6]),float(q[5]),1.0 if bef=="regen" or float(q[6])>=1.0 else 0.0);Zeit.laeuft=false
 		s.versetze(Spiel.boden(float(q[0]),float(q[1]))+Vector3.UP*.08,deg_to_rad(float(q[2])));Spiel.kamera.setze(s,deg_to_rad(float(q[2])));Spiel.kamera.neig=deg_to_rad(float(q[3]));Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen()
 		var e:Array=[]
 		match bef:
@@ -45,6 +45,8 @@ func lauf()->void:
 				await RenderingServer.frame_post_draw;Spiel.hud.foto();await warte(.7)
 			"blitz":
 				Zeit.setze(float(q[4]),1.0,.9,1.0);Zeit.sturm=1.0;await warte(1.5);Zeit.blitz=.9
+			"anzeige":   # Bild fuer die Anleitung: alle Anzeigen auf einmal, mit einem Text aus Auftrag 6
+				Spiel.hud.auftrag("Heiße Fracht","Erst die Stadtwache abhängen!");Spiel.hud.ziele=[{"farbe":Hud.GOLD,"text":"","ort":s.global_position+s.vorn()*46.0}];Spiel.fahndung_setzen(3);s.waffe_nehmen("pistole");await warte(8.0);Input.action_press("zielen");await warte(1.0)
 			"tafel":Spiel.hud.tafel("21:36 Uhr. Der Sturm ist da.");await warte(1.0)
 			"fahndung":Spiel.fahndung_setzen(3);await warte(9.0)
 			"schwimmen":Input.action_press("vor");await warte(2.0)
