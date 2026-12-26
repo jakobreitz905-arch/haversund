@@ -1,8 +1,2 @@
-* text=auto eol=lf
-*.res binary
-*.scn binary
-*.jpg binary
-*.png binary
-*.ogg binary
-*.wav binary
-*.bin binary
+LIESMICH.txt -text
+*.sh text eol=lf

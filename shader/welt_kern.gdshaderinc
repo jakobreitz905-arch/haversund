@@ -5,6 +5,7 @@ varying vec4 werte;        // Mischung, Regen, Metall, Lack
 varying vec3 wpos;
 varying vec3 wnor;
 varying float sonne_sicht;
+varying float duenn;      // 0 = normales Teil, sonst wie stark ein Draht verbreitert wurde
 #ifdef FAHRZEUG
 instance uniform vec4 lack : source_color, instance_index(0)=vec4(.5,.5,.5,1.0);
 instance uniform float schmutz : instance_index(1)=0.0;
@@ -20,7 +21,13 @@ uniform vec4 raum_hi=vec4(0.0);
 void vertex(){
 	lagen=vec4(CUSTOM0.x*255.0+.5,CUSTOM0.y*255.0+.5,CUSTOM0.w*255.0/128.0,CUSTOM1.y*255.0+.5);
 	werte=vec4(CUSTOM0.z,CUSTOM1.x,CUSTOM1.z,CUSTOM1.w);
-	wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;wnor=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);
+	wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;wnor=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);duenn=0.0;
+	// Draehte und Seile (Halbmesser steckt in CUSTOM1.w) bleiben in der Ferne gut einen Bildpunkt breit statt in Punkte zu zerfallen; dafuer werden sie blasser
+	float dr=CUSTOM1.w*255.0;
+	if(dr>19.5&&dr<70.0&&!IN_SHADOW_PASS){
+		float px=2.0*distance(wpos,CAMERA_POSITION_WORLD)/(abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y);float r=max((dr-20.0)*.0005,.002),mehr=max(px*.62-r,0.0);
+		VERTEX+=NORMAL*(mehr/length(MODEL_MATRIX[0].xyz));wpos+=wnor*mehr;duenn=mehr/(r+mehr);
+	}
 }
 void fragment(){
 	int A=int(lagen.x),B=int(lagen.y);vec2 uv=UV;vec2 dx=dFdx(uv),dy=dFdy(uv);
@@ -83,7 +90,7 @@ void fragment(){
 #ifdef RAUM
 	sonne_sicht=1.0;
 #else
-	vec4 f=nebel(wpos,CAMERA_POSITION_WORLD);FOG=f;VORBELICHTET
+	vec4 f=nebel(wpos,CAMERA_POSITION_WORLD);f.a=mix(f.a,1.0,duenn*.5);FOG=f;VORBELICHTET
 #endif
 }
 #include "res://shader/licht.gdshaderinc"

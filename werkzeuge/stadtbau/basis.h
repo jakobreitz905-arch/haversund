@@ -23,6 +23,8 @@ inline float dot(V2 a,V2 b){return a.x*b.x+a.y*b.y;}inline float len(V2 a){retur
 struct V3{float x=0,y=0,z=0;V3(){}explicit V3(float a):x(a),y(a),z(a){}V3(float a,float b,float c):x(a),y(b),z(c){}float&operator[](int i){return(&x)[i];}float operator[](int i)const{return(&x)[i];}};
 inline V3 operator+(V3 a,V3 b){return{a.x+b.x,a.y+b.y,a.z+b.z};}inline V3 operator-(V3 a,V3 b){return{a.x-b.x,a.y-b.y,a.z-b.z};}inline V3 operator*(V3 a,float s){return{a.x*s,a.y*s,a.z*s};}inline V3 operator*(V3 a,V3 b){return{a.x*b.x,a.y*b.y,a.z*b.z};}inline V3 operator-(V3 a){return{-a.x,-a.y,-a.z};}inline V3&operator+=(V3&a,V3 b){a=a+b;return a;}
 inline float dot(V3 a,V3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}inline V3 cross(V3 a,V3 b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}inline float len(V3 a){return sqrtf(dot(a,a));}inline V3 norm(V3 a){float l=len(a);return l>1e-12f?a*(1/l):V3(0,1,0);}
+// Tangente senkrecht zur Normale n machen; liegen beide parallel, irgendeine senkrechte Richtung nehmen (sonst teilt der Schattierer durch null)
+inline V3 senkrecht(V3 t,V3 n){V3 q=t-n*dot(t,n);if(!(len(q)>1e-3f)){V3 e=fabsf(n.x)<.8f?V3(1,0,0):V3(0,0,1);q=e-n*dot(e,n);}return norm(q);}
 inline float clampf(float x,float a,float b){return x<a?a:(x>b?b:x);}inline float mixf(float a,float b,float t){return a+(b-a)*t;}inline V3 mix(V3 a,V3 b,float t){return a+(b-a)*t;}inline V2 mix(V2 a,V2 b,float t){return a+(b-a)*t;}
 inline float smooth(float a,float b,float x){float t=clampf((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 inline float fractf(float x){return x-floorf(x);}
