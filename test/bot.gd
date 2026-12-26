@@ -3,7 +3,7 @@ extends Node
 ## Aufruf: godot --headless --fixed-fps 60 --path . res://test/bot.tscn -- [ab=0] [bis=8] [zeit=900] [spring=1] [unsterblich=1]
 var st:Node;var opt:={"ab":0,"bis":8,"zeit":900.0,"spring":0,"unsterblich":1,"bilder":0,"fuss":0};var t:=0.0;var _alt:="";var weg:PackedVector3Array=[];var wi:=0;var _wz:=Vector3.INF;var _wt:=0.0;var _steckt:=0.0;var _ap:=Vector3.ZERO;var _druck:={};var _n:=0;var fehler:=0;var _am:=-1;var _tt:=0.0;var _k:=0.0;var fest_n:=0;var _fe:=0.0;var _au_t:=0.0;var _ki:Streifenwagen;var _bild:=0;var _bt:=0.0;var _jt:=0.0
 func _ready()->void:
-	if OS.get_environment("STUMM3D")!="":get_viewport().disable_3d=true;get_window().content_scale_size=Vector2i(160,90)
+	if OS.get_environment("STUMM3D")!="":get_viewport().disable_3d=true;if OS.get_environment("BOTNAME")=="":get_window().content_scale_size=Vector2i(160,90)
 	process_mode=Node.PROCESS_MODE_ALWAYS;process_physics_priority=-100
 	for a in OS.get_cmdline_user_args():var q:=a.split("=");if q.size()==2:opt[q[0]]=float(q[1])
 	st=load("res://szenen/start.tscn").instantiate();add_child(st);await get_tree().process_frame
@@ -21,6 +21,12 @@ func _ready()->void:
 		await st.figurwahl();await get_tree().create_timer(.5).timeout;Spiel.menue.gewaehlt.emit("figur")
 		while not Spiel.laeuft:await get_tree().process_frame
 	print("Spiel laeuft, Auftrag ",Spiel.stand.auftrag);t=0.0;_am=int(Spiel.stand.auftrag)
+var _zeile:="";var _lies:=0.0;var _knipst:=false
+func _foto()->void:
+	if _knipst:return
+	_knipst=true;var v:=get_viewport();v.disable_3d=false;for i in 3:await get_tree().process_frame
+	await RenderingServer.frame_post_draw;v.get_texture().get_image().save_jpg("/tmp/claude-0/s/141808390555/scratchpad/bf_%s_%03d.jpg"%[OS.get_environment("BOTNAME"),_bild],.9);print("Bild %d bei %.0f s %s | %s"%[_bild,t,Spiel.spieler.global_position.snapped(Vector3.ONE),Spiel.hud.ut_text if Spiel.in_gespraech else Spiel.hud.auftrag_text]);_bild+=1
+	v.disable_3d=OS.get_environment("STUMM3D")!="";_knipst=false
 func druck(n:String,ja:=true,st2:=1.0)->void:
 	if ja:Input.action_press(n,st2);_druck[n]=true
 	elif _druck.has(n):Input.action_release(n);_druck.erase(n)
@@ -55,9 +61,13 @@ func _physics_process(dt:float)->void:
 			var be:=[];for b in s.auto.get_colliding_bodies():be.append(b.name)
 			print("        Autos: ",au," Beruehrt: ",be," Bahn ",Spiel.verkehr.bahn.global_position.snapped(Vector3.ONE))
 	if float(opt.bilder)>0:
-		_bt-=dt;if _bt<=0.0:_bt=float(opt.bilder);_bild+=1;get_viewport().get_texture().get_image().save_png("/tmp/claude-0/s/141808390555/scratchpad/bot_%d.png"%_bild);print("Bild ",_bild-1," bei ",int(t)," s ",s.global_position.snapped(Vector3.ONE))
+		# Bilderbogen: alle <bilder> Sekunden und bei jeder neuen Gespraechszeile ein Bild (3D sonst aus, damit es schnell bleibt)
+		var neu:bool=Spiel.in_gespraech and Spiel.hud.ut_text!="" and Spiel.hud.ut_text!=_zeile
+		if neu:_zeile=Spiel.hud.ut_text;_bt=.9;_lies=1.5
+		_bt-=dt;if _bt<=0.0:_bt=float(opt.bilder);_foto()
+	_lies-=dt
 	if Spiel.in_gespraech:
-		druck("vor",false);druck("rennen",false);if _n%14==0:tipp("weiter")
+		druck("vor",false);druck("rennen",false);if _n%14==0 and _lies<=0.0:tipp("weiter")
 		return
 	if not Spiel.laeuft or s.z==Spieler.Z.KO:alle_los();return
 	if s.z==Spieler.Z.FEST:druck("vor",false);return
