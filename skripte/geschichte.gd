@@ -68,8 +68,8 @@ func _kompass(ab:int)->bool:
 	for p in [[-4.25,130],[-4.25,166],[-3,173.6],[2,186.4],[26,187.6],[54,187.4],[57.6,177],[58,150],[58,88],[53,82.4],[30,82.4],[5,82.4],[4.2,74],[4.2,40],[4.2,14],[0,4],[-14,-6],[-24,-22],[-25,-45],[-8,-56],[8,-56],[4.2,-80],[4.2,-120],[4.2,-168]]:w.append(b(p[0],p[1]))
 	di.t=Passant.T.ROLLE;di.geh(w,5.6,"laufen");di.quer=0.0;h.hinweis("Der Dieb hat den Kompass! {rennen} rennen, dann zupacken.",5.0);var zeit:=[0.0];Ton.stimme(di,"schreck")
 	var je:=func()->bool:
-		zeit[0]+=a._dt;var e:=s().global_position.distance_to(di.global_position);var t:float=zeit[0];var v:=5.75-.028*maxf(0.0,t-14.0)
-		if e<5.0 and t<20.0:v=6.15
+		zeit[0]+=a._dt;var e:=s().global_position.distance_to(di.global_position);var t:float=zeit[0];var v:=5.7-.045*maxf(0.0,t-10.0)
+		if e<5.0 and t<14.0:v=6.1
 		elif e>26.0:v=3.9
 		elif e>15.0:v=4.9
 		di.tempo=maxf(v,4.2);if di.pfad.is_empty():di.tempo=0.0
@@ -88,8 +88,8 @@ func _kompass(ab:int)->bool:
 func _weste(ab:int)->bool:
 	var h:=Spiel.hud;a.offen.append("bote")
 	if ab<1:
-		if not await a.gespraech(_inken(),[["Inken Sörgel","Haversunder Bote. Geburtstage und entlaufene Katzen bitte nebenan."],[ICH,"Mika Reents. Jonte war mein Onkel."],["Inken Sörgel","Oh. Mach die Tür zu."],["Inken Sörgel","Elf Artikel über Rolvering habe ich geschrieben. Keiner ist erschienen. Rate, wem seit dem Frühjahr dieses Haus gehört."],[ICH,"Wir haben das hier gefunden. H 7, drei Uhr, J. schaut weg."],["Inken Sörgel","Stang, der mit der gelben Weste, ist Rolverings rechte Hand. Er sitzt jeden Abend im Anker, und danach geht er spazieren. Immer allein, immer im Bogen."],["Inken Sörgel","Häng dich an ihn. Unauffällig. Und wenn er jemanden trifft, mach ein Foto. Hier, meine Kamera."]]):return false
-		if not await a.zeitsprung(20.7,"Am Abend, vor dem Gasthaus Zum Anker",b(31,187.2),.75):return false
+		if not await a.gespraech(_inken(),[["Inken Sörgel","Haversunder Bote. Geburtstage und entlaufene Katzen bitte nebenan."],[ICH,"Mika Reents. Jonte war mein Onkel."],["Inken Sörgel","Oh. Mach die Tür zu."],["Inken Sörgel","Elf Artikel über Rolvering habe ich geschrieben. Keiner ist erschienen. Rate, wem seit dem Frühjahr dieses Haus gehört."],[ICH,"Wir haben das hier gefunden. H 7, drei Uhr, J. schaut weg."],["Inken Sörgel","Stang, der mit der gelben Weste, ist Rolverings rechte Hand. Er sitzt jeden Abend im Trockenen Anker, und danach geht er spazieren. Immer allein, immer im Bogen."],["Inken Sörgel","Häng dich an ihn. Unauffällig. Und wenn er jemanden trifft, mach ein Foto. Hier, meine Kamera."]]):return false
+		if not await a.zeitsprung(20.7,"Am Abend, vor dem Trockenen Anker",b(31,187.2),.75):return false
 		a.sicher(1)
 	var st:=a.person("Dierk Stang",b(18.9,173.2),0.0,"stehen1");st.fest_y=-999.0;st.setze(b(18.9,173.2),0.0);h.hinweis("Bleib auf Abstand. Dreht er sich um, geh hinter Autos und Kisten in Deckung: {deckung} oder {ducken}.",9.0);Ton.musik("spannung")
 	var ja:=a.person("Wachführer Janssen",b(58.5,131.5),0.0,"warten")
@@ -277,7 +277,7 @@ func _sturmnacht(ab:int)->bool:
 		sp.munition+=12;sp.kaffee+=1;h.hinweis("+12 Schuss, ein Kaffee aus der Thermoskanne",3.5);a.sicher(3)
 	var ro:Passant
 	if ab<4:
-		Ton.musik("spannung");var dp:=Spiel.ort("frachter","deck");ro=a.person("Eckhard Rolvering",dp+Vector3(-3.0,0,.6),-1.57,"stehen1",true);var bo:=a.person("Kapitän Bohlen",dp+Vector3(-3.4,0,-1.6),-1.9,"stehen1",true)
+		Ton.musik("spannung");var dp:=Spiel.ort("frachter","deck");ro=a.person("Eckhard Rolvering",dp+Vector3(-1.0,0,2.9),0.0,"stehen1",true);var bo:=a.person("Kapitän Bohlen",dp+Vector3(1.0,0,3.4),.15,"stehen1",true)
 		if not await a.gehe("Geh an Bord der Aldebaran",dp,3.2,{"dy":1.6,"zu_fuss":true}):return false
 		sp.waffe_nehmen("faust")
 		if not await a.gespraech(ro,[["Eckhard Rolvering","Reents. Ihr seid wie Rost. Man streicht drüber, und im Frühjahr seid ihr wieder da."],[ICH,"Was ist mit meinem Onkel passiert?"],["Eckhard Rolvering","Er hat gewinkt. Mit der Lampe, wie ein Narr. Wir haben nur das Feuer ausgemacht. Den Rest hat die See erledigt."],["Kapitän Bohlen","Das stimmt nicht.",ICH],["Kapitän Bohlen","Ich habe ihn herausgezogen. Er lebt. Ich habe ihn versteckt, bevor Stang ihn finden konnte.",ICH],[ICH,"Er … lebt?"],["Eckhard Rolvering","Bohlen, Sie sind entlassen!","Kapitän Bohlen"],["Kapitän Bohlen","Mika, er haut ab! Halt ihn auf!",ICH]]):return false

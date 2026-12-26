@@ -224,8 +224,8 @@ func _rollen(dt:float)->void:
 # ---- Klettern ------------------------------------------------------------
 func _klettern_pruefen(schwung:bool)->bool:
 	var sp:=get_world_3d().direct_space_state;var f:=vorn();var e:=_richtung();if e.length()>.3:f=e.normalized()
-	var max_h:=2.35;var gef:={}
-	for d:float in [.42,.62,.85]:
+	var max_h:=2.35 if z!=Z.SCHWIMMEN else 4.45;var gef:={} # aus dem Wasser an Kaimauer und Mole hinauf
+	for d:float in ([.42,.62,.85] if z!=Z.SCHWIMMEN else [.42,.62,.85,1.15]):
 		var o:=global_position+f*d;var q:=PhysicsRayQueryParameters3D.create(o+Vector3.UP*(max_h+.15),o+Vector3.UP*.36,1,[get_rid()]);var h:=sp.intersect_ray(q)
 		if not h.is_empty() and h.normal.y>.7 and h.position.y-global_position.y<max_h:gef=h;gef["d"]=d;break
 	if gef.is_empty():return false
@@ -263,6 +263,9 @@ func _schwimmen(dt:float)->void:
 	fig.zustand("schwimmen" if h.length()>.5 else "schwimm_ruhe",.4);move_and_slide();fig.fern=1.0;_sauf-=dt*maxf(.4,h.length())
 	if _sauf<=0.0:_sauf=1.7;Ton.spiele3d("plaetschern",global_position+Vector3.UP,-8.0,randf_range(.9,1.1));Wirkung.spritzer(Vector3(global_position.x,.04,global_position.z)+vorn()*.5,.35)
 	if Eingabe.eben("springen") and _klettern_pruefen(false):return
+	if Engine.get_physics_frames()%20==0:
+		var f:=vorn();var w:=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*1.7,global_position+Vector3.UP*1.7+f*1.3,1,[get_rid()]))
+		if not w.is_empty() and absf(w.normal.y)<.5:Spiel.hud.hinweis("{springen} an der Mauer hochklettern",.6)
 	if is_on_floor() and Welt.aktuell.hoehe(global_position.x,global_position.z)>-.98:z=Z.FREI;fig.zustand("",.35)
 # ---- Deckung -------------------------------------------------------------
 func _deckung_suchen(ri:Vector3)->bool:

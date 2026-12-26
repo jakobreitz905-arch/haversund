@@ -13,7 +13,7 @@ const FLASCHEN:=[
 	[21.5,-66.0,"Flaschenpost 10","Liebes Meer,\nauf dem Markt gibt es einen Mann aus Stein, der auf dich schaut. Ich habe ihm gesagt, dass er sich nicht beeilen muss."],
 	[-110.0,336.0,"Flaschenpost 11","Liebes Meer,\nVater ist heute nicht mehr die Treppe hinaufgegangen. Ich habe das Licht angemacht. 212 Stufen. Er hatte recht."],
 	[-12.0,-418.0,"Flaschenpost 12","Liebes Meer,\nich bin jetzt achtundsiebzig und wohne noch immer mit Blick auf dich. Falls du inzwischen geantwortet hast: Ich höre nicht mehr so gut. Komm einfach vorbei.\nDeine Levke"]]
-const AUSSICHT:=[["leuchtturm","Leuchtturm",-28.6,392.0,6.0,18.0],["wasserturm","Am Wasserturm",170.0,-293.0,12.0,0.0],["pier","Ende der Seebrücke",-331.0,341.0,7.0,0.0],["huette","Funkhütte im Tannenwald",-20.0,-428.0,12.0,0.0],["mole","Molenkopf",-34.0,386.0,9.0,0.0],["waldblick","Waldblick",40.0,-380.0,14.0,0.0],["frachter","Frachter Aldebaran",369.0,256.0,8.0,0.0],["kirchhof","Kirchhof von St. Nikolai",-37.0,-146.0,12.0,0.0]]
+const AUSSICHT:=[["leuchtturm","Leuchtturm",-28.6,392.0,6.0,18.0],["wasserturm","Am Wasserturm",170.0,-293.0,12.0,0.0],["pier","Ende der Seebrücke",-331.0,341.0,7.0,0.0],["huette","Funkhütte im Tannenwald",-20.0,-428.0,12.0,0.0],["mole","Molenkopf",-34.0,386.0,9.0,0.0],["waldblick","Waldblick",40.0,-380.0,14.0,0.0],["frachter","Frachter Aldebaran",335.5,257.0,8.0,0.0],["kirchhof","Kirchhof von St. Nikolai",-37.0,-146.0,12.0,0.0]]
 const SCHILDER:=[
 	[0.0,-22.0,3.2,"Denkmal","„Den Heimgekehrten.“ Darunter, kleiner: „Den anderen halten wir ein Licht an.“"],
 	[-49.8,-16.1,2.0,"Schaukasten","Seekarte der Haversunder Bucht, 1874. Jemand hat südlich der Mole mit Bleistift ein kleines Kreuz gemacht. Es sieht neu aus."],

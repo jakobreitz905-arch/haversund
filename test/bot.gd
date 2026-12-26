@@ -115,7 +115,7 @@ func _gehe(o:Vector3,dt:float,nah:float)->void:
 	if _n%60==0:
 		if p.distance_to(_ap)<.5:
 			_steckt+=1.0;if _steckt==3.0:_wz=Vector3.INF
-			elif _steckt==4.0:tipp("springen")
+			elif _steckt==4.0 or (s.z==Spieler.Z.SCHWIMMEN and _steckt>=2.0):tipp("springen")
 			elif _steckt>=7.0:
 				fest_n+=1;print("[%5.0f s] FEST bei %s (Zustand %s) auf dem Weg nach %s, naechster Punkt %s"%[t,p.snapped(Vector3.ONE*.1),Spieler.Z.keys()[s.z],o.snapped(Vector3.ONE*.1),q.snapped(Vector3.ONE*.1)]);_steckt=0.0;s.versetze((q if q.distance_to(p)>.6 else (weg[mini(wi+3,weg.size()-1)] if weg.size()>0 else o))+Vector3.UP*.15,s.rotation.y)
 		else:_steckt=maxf(0.0,_steckt-1.0)
