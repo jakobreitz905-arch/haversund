@@ -48,6 +48,16 @@ func lauf()->void:
 			"schwimmen":Input.action_press("vor");await warte(2.0)
 			"deckung":s.waffe_nehmen("pistole");Input.action_press("deckung");await warte(.1);Input.action_release("deckung");await warte(.8)
 			"laden":Spiel.menue._lad=.62;await warte(.2)
+			"stufe":
+				Einstellungen.stufe=int(q[9]);Einstellungen.anwenden();Einstellungen.skala=float(Einstellungen.wert("max"));Einstellungen._skala_setzen()
+				if q.size()>10:
+					var um:=Zeit.umgebung
+					if "ssr" in q[10]:um.ssr_enabled=false
+					if "ssao" in q[10]:um.ssao_enabled=false
+					if "glow" in q[10]:um.glow_enabled=false
+				await warte(.6)
+			"bahn":
+				var ba:Node3D=Spiel.verkehr.bahn;var bv:=ba.global_basis.z;var bq:=bv.cross(Vector3.UP);Spiel.kamera.zeige(ba.global_position+bv*11.0+bq*5.5+Vector3.UP*2.2,ba.global_position+Vector3.UP*1.4,55.0,false);await warte(.3)
 			"karte":Spiel.menue.karte_zeigen();await warte(.4)
 			"pause":Spiel.menue.pause();await warte(.4)
 			"seite":Spiel.menue.pause();await warte(.2);Spiel.menue.auf(q[9]);await warte(.4)
@@ -71,6 +81,7 @@ func lauf()->void:
 		if s.z==Spieler.Z.AUTO:s.aussteigen(true)
 		if bef in ["gespraech","zettel","wahl"]:Spiel.auftraege.abbruch();Spiel.hud.zettel_={};Spiel.hud.wahl_={};Spiel.in_gespraech=false;Eingabe.gesperrt=false;s.fest(false)
 		if bef in ["sturm","blitz"]:Zeit.sturm=0.0;Zeit.blitz=0.0
+		if bef=="bahn":Spiel.kamera.frei()
 		if bef=="laden":Spiel.menue._lad=-1.0
 		if bef=="fahndung":Spiel.fahndung_leeren()
 		s.waffe_nehmen("faust")

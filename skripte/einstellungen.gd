@@ -4,7 +4,7 @@ signal neu
 const DATEI:="user://einstellungen.cfg"
 const STUFEN:=["Niedrig","Mittel","Hoch"]
 ## je Stufe: Bildskala min/max, Schattenkarte, Schattenweite, Detailgrenze, Passanten, Verkehr, Kantenglaettung, SSAO, SSR
-const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":2.2,"leute":18,"verkehr":5,"ssao":false,"ssr":false,"weich":0,"sicht":.75},
+const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":1.8,"leute":18,"verkehr":5,"ssao":false,"ssr":false,"weich":0,"sicht":.75},
 	{"min":.58,"max":.80,"schatten":3072,"weite":78.0,"lod":1.3,"leute":32,"verkehr":8,"ssao":false,"ssr":false,"weich":2,"sicht":1.0},
 	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":46,"verkehr":11,"ssao":true,"ssr":true,"weich":3,"sicht":1.25}]
 var stufe:=1
@@ -84,7 +84,7 @@ func anwenden()->void:
 	v.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA if glaettung==2 else (Viewport.SCREEN_SPACE_AA_FXAA if glaettung==1 else Viewport.SCREEN_SPACE_AA_DISABLED)
 	v.mesh_lod_threshold=float(wert("lod"))*get_window().size.y/1080.0
 	RenderingServer.directional_shadow_atlas_set_size(int(wert("schatten")),true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][stufe])
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][stufe])
 	Zeit.schattenweite=wert("weite")
 	if Zeit.licht:Zeit.licht.directional_shadow_max_distance=wert("weite");Zeit.licht.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if stufe>0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if Zeit.umgebung:

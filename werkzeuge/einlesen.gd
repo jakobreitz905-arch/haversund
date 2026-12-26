@@ -58,8 +58,14 @@ func lies(f:FileAccess,nur:Callable)->Dictionary:
 		A[Mesh.ARRAY_INDEX]=f.get_buffer(c[0]*4).to_int32_array();var i1:=f.get_buffer(c[1]*4).to_int32_array();var i2:=f.get_buffer(c[2]*4).to_int32_array()
 		var l:={}
 		if not boden and not fern:
-			if i1.size()>0 and i1.size()<c[0]:l[kante(16.0 if klein else 34.0)]=i1
-			if i2.size()>0 and i2.size()<c[0] and i2.size()<=i1.size():l[kante(36.0 if klein else 92.0)]=i2
+			# Inhalt vergleichen, nicht die Anzahl: Laeden haben in der Ferne mehr Fensterflaechen als nah (dort echtes Glas)
+			var i0:PackedInt32Array=A[Mesh.ARRAY_INDEX]
+			if i1.size()>0 and i1!=i0:l[kante(16.0 if klein else 34.0)]=i1
+			if i2.size()>0 and i2!=(i1 if i1.size()>0 else i0):l[kante(36.0 if klein else 92.0)]=i2
+			var nl:=0;for e in l:nl=maxi(nl,(l[e] as PackedInt32Array).size())
+			if nl>=i0.size():
+				while i0.size()<=nl:i0.append_array(PackedInt32Array([0,0,0]))   # Godot verlangt nah mehr Dreiecke als fern: mit leeren auffuellen
+				A[Mesh.ARRAY_INDEX]=i0
 		if s==0 and boden:
 			var v:PackedVector3Array=A[Mesh.ARRAY_VERTEX]
 			for i in (A[Mesh.ARRAY_INDEX] as PackedInt32Array):faces.append(v[i])

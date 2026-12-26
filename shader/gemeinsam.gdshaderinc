@@ -72,7 +72,7 @@ vec3 ort_diffus(Ort o,vec3 n){
 	float r=max(dot(n,o.lri),0.0);return h+o.lampen*mix(1.0,r*1.75+.12,o.lfokus*.85);
 }
 vec3 ort_spiegel(Ort o,vec3 r,float rauh){
-	float w=atan(r.z,r.x)*1.2732395;w=w<0.0?w+8.0:w;float t=r.y/max(length(r.xz),1e-3);
+	float w=atan(r.z,r.x+1e-5)*1.2732395;w=w<0.0?w+8.0:w;float t=r.y/max(length(r.xz),1e-3);
 	float b=.05+rauh*.9;float s=smoothstep(-b,b,t-horizont_tan(o.ha,o.hb,w,o.y));
 	vec3 hd=normalize(vec3(r.x,max(r.y,.015)+rauh*.25,r.z));vec3 him=himmel_farbe(hd);
 	vec3 haus=amb_haus.rgb*(.55+.45*o.sicht)+o.lampen*.10+vec3(1.0,.62,.30)*tages.z*.10*(1.0-s);
@@ -96,7 +96,7 @@ vec3 lampen_glanz(vec3 p,vec3 n,vec3 v,float rauh){
 		float ab=1.0-d2/lampen_ort[i].w;float di=sqrt(d2);l/=di;float nl=dot(n,l);if(nl<=0.0)continue;
 		// Lampe als kleine Kugel: verbreitert den Glanz mit der Naehe, verhindert Ueberstrahlen
 		float a=min(a0+.09/di,1.0),a2=a*a;float norm=(a0/a)*(a0/a);
-		vec3 h=normalize(l+v);float nh=min(max(dot(n,h),0.0),1.0),vh=max(dot(v,h),0.0);
+		vec3 h=normalize(l+v);float nh=min(max(dot(n,h),0.0),1.0),vh=clamp(dot(v,h),0.0,1.0);
 		float q=nh*nh*(a2-1.0)+1.0;float D=a2/(PI*q*q);float V=.25/max(mix(2.0*nl*nv,nl+nv,a)*.5,1e-2);
 		float F=.03+.97*pow(1.0-vh,5.0);s+=lampen_farbe[i].rgb*(D*max(norm,.12)*V*F*nl*PI*ab*ab/(d2+1.1));
 	}
