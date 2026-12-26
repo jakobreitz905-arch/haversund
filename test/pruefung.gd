@@ -517,3 +517,15 @@ func t_blockade()->void:
 	var c:=Fahrzeug.neu("limousine",3);Spiel.verkehr.add_child(c);Spiel.verkehr.autos.append(c);Spiel.verkehr.setze_auf_spur(c,e[0],maxf(1.0,float(e[1])+14.0));Spiel.verkehr._fahrer(c);c.befreien();c.linear_velocity=Vector3.ZERO;await w(1.0);var p0:=c.global_position;await w(9.0)
 	ok(is_instance_valid(c) and c.global_position.distance_to(p0)>6.0,"Angefahrener Wagen faehrt weiter: %.0f m"%(c.global_position.distance_to(p0) if is_instance_valid(c) else -1.0))
 	s.versetze(Spiel.boden(60,-20)+Vector3.UP*.1,0.0);await w(40.0);ok(not is_instance_valid(a),"Verlassener Wagen auf der Strasse ist weg")
+func t_blockade_log()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;Zeit.setze(15.0);var p:=Spiel.boden(-60,-173.5);s.versetze(Spiel.boden(-60,-166.5)+Vector3.UP*.1,0.0);await w(1.0)
+	var e:=Spiel.netz.naechste_spur(p,Vector3(-1,0,0));var q:=Verkehr.punkt(Spiel.netz.spuren[e[0]].p,e[1]);var r:=(Verkehr.punkt(Spiel.netz.spuren[e[0]].p,float(e[1])+1.0)-q).normalized()
+	var a:=Fahrzeug.neu("kombi",2);Spiel.verkehr.add_child(a);Spiel.verkehr.autos.append(a);a.global_transform=Transform3D(Basis(Vector3.UP,atan2(-r.x,-r.z)),q+Vector3.UP*.15);a.gehoert_spieler=true;a.befreien();await w(1.0)
+	for i in 4:
+		var b:=Fahrzeug.neu("klein",i);Spiel.verkehr.add_child(b);Spiel.verkehr.autos.append(b);Spiel.verkehr.setze_auf_spur(b,e[0],maxf(1.0,float(e[1])-26.0));var t:=0.0;var n:=0
+		while t<20.0 and is_instance_valid(b) and (b.global_position-q).dot(r)<9.0:
+			await get_tree().physics_frame;t+=1.0/60.0;n+=1
+			if n%120==0:var v:=b.verkehr;print("  %d t%.0f x %.1f quer %.2f v %.1f soll %.1f halt %.1f um %s rest %.0f"%[i,t,(b.global_position-q).dot(r),v.get("quer",0.0),v.get("v",0.0),v.get("soll",0.0),v.get("halt",0.0),v.get("um_q","-"),float(v.get("L",0))-float(v.get("s",0))])
+		if is_instance_valid(b):Spiel.verkehr.autos.erase(b);b.queue_free()
+	s.versetze(Spiel.boden(60,-20)+Vector3.UP*.1,0.0)
+	for k in 4:await w(9.0);print("  weg? ",is_instance_valid(a)," steht ",a.get_meta("steht",0) if is_instance_valid(a) else "-"," art ",Spiel.welt.bodenart(a.global_position.x,a.global_position.z) if is_instance_valid(a) else "-"," gehoert ",a.gehoert_spieler if is_instance_valid(a) else "-")
