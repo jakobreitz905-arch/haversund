@@ -1,103 +1,103 @@
-# Quellenliste (Etappe 0)
+# Quellenliste
 
-**Status: Vorschlag. Noch nichts heruntergeladen.** Stand 25.12.2026.
+Stand: Dezember 2026. Alles, was nicht von mir stammt, steht hier mit Herkunft und Lizenz. Jede Lizenz erlaubt auch eine Veröffentlichung und den Verkauf des Spiels.
 
-Alle Einträge stammen von [Poly Haven](https://polyhaven.com/license) und stehen unter CC0: frei nutzbar, auch kommerziell, Namensnennung nicht nötig. Größen gelten für 2K-Texturen.
+**Pflicht bei einer Weitergabe:** Die Datei `LIZENZEN.txt` muss beiliegen. Sie enthält die Lizenztexte der Engine, der Figuren und der Schriften. Im Spiel stehen sie unter „Mitwirkende und Quellen“.
 
-## Materialien für beide Stile (12 Stück, 109,7 MB)
+## Programme im Spiel
 
-| Name | Autor | MB |
+| Was | Von | Lizenz |
 |---|---|---|
-| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | 9,3 |
-| [Worn Asphalt](https://polyhaven.com/a/worn_asphalt) | Amal Kumar | 13,8 |
-| [Road Damaged Clean](https://polyhaven.com/a/road_damaged_clean) | Dimitrios Savva | 10,6 |
-| [Concrete Pavers 02](https://polyhaven.com/a/concrete_pavers_02) | Amal Kumar | 8,4 |
-| [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) | Charlotte Baglioni | 12,4 |
-| [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel | 7,0 |
-| [Granular Concrete](https://polyhaven.com/a/granular_concrete) | Dario Barresi, Michael Jenkins | 12,6 |
-| [Bitumen](https://polyhaven.com/a/bitumen) | Rob Tuytel | 6,7 |
-| [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi, Rico Cilliers, Charlotte Baglioni | 8,1 |
-| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel | 4,0 |
-| [Metal Plate](https://polyhaven.com/a/metal_plate) | Rob Tuytel | 9,1 |
-| [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | Dario Barresi, Charlotte Baglioni | 7,6 |
+| [Godot Engine 4.8](https://godotengine.org/license) | Godot-Mitwirkende | MIT |
 
-## Zusätzlich für Stil A (Norden) (8 Stück, 65,4 MB)
+## Figuren und Bewegungen
 
-| Name | Autor | MB |
-|---|---|---|
-| [Red Brick 03](https://polyhaven.com/a/red_brick_03) | Rob Tuytel | 7,4 |
-| [Dark Brick Wall](https://polyhaven.com/a/dark_brick_wall) | Dario Barresi, Dimitrios Savva | 12,1 |
-| [Brick Wall 10](https://polyhaven.com/a/brick_wall_10) | Dimitrios Savva | 9,0 |
-| [White Bricks](https://polyhaven.com/a/white_bricks) | Rob Tuytel | 7,1 |
-| [Floor Klinkers 04](https://polyhaven.com/a/floor_klinkers_04) | Rob Tuytel | 6,8 |
-| [Roof Slates 02](https://polyhaven.com/a/roof_slates_02) | Rob Tuytel | 5,5 |
-| [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar | 9,0 |
-| [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) | Jenelle van Heerden, Sergej Majboroda | 8,5 |
-
-## Zusätzlich für Stil B (Mittelmeer) (8 Stück, 63,8 MB)
-
-| Name | Autor | MB |
-|---|---|---|
-| [Beige Wall 001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers | 1,5 |
-| [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar | 9,3 |
-| [Red Plaster Weathered](https://polyhaven.com/a/red_plaster_weathered) | Amal Kumar | 9,1 |
-| [White Plaster Rough 01](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel | 5,6 |
-| [Plastered Stone Wall](https://polyhaven.com/a/plastered_stone_wall) | Rob Tuytel | 9,6 |
-| [Clay Roof Tiles 03](https://polyhaven.com/a/clay_roof_tiles_03) | Amal Kumar | 10,1 |
-| [Large Sandstone Blocks 01](https://polyhaven.com/a/large_sandstone_blocks_01) | Rob Tuytel | 7,0 |
-| [Herringbone Pavement 04](https://polyhaven.com/a/herringbone_pavement_04) | Charlotte Baglioni | 11,7 |
-
-## Modelle (21 Stück, 209,8 MB)
-
-| Name | Autor | Polygone | MB |
+| Was | Von | Lizenz | Benutzt für |
 |---|---|---|---|
-| [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) | Josh Dean | 30.610 | 5,9 |
-| [Street Lamp 02](https://polyhaven.com/a/street_lamp_02) | Josh Dean | 20.338 | 5,1 |
-| [Covered Car](https://polyhaven.com/a/covered_car) | MP | 12.592 | 8,1 |
-| [Modular Street Seating](https://polyhaven.com/a/modular_street_seating) | Stuart Attenborrow | 25.156 | 26,4 |
-| [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov | 630 | 8,0 |
-| [Metal Trash Can](https://polyhaven.com/a/metal_trash_can) | GurJas Studios | 13.960 | 17,5 |
-| [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer | 4.482 | 5,3 |
-| [Utility Box 01](https://polyhaven.com/a/utility_box_01) | James Ray Cock | 4.404 | 7,1 |
-| [Utility Box 02](https://polyhaven.com/a/utility_box_02) | James Ray Cock | 6.268 | 7,1 |
-| [Water Manhole Cover](https://polyhaven.com/a/water_manhole_cover) | Raunox | 6.301 | 8,0 |
-| [Exterior Aircon Unit](https://polyhaven.com/a/exterior_aircon_unit) | Monsta3D | 18.986 | 25,4 |
-| [Modular Metal Gutter](https://polyhaven.com/a/modular_metal_gutter) | Maxim Domnin | 16.490 | 6,4 |
-| [Security Camera 01](https://polyhaven.com/a/security_camera_01) | Alexander Otterbeck, Yann Kervran | 13.571 | 5,1 |
-| [Security Light](https://polyhaven.com/a/security_light) | Maximilian Schuster | 4.668 | 8,5 |
-| [Rollershutter Door](https://polyhaven.com/a/rollershutter_door) | MP | 1.104 | 8,7 |
-| [Concrete Road Barrier](https://polyhaven.com/a/concrete_road_barrier) | Amal Kumar | 80.776 | 11,0 |
-| [Outdoor Table Chair Set 01](https://polyhaven.com/a/outdoor_table_chair_set_01) | James Ray Cock | 9.828 | 3,2 |
-| [Standing Chalkboard 01](https://polyhaven.com/a/standing_chalkboard_01) | ParzivalCG | 2.372 | 9,5 |
-| [Lifebuoy](https://polyhaven.com/a/lifebuoy) | Hank Kaamura | 10.728 | 9,2 |
-| [Ocean Buoy](https://polyhaven.com/a/ocean_buoy) | Mateusz Sadek | 12.240 | 10,5 |
-| [Industrial Wall Lamp](https://polyhaven.com/a/industrial_wall_lamp) | Kuutti Siitonen | 4.446 | 14,0 |
+| [Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) | Microsoft | MIT | alle 42 Figuren; Gehen, Stehen, Reden, Sitzen, Gesten |
+| [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) (Standard) | Quaternius | CC0 | Kampf, Zielen, Springen, Rolle, Schwimmen, Fahren |
 
-## Testfigur als Stilprobe (1 Stück, 92,8 MB)
+Die Figuren sind für das Spiel vereinfacht, ihre Texturen verkleinert und die Bewegungen auf ein gemeinsames Skelett übertragen. Marken und Aufdrucke habe ich nicht hinzugefügt.
 
-| Name | Urheber | Lizenz | MB |
+## Oberflächen
+
+Alle von [Poly Haven](https://polyhaven.com/license), Lizenz CC0. Die Fotos sind auf 1024 × 1024 Bildpunkte verkleinert und in der Helligkeit angeglichen.
+
+| Name | Von |
+|---|---|
+| [Asphalt 04](https://polyhaven.com/a/asphalt_04) | Jenelle van Heerden, Sergej Majboroda |
+| [Blue Painted Planks](https://polyhaven.com/a/blue_painted_planks) | Rob Tuytel |
+| [Brick Wall 006](https://polyhaven.com/a/brick_wall_006) | Jan Burghardt |
+| [Brick Wall 10](https://polyhaven.com/a/brick_wall_10) | Dimitrios Savva |
+| [Ceramic Roof 01](https://polyhaven.com/a/ceramic_roof_01) | Rob Tuytel |
+| [Checkered Pavement Tiles](https://polyhaven.com/a/checkered_pavement_tiles) | Amal Kumar |
+| [Church Bricks 03](https://polyhaven.com/a/church_bricks_03) | Rob Tuytel |
+| [Cobblestone 05](https://polyhaven.com/a/cobblestone_05) | Rob Tuytel |
+| [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel |
+| [Cobblestone Pavement](https://polyhaven.com/a/cobblestone_pavement) | Charlotte Baglioni |
+| [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) | Charlotte Baglioni |
+| [Concrete Pavers 02](https://polyhaven.com/a/concrete_pavers_02) | Amal Kumar |
+| [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | Dario Barresi, Charlotte Baglioni |
+| [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02) | Jenelle van Heerden, Sergej Majboroda |
+| [Damp Beach Sand](https://polyhaven.com/a/damp_beach_sand) | Dimitrios Savva |
+| [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar |
+| [Floor Klinkers 04](https://polyhaven.com/a/floor_klinkers_04) | Rob Tuytel |
+| [Floor Tiles 06](https://polyhaven.com/a/floor_tiles_06) | Rob Tuytel |
+| [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel |
+| [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) | Charlotte Baglioni |
+| [Granular Concrete](https://polyhaven.com/a/granular_concrete) | Dario Barresi, Michael Jenkins |
+| [Gravel Ground 01](https://polyhaven.com/a/gravel_ground_01) | Rob Tuytel |
+| [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | Rob Tuytel |
+| [Grey Roof Tiles 02](https://polyhaven.com/a/grey_roof_tiles_02) | Rob Tuytel |
+| [Herringbone Parquet](https://polyhaven.com/a/herringbone_parquet) | Jenelle van Heerden, Sergej Majboroda |
+| [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) | Dario Barresi, Dimitrios Savva |
+| [Medieval Blocks 03](https://polyhaven.com/a/medieval_blocks_03) | Rob Tuytel |
+| [Metal Plate](https://polyhaven.com/a/metal_plate) | Rob Tuytel |
+| [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi, Rico Cilliers, Charlotte Baglioni |
+| [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar |
+| [Park Dirt](https://polyhaven.com/a/park_dirt) | Christopher Melani |
+| [Red Brick 03](https://polyhaven.com/a/red_brick_03) | Rob Tuytel |
+| [Red Bricks 04](https://polyhaven.com/a/red_bricks_04) | Rob Tuytel |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Dario Barresi, Rico Cilliers |
+| [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) | Rob Tuytel |
+| [Roof Tiles 14](https://polyhaven.com/a/roof_tiles_14) | Rob Tuytel |
+| [Rough Block Wall](https://polyhaven.com/a/rough_block_wall) | Rob Tuytel |
+| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
+| [Sand 01](https://polyhaven.com/a/sand_01) | Rob Tuytel |
+| [White Planks Clean](https://polyhaven.com/a/white_planks_clean) | Rob Tuytel |
+| [White Rough Plaster](https://polyhaven.com/a/white_rough_plaster) | Rob Tuytel |
+| [Whitewashed Brick](https://polyhaven.com/a/whitewashed_brick) | Charlotte Baglioni |
+| [Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn) | Dimitrios Savva |
+| [Wood Planks Grey](https://polyhaven.com/a/wood_planks_grey) | Rob Tuytel |
+| [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) | Dimitrios Savva, Rico Cilliers |
+| [Worn Plaster Wall](https://polyhaven.com/a/worn_plaster_wall) | Dimitrios Savva |
+| [Yellow Bricks](https://polyhaven.com/a/yellow_bricks) | Rob Tuytel |
+
+## Geräusche
+
+| Was | Von | Lizenz | Datei im Spiel |
 |---|---|---|---|
-| [Rocketbox „Male Adult 01“](https://github.com/microsoft/Microsoft-Rocketbox) | Microsoft | [MIT](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md), Lizenztext muss dem Spiel beiliegen | 92,8 |
+| [Interface Sounds](https://kenney.nl/assets/interface-sounds): select_006, confirmation_001, back_001, open_001, switch_002, drop_002, drop_003 | Kenney | CC0 | m_wahl, m_ok, m_zurueck, m_auf, klick, nehmen1, nehmen2 |
+| skid.ogg aus dem [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing) | Landeplage | CC0 | reifen |
 
-## Summe
+Alle übrigen Geräusche und die gesamte Musik erzeugen `werkzeuge/pipeline/geraeusche.py` und `musik.py`.
 
-- Stil A mit Testfigur: 477,6 MB
-- Stil B mit Testfigur: 476,1 MB
+## Schriften
 
-## Werkzeuge (gehören nicht zum Spielinhalt)
-
-| Name | Wofür | Größe |
+| Schrift | Lizenz | Benutzt für |
 |---|---|---|
-| [Godot 4.8](https://github.com/godotengine/godot/releases/tag/4.8-stable) (MIT) | Spiel-Engine | 66 MB (Mac), 67 MB (Cloud) |
-| Godot-Exportvorlage für macOS (MIT) | erzeugt die Mac-App | 118 MB (nur der Mac-Teil; alle Plattformen zusammen wären 1.351 MB) |
-| [Blender-Modul `bpy` 5.3.1](https://pypi.org/project/bpy/) (GPL, betrifft nur das Werkzeug) | eigene Gebäude, Bäume und Autos modellieren | 255 MB (Mac), 428 MB (Cloud) |
+| Barlow, Barlow Condensed | SIL OFL 1.1 | Menüs, Anzeigen, Untertitel |
+| Playfair Display SC | SIL OFL 1.1 | Überschriften |
+| Caveat | SIL OFL 1.1 | handgeschriebene Zettel |
+| Abril Fatface, Alfa Slab One, DM Serif Display, Limelight | SIL OFL 1.1 | nur als Bild auf Ladenschildern |
+| Special Elite | Apache 2.0 | nur als Bild auf Aushängen |
 
-## Geprüft und verworfen
+Die Lizenztexte liegen in `schrift/`.
 
-- **Tree Small 02, Island Tree 02:** 4,7 und 1,8 Millionen Polygone, zu schwer für das MacBook Air. Bäume baue ich selbst.
-- **Modular Electricity Poles:** rund 200.000 Polygone und kein passender Stil.
-- **Autos:** Bei Poly Haven gibt es nur ein abgedecktes Auto. Das [Car Kit von Kenney](https://kenney.nl/assets/car-kit) ist CC0, aber im einfachen Comic-Stil. Autos baue ich selbst.
+## Selbst erzeugt
 
-## Noch offen
+Stadtplan, Häuser, Innenräume, Schiffe, Autos, Möbel, Bäume, Laub, Schilder, Stadtkarte, Himmel, Wasser, Rauschen, Beleuchtung und App-Symbol. Die Programme dazu liegen in `werkzeuge/`. Sie benutzen Clipper2 (Angus Johnson, Boost Software License 1.0) und earcut.hpp (Mapbox, ISC). Beide stecken nicht im Spiel selbst.
 
-- Schriften für Ladenschilder: schlage ich mit Lizenz vor, sobald der Stil feststeht.
+## Konzeptbilder
+
+Die Bilder in `docs/konzept/` habe ich mit einem eigenen Raytracer aus eigenen Modellen gerechnet.

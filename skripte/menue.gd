@@ -2,6 +2,7 @@ class_name Menue extends CanvasLayer
 ## Hauptmenue, Pause, Einstellungen, Karte, Steuerung, Figurenwahl, Leistungstest. Eigene Liste, bedienbar mit Controller, Tastatur und Maus.
 var offen:=false;var seite:="";var liste:Array=[];var wahl:=0;var titel:="";var text_:="";var stapel:Array=[];var bild:Control;var _t:=0.0;var _halt:=0.0;var _ri:=0;var h:Hud;var _rects:Array=[];var _auf:=0.0;var karte_an:=false;var _kp:=Vector2(.5,.5);var _kz:=1.0;var _karte:Texture2D;var scroll:=0.0;var _maus_alt:=Vector2.ZERO;var hauptmenue:=false;var unten:="";var _lad:=-1.0;var ladebild:Texture2D;var mess:Dictionary={}
 signal gewaehlt(s:String)
+var _umbruch:PackedStringArray=[];var _umbruch_von:=""
 func _ready()->void:
 	layer=20;process_mode=Node.PROCESS_MODE_ALWAYS;bild=Control.new();bild.set_anchors_preset(Control.PRESET_FULL_RECT);bild.draw.connect(_malen);bild.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(bild);h=Spiel.hud;_karte=load("res://texturen/karte.webp")
 	if ResourceLoader.exists("res://texturen/ladebild.webp"):ladebild=load("res://texturen/ladebild.webp")
@@ -57,7 +58,7 @@ func _seite(s:String)->void:
 				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),
 				_w("Knöpfe tauschen (A/B und X/Y)","knopf_tausch",[false,true],["Aus","An"],"Falls auf deinem Controller Bestätigen und Zurück vertauscht sind."),_w("Große Untertitel","untertitel_gross",[true,false],["An","Aus"]),_k("Zurück",zurueck)]
 		"steuerung":titel="Steuerung";liste=[_k("Zurück",zurueck)]
-		"quellen":titel="Mitwirkende und Quellen";text_=FileAccess.get_file_as_string("res://daten/quellen.txt");liste=[_k("Zurück",zurueck)]
+		"quellen":titel="Mitwirkende und Quellen";text_=FileAccess.get_file_as_string("res://daten/quellen.txt")+Engine.get_license_text()+"\nDie Engine enthält weitere freie Bibliotheken, darunter FreeType: Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved. Eine vollständige Liste liegt der App als LIZENZEN.txt bei.";_umbruch=[];liste=[_k("Zurück",zurueck)]
 		"statistik":
 			titel="Spielstand";var s2:=Spiel.stand;var z:=int(s2.zeit);text_="Aufträge abgeschlossen: %d von 8\nFlaschenpost gefunden: %d von 12\nAussichtspunkte entdeckt: %d von %d\nGeld: %d Taler\nTag %d in Haversund\nSpielzeit: %d Std. %d Min."%[mini(int(s2.auftrag),8),(s2.flaschen as Array).size(),(s2.orte as Array).size(),Geheimnisse.AUSSICHT.size(),Spiel.spieler.geld,Zeit.tag,z/3600,(z/60)%60];liste=[_k("Zurück",zurueck)]
 		"figur":titel="Wer kehrt nach Haversund zurück?";text_="";liste=[{"t":"Figur","figur":true},_k("So beginnen",func():gewaehlt.emit("figur"))]
@@ -159,10 +160,12 @@ func _malen()->void:
 	elif seite=="messung":y=_messung_malen(y)
 	elif text_!="":
 		var gr:=26 if seite!="quellen" else 22;var z:=y+20-(scroll if seite=="quellen" else 0.0);var ende:=g.y-210.0 if seite=="quellen" else 1e9
-		for ab in text_.split("\n"):
-			for l in h.umbruch(h.f_text,ab,gr,breit-20) if ab.strip_edges()!="" else PackedStringArray([""]):
-				if z>y and z<ende:bild.draw_string(h.f_text,Vector2(130,z),l,HORIZONTAL_ALIGNMENT_LEFT,-1,gr,Color(Hud.HELL,.88))
-				z+=gr*1.42
+		if _umbruch_von!=text_:
+			_umbruch_von=text_;_umbruch=[]
+			for ab in text_.split("\n"):_umbruch.append_array(h.umbruch(h.f_text,ab.strip_edges(),gr,breit-20) if ab.strip_edges()!="" else PackedStringArray([""]))
+		for l in _umbruch:
+			if z>y and z<ende:bild.draw_string(h.f_text,Vector2(130,z),l,HORIZONTAL_ALIGNMENT_LEFT,-1,gr,Color(Hud.HELL,.88) if l!=l.to_upper() or l.length()<4 or l.length()>34 else Hud.GOLD)
+			z+=gr*1.42
 		if seite=="quellen":scroll=minf(scroll,maxf(0.0,z+scroll-ende-0.0+40.0));y=g.y-170.0
 		else:y=z+20
 	var zh:=54.0 if seite!="einstellungen" else minf(46.0,(g.y-y-150.0)/liste.size());_liste_malen(Vector2(130,y),breit,zh);_fuss(g)

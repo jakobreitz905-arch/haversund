@@ -1,1 +1,47 @@
-Quellen folgen.
+Haversund ist ein eigenständiges Spiel. Stadt, Geschichte, Namen und Marken sind frei erfunden.
+
+SPIEL-ENGINE
+Godot Engine 4.8, MIT-Lizenz. Copyright (c) 2014-heute Godot-Mitwirkende, (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+FIGUREN UND BEWEGUNGEN
+Microsoft Rocketbox Avatar Library, MIT-Lizenz, Copyright (c) 2020 Microsoft. 42 Figuren und ihre aufgezeichneten Bewegungen, für das Spiel verkleinert und angepasst.
+Universal Animation Library von Quaternius, CC0. Kampf, Springen, Schwimmen, Fahren.
+
+OBERFLÄCHEN
+47 Material-Fotos von Poly Haven, CC0, von: Rob Tuytel, Dimitrios Savva, Charlotte Baglioni, Dario Barresi, Amal Kumar, Jenelle van Heerden, Sergej Majboroda, Rico Cilliers, Jan Burghardt, Michael Jenkins, Christopher Melani.
+
+GERÄUSCHE
+Interface Sounds von Kenney, CC0: sieben Klänge für Menü und Gegenstände.
+Reifenquietschen von Landeplage aus dem Starter Kit Racing von Kenney, CC0.
+Alle anderen Geräusche und die gesamte Musik wurden für dieses Spiel per Programm erzeugt.
+
+SCHRIFTEN
+Barlow (Jeremy Tribby), Playfair Display (Claus Eggers Sørensen), Caveat (Impallari Type), SIL Open Font License 1.1. Auf Schildern in der Stadt außerdem Abril Fatface, Alfa Slab One, DM Serif Display, Limelight (alle SIL OFL 1.1) und Special Elite (Apache 2.0).
+
+SELBST GEMACHT
+Stadtplan, Häuser, Innenräume, Schiffe, Autos, Bäume, Schilder, Stadtkarte, Himmel, Wasser und Beleuchtung entstehen aus eigenen Programmen. Darin benutzt: Clipper2 (Angus Johnson, Boost-Lizenz) und earcut (Mapbox, ISC-Lizenz).
+
+LIZENZTEXT DER FIGUREN
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+LIZENZTEXT DER GODOT ENGINE
