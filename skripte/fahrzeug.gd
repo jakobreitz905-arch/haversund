@@ -80,6 +80,9 @@ func tacho()->float:return absf(linear_velocity.dot(-global_basis.z))*3.6
 func _physics_process(dt:float)->void:
 	_t+=dt;_krach=maxf(0.0,_krach-dt)
 	if not frei:return
+	# Eingeklemmte Autos wuerde die Physik herausschleudern: kein Stoss beschleunigt in einem Schritt staerker als ein Zusammenprall
+	var gz:=minf(_alt_v.length()+12.0,44.0);if linear_velocity.length()>gz:linear_velocity=linear_velocity.normalized()*gz
+	if angular_velocity.length()>7.0:angular_velocity=angular_velocity.normalized()*7.0
 	var t:=global_transform;var up:=t.basis.y;var vor:=-t.basis.z;var re:=t.basis.x;var v:=linear_velocity;var vf:=v.dot(vor);var sp:=get_world_3d().direct_space_state
 	if fahrer==null and verkehr.is_empty():
 		hand=true;gas=0.0
@@ -168,7 +171,7 @@ func _beruehrt(o:Node)->void:
 		return
 	# Gegen feste Dinge zaehlt nur, was der Aufprall wirklich abbremst: Streifen an Laterne oder Hauswand ist kein Frontalaufprall
 	if not o is Fahrzeug:
-		var ganz:=rel;rel=minf(rel,(_alt_v-linear_velocity).length()*1.25)
+		var ganz:=rel;rel=minf(_alt_v.length()*1.1,(_alt_v-linear_velocity).length()*1.25)
 		if rel<=3.5 and ganz>6.0 and _krach<=0.0:_krach=.35;Ton.spiele3d("blech",global_position,-9.0,randf_range(.7,.85),50.0);Wirkung.funken(global_position+Vector3.UP*.7,Vector3.UP)
 	if rel>3.5 and _krach<=0.0:
 		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*(.8 if fahrer is Spieler else 1.5)/robust);rammt.emit(o,rel)
