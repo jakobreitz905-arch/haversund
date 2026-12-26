@@ -87,11 +87,12 @@ func _umsehen(f:Vector3)->void:
 	else:fig.koerper.blick_ziel=Vector3.INF
 func fliehe(vor:Vector3)->void:
 	if ko or unverletzlich or t==T.ROLLE:return
+	_aufbrechen()
 	if t!=T.FLIEHT and randf()<.4:Ton.stimme(self,"schreck")
 	t=T.FLIEHT;_flucht=randf_range(7.0,12.0);_warte=0.0;_halt=0.0;Spiel.leute.fluchtweg(self,vor)
 func schaden(m:float,durch:Node3D,art:="schlag",_ort:=Vector3.ZERO)->void:
 	if ko or unverletzlich:return
-	leben-=m;fig.blitz();var s:=durch is Spieler or (durch is Fahrzeug and (durch as Fahrzeug).fahrer is Spieler)
+	_aufbrechen();leben-=m;fig.blitz();var s:=durch is Spieler or (durch is Fahrzeug and (durch as Fahrzeug).fahrer is Spieler)
 	if leben<=0.0:
 		ko=true;t=T.KO;collision_layer=0;fig.spiele("tod",.15);fig.koerper.blick_ziel=Vector3.INF;Ton.stimme(self,"ko");Spiel.leute.liegt(self)
 		if durch is Fahrzeug:var d:=(global_position-durch.global_position);d.y=0;var tw:=create_tween();tw.tween_property(self,"global_position",global_position+d.normalized()*clampf(m*.03,.4,2.4),.35).set_ease(Tween.EASE_OUT)
@@ -105,3 +106,8 @@ func weitergehen()->void:
 func aufwachen()->void:
 	ko=false;leben=40.0;collision_layer=2;steh("strecken",.8);get_tree().create_timer(3.0,false).timeout.connect(weitergehen)
 func sage(text:String,dauer:=3.5)->void:Spiel.ruf(self,text,dauer)
+
+## Wer auf einer Bank sitzt oder im Gespraech steht, wird bei Gefahr zum gewoehnlichen Passanten
+func _aufbrechen()->void:
+	if rolle!="platz":return
+	rolle="passant";ruhe=["stehen1","stehen2","stehen3"][randi()%3];knoten=-1

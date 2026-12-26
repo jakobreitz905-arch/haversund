@@ -15,7 +15,7 @@ var anpassung:=1.0;var _ap:=1.0;var _apt:=0.0
 var regie_p:=Vector3.ZERO;var regie_z:=Vector3.ZERO;var regie_f:=45.0;var _rp:=Vector3.ZERO;var _rz:=Vector3.ZERO;var _regie_weich:=0.0
 var flug:Array=[];var _flug_t:=0.0;var flug_dauer:=12.0
 var auto_v:=0.0
-var rundum:=0.0
+var rundum:=0.0;var _nw:=0.0
 func _ready()->void:
 	process_priority=50;physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	c=Camera3D.new();c.near=.07;c.far=2600.0;c.fov=fov;add_child(c);c.make_current()
@@ -41,6 +41,8 @@ func _process(dt:float)->void:
 		M.FLUG:_fliegen(dt)
 		M.AUTO:_fahrt(dt)
 		_:_folgen(dt)
+	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.85 if zielen else 1.5)
+	if nw!=_nw:_nw=nw;RenderingServer.global_shader_parameter_set("nah_weg",nw)
 	if _ruck>.001:
 		var k:=_ruck*_ruck;c.rotate_object_local(Vector3.RIGHT,sin(_t*47.0)*.022*k);c.rotate_object_local(Vector3.UP,sin(_t*39.0+1.3)*.022*k);c.rotate_object_local(Vector3.BACK,sin(_t*31.0+2.1)*.03*k);_ruck=maxf(0.0,_ruck-dt*1.9)
 	_auge(dt)

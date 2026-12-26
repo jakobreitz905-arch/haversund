@@ -20,6 +20,7 @@ global uniform vec4 amb_unten;
 global uniform vec4 amb_haus;      // rgb Abglanz verdeckter Bereiche
 global uniform vec4 nacht_himmel;  // rgb Grundhelligkeit nachts, w Sterne
 global uniform vec4 nebel_wert;    // x Dichte, y Hoehe, z Sonnenschein, w Schattenweite
+global uniform float nah_weg;      // Entfernung, unter der sich Figuren vor der Kamera aufloesen
 global uniform vec4 wind_wert;     // xy Richtung*Staerke, z Zeit, w Boeen
 
 const float HPI=1.5707963;

@@ -17,9 +17,11 @@ func auto_kommt(p:Vector3,f:Vector3)->bool:
 func _physics_process(dt:float)->void:
 	if aus or Spiel.spieler==null:return
 	_n+=1;for a in autos:if is_instance_valid(a) and not a.frei:_fahre(a,dt)
-	_t-=dt
+	_t-=dt;var p:=Spiel.spieler.global_position
+	if _letzt.distance_to(p)>60.0:_fuell=.4;_t=0.0
+	_letzt=p;_fuell-=dt
 	if _t>0.0:return
-	_t=.4;var p:=Spiel.spieler.global_position;var n:=0
+	_t=.4 if _fuell<=0.0 else .03;var n:=0
 	for i in range(autos.size()-1,-1,-1):
 		var a:=autos[i];if not is_instance_valid(a):autos.remove_at(i);continue
 		var d:=a.global_position.distance_to(p)
@@ -28,12 +30,13 @@ func _physics_process(dt:float)->void:
 			continue
 		if d>190.0 or (d>95.0 and not _sichtbar(a.global_position,150.0)):_freigeben(a);autos.remove_at(i);a.queue_free();continue
 		if not a.has_meta("park"):n+=1
-	if n<int(float(Einstellungen.wert("verkehr"))*dichte()+.4):_erzeuge(p)
+	if n<int(float(Einstellungen.wert("verkehr"))*dichte()+.4):_erzeuge(p,_fuell>0.0)
 	_parken(p)
-func _erzeuge(p:Vector3)->void:
+var _fuell:=0.0;var _letzt:=Vector3.INF
+func _erzeuge(p:Vector3,sofort:=false)->void:
 	for v in 12:
-		var i:=randi()%netz.spuren.size();var s:Dictionary=netz.spuren[i];var q:PackedVector3Array=s.p;var o:=q[randi()%q.size()];var d:=o.distance_to(p);if d<48.0 or d>150.0:continue
-		if d<115.0 and _sichtbar(o):continue
+		var i:=randi()%netz.spuren.size();var s:Dictionary=netz.spuren[i];var q:PackedVector3Array=s.p;var o:=q[randi()%q.size()];var d:=o.distance_to(p);if d<(24.0 if sofort else 48.0) or d>150.0:continue
+		if not sofort and d<115.0 and _sichtbar(o):continue
 		if s.typ=="D" and randf()<.5:continue
 		var zu:=false
 		for a in autos:if is_instance_valid(a) and a.global_position.distance_to(o)<11.0:zu=true

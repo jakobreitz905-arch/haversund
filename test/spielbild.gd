@@ -17,7 +17,8 @@ func lauf()->void:
 	st=load("res://szenen/start.tscn").instantiate();add_child(st)
 	while not (Spiel.menue and Spiel.menue.offen and Spiel.menue.seite=="haupt"):await get_tree().process_frame
 	win.size=Vector2i(int(a[1]),int(a[2]))
-	if a[3]=="haupt":await warte(1.0);await bild(0);get_tree().quit();return
+	if a[3]=="haupt":
+		await warte(1.5);await bild(0);get_viewport().disable_3d=true;await st.figurwahl();await warte(1.5);await bild(1);get_tree().quit();return
 	Spiel.neuer_stand();Spiel.stand.auftrag=8;Spiel.stand.fertig=true;Spiel.stand.besitz=["faust","pistole","brecheisen"];Spiel.stand.munition=48;Spiel.stand.magazin=12;Spiel.stand.ort=[4.0,2.3,150.0];Spiel.stand.stunde=18.0;if OS.get_environment("MODELL")!="":Spiel.stand.modell=OS.get_environment("MODELL")
 	await st.beginnen(false);var k:=0
 	for i in range(3,a.size()):

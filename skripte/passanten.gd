@@ -9,7 +9,8 @@ func _init(w:Welt,n:Netz)->void:welt=w;netz=n
 func _ready()->void:
 	for x in [[STADT,modelle],[HAFEN,hafen],[SPORT,sport]]:
 		for m in x[0]:if ResourceLoader.exists("res://figuren/%s.scn"%m):x[1].append(m)
-	_bewohner_anlegen()
+	_bewohner_anlegen();_plaetze_anlegen()
+var _fuell:=0.0;var _letzt:=Vector3.INF
 ## Wie viele Leute sind um diese Zeit an diesem Ort unterwegs (0..1)
 func dichte(p:Vector3)->float:
 	var h:=Zeit.stunde;var tag:=smoothstep(5.0,8.5,h)*(1.0-smoothstep(18.5,23.0,h));var stadt:=clampf(1.25-Vector2(p.x,p.z).length()/290.0,.0,1.0);var o:=.18+.82*stadt
@@ -30,24 +31,38 @@ func _sichtbar(p:Vector3)->bool:
 	var c:=get_viewport().get_camera_3d();return c!=null and c.is_position_in_frustum(p+Vector3.UP) and c.global_position.distance_to(p)<75.0
 func _physics_process(dt:float)->void:
 	if aus or Spiel.spieler==null:return
-	_t-=dt;_pt-=dt
-	if _pt<=0.0:_pt=.8;_personal();_bewohner_takt()
+	_t-=dt;_pt-=dt;var p:=Spiel.spieler.global_position
+	# nach einem Ortswechsel (Bild ist dann schwarz) die Strassen sofort beleben
+	if _letzt.distance_to(p)>45.0:_fuell=.5;_pt=0.0;_t=0.0
+	_letzt=p;_fuell-=dt
+	if _pt<=0.0:_pt=.8 if _fuell<=0.0 else .1;_personal();_bewohner_takt();_plaetze_takt(p,_fuell>0.0)
 	if _t>0.0:return
-	_t=.18;var p:=Spiel.spieler.global_position;var n:=0
+	_t=.18 if _fuell<=0.0 else 0.0;var n:=0
 	for i in range(leute.size()-1,-1,-1):
 		var l:=leute[i];if not is_instance_valid(l):leute.remove_at(i);continue
 		if l.rolle!="passant":continue
 		var d:=l.global_position.distance_to(p);if d>105.0 or (d>62.0 and not _sichtbar(l.global_position) and (l.ko or d>80.0)):l.queue_free();leute.remove_at(i)
 		else:n+=1
 	var soll:=int(float(Einstellungen.wert("leute"))*dichte(p))
-	if n<soll:_erzeuge(p)
+	if n<soll:
+		_erzeuge(p,_fuell>0.0)
+		if _fuell>0.0:for k in 2:if n+k+1<soll:_erzeuge(p,true)
 	elif n>soll+3:
 		for l in leute:
 			if l.rolle=="passant" and not l.ko and not _sichtbar(l.global_position) and l.global_position.distance_to(p)>35.0:leute.erase(l);l.queue_free();break
-func _erzeuge(p:Vector3)->void:
+var _nah:PackedInt32Array=[];var _nah_ort:=Vector3.INF
+func _erzeuge(p:Vector3,sofort:=false)->void:
+	if _nah_ort.distance_to(p)>12.0:
+		_nah_ort=p;_nah.clear()
+		for i in netz.gehn.size():if netz.gehn[i].distance_to(p)<88.0 and not netz.gehk[i].is_empty():_nah.append(i)
+	if _nah.is_empty():return
 	for versuch in 10:
-		var i:=randi()%netz.gehn.size();var k:=netz.gehn[i];var d:=k.distance_to(p);if d<26.0 or d>88.0 or netz.gehk[i].is_empty():continue
-		if d<70.0 and _sichtbar(k):continue
+		var i:=_nah[randi()%_nah.size()];var k:=netz.gehn[i];var d:=k.distance_to(p);if d<(9.0 if sofort else 24.0):continue
+		if sofort and d>62.0 and randf()<.6:continue
+		if not sofort and d<70.0 and _sichtbar(k):continue
+		if sofort and netz.gehk[i].size()>0:
+			# mitten auf dem Weg beginnen, nicht nur an den Ecken
+			var w:PackedVector3Array=netz.gehk[i][randi()%netz.gehk[i].size()][1];if w.size()>1:var u:=randi()%(w.size()-1);k=w[u].lerp(w[u+1],randf())
 		var zu:=false
 		for l in leute:if l.global_position.distance_to(k)<4.0:zu=true
 		if zu:continue
@@ -93,8 +108,10 @@ func zeuge(ort:Vector3,r:float)->Passant:
 			var q:=PhysicsRayQueryParameters3D.create(l.kopf(),ort+Vector3.UP*1.3,1);if get_world_3d().direct_space_state.intersect_ray(q).is_empty():b=d;best=l
 	return best
 func alle_weg()->void:
-	for l in leute:if is_instance_valid(l) and l.rolle=="passant":l.queue_free()
-	leute=leute.filter(func(x):return is_instance_valid(x) and x.rolle!="passant")
+	for l in leute:if is_instance_valid(l) and l.rolle in ["passant","platz"]:l.queue_free()
+	leute=leute.filter(func(x):return is_instance_valid(x) and not x.rolle in ["passant","platz"]);_letzt=Vector3.INF
+	for i in _besetzt:plaetze[i].wer.clear()
+	_besetzt.clear()
 # ---- Personal und Gaeste in Raeumen --------------------------------------
 ## Raum: [Modell am Tresen, Anzeigename, offen von, bis, Gaeste max, Zeilen]
 const RAEUME:={"cafe":["Female_Adult_09","Birte Lönn",6.5,20.0,3],"anker":["Male_Adult_12","Wirt Ubbo",15.0,25.5,9],"fisch":["Chef_Female_01","Fischhändlerin Jorid",7.0,18.0,0],"schiff":["Male_Adult_13","Herr Quast",8.0,18.5,0],"bote":["Business_Female_01","Redaktion",8.0,19.0,0],"museum":["Business_Male_07","Museumswart",10.0,17.0,0],"wache":["Police_Female_01","Wachtmeisterin Tietje",0.0,24.0,0],"kontor":["Business_Male_02","Buchhalter",8.0,17.0,0],"fischhalle":["Wood_Male_01","Auktionator",5.0,11.0,0]}
@@ -181,3 +198,60 @@ func _gehe_weit(a:Passant,z:Vector3)->void:
 		for e in netz.gehk[w[i-1]]:if e[0]==w[i]:p.append_array(e[1]);break
 	if z.x<900.0:p.append(z)
 	a.t=Passant.T.WEG;a.quer=.25;a.geh(p,randf_range(1.2,1.5),"gehen2")
+
+# ---- Plaetze: Marktstaende, Baenke, Cafes, Strandkoerbe, Gespraeche -------
+## je Art: Stunde von, bis, Wahrscheinlichkeit
+const PLATZ:={"bank":[7.0,22.0,.36],"stuhl":[8.0,21.0,.5],"korb":[10.0,19.5,.34],"halt":[6.0,22.5,.55],"gruppe":[7.5,22.5,.6],"markt_stand":[7.0,18.5,1.0],"markt_kunde":[8.0,18.0,.65],"bude_theke":[10.0,20.0,1.0],"bude_kunde":[10.5,19.5,.5]}
+const HAENDLER:=["Female_Adult_07","Chef_Female_01","Male_Adult_08","Wood_Male_01","Female_Adult_11","Male_Adult_02","Female_Adult_15","Male_Adult_14"]
+const HAENDLER_TEXT:=["Äpfel, süß wie Sonntag! Und wie der auch schon halb vorbei.","Frisch vom Kutter! Der Kutter ist auch frisch. Frisch gestrichen.","Zwei zum Preis von zweien. Ich bin ja nicht verrückt.","Der Käse ist jung, die Verkäuferin auch. Eins davon ist gelogen.","Wer feilscht, trägt die Kiste selbst.","Rolvering will den Platz pachten. Den ganzen! Soll er doch das Meer pachten.","Nimm ruhig eine Birne in die Hand. Aber dann heiratest du sie.","Um vier wird es billiger. Um fünf wird es ehrlich."]
+var plaetze:Array=[];var _pgitter:={};var _besetzt:PackedInt32Array=[]
+func _plaetze_anlegen()->void:
+	for o in welt.daten.orte:
+		var art:="";if o.n=="platz":art=o.a
+		elif o.n in ["markt","bude"]:art=str(o.n)+"_"+str(o.a)
+		if not PLATZ.has(art):continue
+		var p:=Vector3(o.p[0],o.p[1],o.p[2]);var z:=Vector2i(floori(p.x/48.0),floori(p.z/48.0));if not _pgitter.has(z):_pgitter[z]=PackedInt32Array()
+		_pgitter[z].append(plaetze.size());plaetze.append({"art":art,"p":p,"d":float(o.d),"wer":[],"nr":plaetze.size()})
+func _platz_will(q:Dictionary)->bool:
+	var r:Array=PLATZ[q.art];var h:=Zeit.stunde;if h<r[0] or h>r[1]:return false
+	var w:float=r[2];if w<1.0:w*=(1.0-.9*Zeit.regen)*minf(float(Einstellungen.wert("leute"))/30.0,1.25)
+	elif Zeit.sturm>.5:return false
+	return float(hash([q.nr,Zeit.tag,int(h/2.5)])%1000)<w*1000.0
+func _plaetze_takt(p:Vector3,sofort:bool)->void:
+	for j in range(_besetzt.size()-1,-1,-1):
+		var q:Dictionary=plaetze[_besetzt[j]];q.wer=q.wer.filter(func(a):return is_instance_valid(a) and a.rolle=="platz")
+		var d:float=q.p.distance_to(p)
+		if q.wer.is_empty() or d>76.0 or (not _platz_will(q) and d>24.0 and not _sichtbar(q.p)):
+			for a in q.wer:leute.erase(a);a.queue_free()
+			q.wer=[];_besetzt.remove_at(j)
+		elif q.art=="gruppe" and randf()<.07:
+			var k:int=randi()%int(q.wer.size());for i in int(q.wer.size()):q.wer[i].fig.spiele(["reden1","reden2","reden3","reden4"][randi()%4] if i==k else ["hoeren1","hoeren2"][randi()%2],.6)
+	var frei:=int(float(Einstellungen.wert("leute"))*.8)-_besetzt.size();var neu:=14 if sofort else 2;var zx:=floori(p.x/48.0);var zz:=floori(p.z/48.0);var l:=[]
+	if frei<=0:return
+	for gx in range(zx-2,zx+3):
+		for gz in range(zz-2,zz+3):
+			var z:=Vector2i(gx,gz);if not _pgitter.has(z):continue
+			for i in _pgitter[z]:
+				var q:Dictionary=plaetze[i];if not q.wer.is_empty() or i in _besetzt:continue
+				var d:float=q.p.distance_to(p);if d>66.0 or (not sofort and (d<8.0 or (d<56.0 and _sichtbar(q.p)))) or not _platz_will(q):continue
+				l.append([d,i])
+	l.sort_custom(func(a,b):return a[0]<b[0])
+	for e in l:
+		if neu<=0 or frei<=0:return
+		neu-=1;frei-=1;_platz_besetzen(plaetze[e[1]]);_besetzt.append(e[1])
+func _platz_besetzen(q:Dictionary)->void:
+	var p:Vector3=q.p;var sitz:=["sitzen1","sitzen2","sitzen_um"]
+	match q.art:
+		"gruppe":
+			var n:=2+int(hash([q.nr,int(Zeit.stunde/2.5)])%10>6)
+			for k in n:
+				var a:float=q.d+TAU*k/n;var o:=p+Vector3(sin(a),0,cos(a))*(.52+.08*n);o.y=welt.boden_y(o.x,o.z);_platz_neu(q,_modell(p),o,a+randf_range(-.12,.12),["reden1","reden2","reden3","reden4"][randi()%4] if k==0 else ["hoeren1","hoeren2"][randi()%2])
+		"bank":_platz_neu(q,_modell(p),p,q.d,sitz[randi()%3])
+		"stuhl":_platz_neu(q,_modell(p),p,q.d,["tisch1","tisch2"][randi()%2])
+		"korb":_platz_neu(q,_modell(p),p,q.d,sitz[randi()%2])
+		"halt":_platz_neu(q,_modell(p),p,q.d+randf_range(-.4,.4),["warten","umsehen","telefon","tippen","stehen2"][randi()%5])
+		"markt_stand","bude_theke":
+			var i:=int(q.nr);var a:=_platz_neu(q,HAENDLER[i%HAENDLER.size()],p,q.d,["arbeiten","stehen1","warten"][i%3]);a.name_anzeige="Marktstand" if q.art=="markt_stand" else "Strandbude";a.zeilen=[HAENDLER_TEXT[i%HAENDLER_TEXT.size()],HAENDLER_TEXT[(i+3)%HAENDLER_TEXT.size()]]
+		"markt_kunde","bude_kunde":_platz_neu(q,_modell(p),p+Vector3(randf_range(-.4,.4),0,randf_range(-.2,.2)),q.d,["hoeren1","hoeren2","stehen2","umsehen"][randi()%4])
+func _platz_neu(q:Dictionary,m:String,p:Vector3,d:float,anim:String)->Passant:
+	var a:=Passant.neu(m);add_child(a);a.rolle="platz";a.setze(p,wrapf(d,-PI,PI));a.ruhe=anim;a.steh(anim,0.0,randf());leute.append(a);q.wer.append(a);return a

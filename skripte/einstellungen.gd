@@ -4,9 +4,9 @@ signal neu
 const DATEI:="user://einstellungen.cfg"
 const STUFEN:=["Niedrig","Mittel","Hoch"]
 ## je Stufe: Bildskala min/max, Schattenkarte, Schattenweite, Detailgrenze, Passanten, Verkehr, Kantenglaettung, SSAO, SSR
-const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":2.2,"leute":14,"verkehr":5,"ssao":false,"ssr":false,"weich":0,"sicht":.75},
-	{"min":.58,"max":.80,"schatten":3072,"weite":78.0,"lod":1.3,"leute":24,"verkehr":8,"ssao":false,"ssr":false,"weich":2,"sicht":1.0},
-	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":36,"verkehr":11,"ssao":true,"ssr":true,"weich":3,"sicht":1.25}]
+const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":2.2,"leute":18,"verkehr":5,"ssao":false,"ssr":false,"weich":0,"sicht":.75},
+	{"min":.58,"max":.80,"schatten":3072,"weite":78.0,"lod":1.3,"leute":32,"verkehr":8,"ssao":false,"ssr":false,"weich":2,"sicht":1.0},
+	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":46,"verkehr":11,"ssao":true,"ssr":true,"weich":3,"sicht":1.25}]
 var stufe:=1
 var auto_skala:=true
 var ziel_fps:=60            # 30, 60 oder 0 (frei)

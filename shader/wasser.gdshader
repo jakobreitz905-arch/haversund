@@ -10,7 +10,7 @@ void fragment(){
 	vec4 a=texture(wellen,p*.0311+vec2(.012,.008)*t),b=texture(wellen,p.yx*.0893+vec2(-.021,.013)*t),c=texture(wellen,p*.271+vec2(.031,-.043)*t);
 	float hafen=1.0-smoothstep(150.0,260.0,p.y);hafen*=step(-146.0,p.x)*step(p.x,470.0);float st=seegang*mix(1.0,.42,hafen);
 	vec2 s=((a.rg-.5)*.62+(b.ba-.5)*.52+(c.rg-.5)*.34*exp(-dist*.02))*st*.62;vec3 n=normalize(vec3(-s.x,1.0,-s.y));
-	vec3 v=normalize(CAMERA_POSITION_WORLD-wpos);if(v.y<0.0)n=-n;Ort o=ort_licht(wpos+vec3(0.0,.4,0.0),vec3(0.0,1.0,0.0));
+	vec3 v=normalize(CAMERA_POSITION_WORLD-wpos);if(v.y<0.0)n=-n;Ort o=ort_licht(wpos+vec3(0.0,.4,0.0),vec3(0.0,1.0,0.0));o.y=0.0;
 	float grund=textureLod(boden_hoehe,welt_uv(p),0.0).r;vec2 rand=step(abs(p),vec2(511.0));float tiefe=mix(9.0,max(wpos.y-grund,0.0),rand.x*rand.y);
 	float f=.02+.98*pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);vec3 Eu=ort_diffus(o,vec3(0.0,1.0,0.0));
 	vec3 tief=mix(vec3(.030,.085,.085),vec3(.006,.030,.040),smoothstep(.3,6.0,tiefe));

@@ -19,6 +19,15 @@ static func vorbereiten()->void:
 static func szene(n:String)->PackedScene:
 	if not _szenen.has(n):_szenen[n]=load(Z+n+".scn")
 	return _szenen[n]
+## Modelle im Hintergrund laden, damit es beim Erscheinen neuer Leute nicht ruckelt
+static func vorladen(l:Array,baum_:SceneTree)->void:
+	vorbereiten()
+	# eins nach dem anderen: mehrere Ladefaeden koennen sich an gemeinsamen Shadern verklemmen
+	for n in l:
+		if _szenen.has(n) or not ResourceLoader.exists(Z+n+".scn"):continue
+		if ResourceLoader.load_threaded_request(Z+n+".scn")!=OK:continue
+		while ResourceLoader.load_threaded_get_status(Z+n+".scn")==ResourceLoader.THREAD_LOAD_IN_PROGRESS:await baum_.process_frame
+		if ResourceLoader.load_threaded_get_status(Z+n+".scn")==ResourceLoader.THREAD_LOAD_LOADED:_szenen[n]=ResourceLoader.load_threaded_get(Z+n+".scn")
 static func neu(n:String,mit_baum:=false)->Figur:
 	var f:=Figur.new();f.lade(n,mit_baum);return f
 func lade(n:String,mit_baum:=false)->void:

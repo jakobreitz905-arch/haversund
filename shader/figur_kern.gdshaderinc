@@ -8,6 +8,8 @@ instance uniform vec4 raumlicht : instance_index(2)=vec4(0.0);   // rgb Licht im
 varying vec3 wpos;varying float sonne_sicht;
 void vertex(){wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 void fragment(){
+	// Wer der Kamera zu nahe kommt, loest sich gerastert auf, statt die Sicht zu versperren
+	float nah=distance(wpos,CAMERA_POSITION_WORLD);if(nah<nah_weg&&fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))))>smoothstep(nah_weg*.55,nah_weg,nah))discard;
 	vec4 c=texture(farbe,UV);
 #ifdef HAAR
 	ALPHA=clamp((c.a-.08)*1.25,0.0,1.0);if(ALPHA<.02)discard;vec3 nm=vec3(0.0,0.0,1.0);float g=.22;
