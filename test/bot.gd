@@ -3,6 +3,7 @@ extends Node
 ## Aufruf: godot --headless --fixed-fps 60 --path . res://test/bot.tscn -- [ab=0] [bis=8] [zeit=900] [spring=1] [unsterblich=1]
 var st:Node;var opt:={"ab":0,"bis":8,"zeit":900.0,"spring":0,"unsterblich":1,"bilder":0,"fuss":0};var t:=0.0;var _alt:="";var weg:PackedVector3Array=[];var wi:=0;var _wz:=Vector3.INF;var _wt:=0.0;var _steckt:=0.0;var _ap:=Vector3.ZERO;var _druck:={};var _n:=0;var fehler:=0;var _am:=-1;var _tt:=0.0;var _k:=0.0;var fest_n:=0;var _fe:=0.0;var _au_t:=0.0;var _ki:Streifenwagen;var _bild:=0;var _bt:=0.0;var _jt:=0.0
 func _ready()->void:
+	if OS.get_environment("STUMM3D")!="":get_viewport().disable_3d=true;get_window().content_scale_size=Vector2i(160,90)
 	process_mode=Node.PROCESS_MODE_ALWAYS;process_physics_priority=-100
 	for a in OS.get_cmdline_user_args():var q:=a.split("=");if q.size()==2:opt[q[0]]=float(q[1])
 	st=load("res://szenen/start.tscn").instantiate();add_child(st);await get_tree().process_frame

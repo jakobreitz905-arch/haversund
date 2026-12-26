@@ -6,6 +6,8 @@ var _p3:Array[AudioStreamPlayer3D]=[];var _p2:Array[AudioStreamPlayer]=[];var _i
 var _mus:Array[AudioStreamPlayer]=[];var _mi:=0;var musik_jetzt:="";var _mt:Tween
 var _amb:={};var _amb_t:=0.0;var _einzel_t:=6.0
 var ohr:Node3D
+const SCHLEIFEN:=["motor","sirene","reifen","bahnfahrt","mus_titel","mus_spannung","mus_jagd","mus_kampf","mus_finale"]
+var _frei_t:=35.0;var _frei_an:=false # ruhige Musik beim freien Erkunden, mit langen Pausen
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	for f in DirAccess.get_files_at(P):
@@ -27,7 +29,9 @@ func hat(n:String)->bool:return _da.has(n)
 func strom(n:String)->AudioStream:
 	if not _da.has(n):return null
 	var l:Array=_da[n];var i:=randi()%l.size()
-	if l[i] is String:l[i]=load(P+l[i])
+	if l[i] is String:
+		l[i]=load(P+l[i])
+		if n in SCHLEIFEN or n.begins_with("umg_"):l[i].loop=true
 	return l[i]
 func spiele(n:String,db:=0.0,hoehe:=1.0)->void:
 	var s:=strom(n);if s==null:return
@@ -70,8 +74,25 @@ func _process(dt:float)->void:
 	var stadt:=clampf(1.0-Vector2(p.x,p.z*.9).length()/330.0,0.0,1.0);var h:=Zeit.stunde;var tag:=smoothstep(5.5,8.0,h)*(1.0-smoothstep(20.5,23.0,h));_ziel("stadt",stadt*(.05+.20*tag)*innen,dt)
 	var haf:=clampf(1.0-Vector2(p.x-300.0,p.z-225.0).length()/210.0,0.0,1.0);_ziel("hafen",haf*(.10+.35*smoothstep(5,7,h)*(1.0-smoothstep(17,20,h)))*innen,dt)
 	_ziel("voegel",clampf(1.0-stadt*1.2,0.0,1.0)*smoothstep(4.5,6.5,h)*(1.0-smoothstep(19.0,21.0,h))*(1.0-Zeit.regen)*.35*innen*(1.0-kueste*.7),dt)
+	_freie_musik(dt)
 	_einzel_t-=dt
 	if _einzel_t<=0.0:
 		_einzel_t=randf_range(5.0,14.0)
 		if tag>.2 and kueste>.12 and innen>.5:spiele3d("moewe",p+Vector3(randf_range(-30,30),randf_range(10,22),randf_range(-10,40)),-6.0,randf_range(.9,1.1),90.0)
 		elif tag<.2 and kueste>.4 and randf()<.25:spiele3d("nebelhorn",p+Vector3(40,5,80),-6.0,1.0,300.0)
+
+## Ohne Auftragsmusik erklingt ab und zu ein ruhiges Stueck, passend zur Tageszeit
+var _flucht:=false
+func _freie_musik(dt:float)->void:
+	if Spiel.fahndung>=2 and musik_jetzt in ["","tag","nacht"]:musik("jagd",.8);_flucht=true
+	elif _flucht and Spiel.fahndung==0:
+		_flucht=false
+		if musik_jetzt=="jagd" and not Spiel.auftraege.aktiv:musik("",2.5)
+	var ruhig:bool=Spiel.laeuft and Spiel.fahndung==0 and not get_tree().paused
+	if musik_jetzt in ["tag","nacht"]:
+		if not _mus[_mi].playing:musik_jetzt="";_frei_t=randf_range(80.0,170.0)
+		elif Spiel.fahndung>0 or not Spiel.laeuft:musik("",1.5);_frei_t=60.0
+	elif musik_jetzt=="":
+		if ruhig:_frei_t-=dt
+		if ruhig and _frei_t<=0.0:var h:=Zeit.stunde;musik("tag" if h>5.5 and h<20.0 else "nacht",1.0);_frei_t=120.0
+	else:_frei_t=maxf(_frei_t,25.0)
