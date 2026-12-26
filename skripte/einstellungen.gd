@@ -16,6 +16,7 @@ var schirm:=-1             # -1 = der Bildschirm, auf dem das Spiel startet
 var vsync:=true
 var glaettung:=2             # 0 aus, 1 FXAA, 2 SMAA, 3 MSAA 2x
 var mobil:=false             # sparsamer Renderer (Neustart noetig)
+var vulkan:=false            # Ersatztreiber statt Metal (nur Mac, Neustart noetig)
 var laut:=.9
 var musik:=.55
 var effekte:=.9
@@ -29,7 +30,7 @@ var knopf_tausch:=false
 var skala:=.75
 var geraet_metall:=false
 var _zeit:=0.0;var _bilder:=0;var _ruhe:=3.0;var bild_ms:=16.0;var _gemessen:=0.0
-const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch"]
+const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch"]
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	for b in ["Musik","Effekte","Umgebung","Stimmen"]:
@@ -39,13 +40,46 @@ func _ready()->void:
 		for f in FELDER:set(f,c.get_value("spiel",f,get(f)))
 	geraet_metall=OS.get_name()=="macOS"
 	stufe=clampi(stufe,0,2);skala=wert("max") if not auto_skala else (float(wert("min"))+float(wert("max")))*.5
-	# Neustart mit dem sparsamen Renderer, falls gewaehlt
-	if OS.has_feature("template") and not OS.get_cmdline_args().has("--rendering-method"):
-		var ist_mobil:=RenderingServer.get_current_rendering_method()=="mobile"
-		if mobil and not ist_mobil:neustart();return
+	erster_start=not FileAccess.file_exists(DATEI)
+	if OS.has_feature("template") and not OS.get_cmdline_user_args().has("--leistungstest"):
+		var w:=ConfigFile.new()
+		if w.load(WACHE)==OK:
+			start_text=str(w.get_value("start","text",""));versuche=int(w.get_value("start","versuche",0))
+			if w.get_value("start","offen",false):ausweichen("Der letzte Start wurde nicht fertig.")
+		# Der Grafikmodus laesst sich nur beim Programmstart waehlen: einmal mit den passenden Angaben neu starten
+		if not OS.get_cmdline_user_args().has("--neugestartet"):
+			if (mobil and RenderingServer.get_current_rendering_method()!="mobile") or (vulkan and RenderingServer.get_current_rendering_driver_name()=="metal"):neustart();return
+		_wache(true)
 	anwenden.call_deferred()
 func neustart()->void:
-	speichern();OS.set_restart_on_exit(true,PackedStringArray(["--rendering-method","mobile" if mobil else "forward_plus"]));get_tree().quit()
+	speichern();_wache(false);var a:=PackedStringArray(["--rendering-method","mobile" if mobil else "forward_plus"])
+	if vulkan:a.append_array(["--rendering-driver","vulkan"])
+	a.append_array(["--","--neugestartet"]);OS.set_restart_on_exit(true,a);get_tree().quit()
+# ---- Startwache ------------------------------------------------------------
+# Kommt ein Start nicht bis ins Hauptmenue oder bleibt das 3D-Bild leer, waehlt das Spiel einen vertraeglicheren Grafikmodus.
+const WACHE:="user://startwache.cfg"
+var start_text:="";var versuche:=0;var erster_start:=false;var _wacht:=false
+func _wache(offen:bool)->void:
+	_wacht=offen;var c:=ConfigFile.new();c.set_value("start","offen",offen);c.set_value("start","text",start_text);c.set_value("start","versuche",versuche);c.save(WACHE)
+func _exit_tree()->void:
+	if _wacht:_wache(false)   # ordentlich beendet, kein Absturz
+## Reihe: normal, sparsamer Renderer, sparsamer Renderer mit Vulkan (nur Mac), wieder normal
+func ausweichen(grund:String)->bool:
+	versuche+=1;if versuche>3:return false
+	if not mobil:mobil=true;start_text=grund+" Das Spiel nutzt jetzt den sparsamen Renderer."
+	elif not vulkan and OS.get_name()=="macOS":vulkan=true;start_text=grund+" Das Spiel nutzt jetzt den Ersatz-Grafiktreiber Vulkan."
+	else:mobil=false;vulkan=false;start_text=grund+" Das Spiel nutzt wieder den normalen Grafikmodus."
+	start_text+=" Umstellen: Einstellungen.";speichern();return true
+## Wird nach einigen Sekunden im Hauptmenue aufgerufen: true = Bild in Ordnung
+func start_pruefen()->bool:
+	if not _wacht:return true
+	await RenderingServer.frame_post_draw;var b:=get_viewport().get_texture().get_image()
+	if b!=null and not b.is_empty():
+		var kl:=9.0;var gr:=0.0   # rechte Bildhaelfte, dort liegt kein Menue
+		for i in 240:var l:=b.get_pixel(int(b.get_width()*(.55+.0275*(i%16))),int(b.get_height()*(.08+.055*floorf(i/16.0)))).get_luminance();kl=minf(kl,l);gr=maxf(gr,l)
+		if gr-kl<.02 and ausweichen("Das 3D-Bild blieb leer."):neustart();return false
+	start_gut();return true
+func start_gut()->void:start_text="";versuche=0;_wache(false)
 func wert(k:String)->Variant:return WERTE[stufe][k]
 func speichern()->void:
 	var c:=ConfigFile.new()
@@ -96,8 +130,12 @@ func anwenden()->void:
 func _skala_setzen()->void:
 	# Bei Fernsehern mit 4K-Signal wird die 3D-Aufloesung auf hoechstens 1080p-Niveau bezogen
 	var h:=float(maxi(get_window().size.y,1));get_viewport().scaling_3d_scale=clampf(skala*minf(1.0,1080.0/h),.25,1.0)
+var _lahm:=0.0
 func _process(dt:float)->void:
 	bild_ms=lerpf(bild_ms,dt*1000.0,.05)
+	if _lahm>=0.0 and Spiel.laeuft and not get_tree().paused and OS.has_feature("template"):
+		_lahm=_lahm+dt if bild_ms>40.0 else maxf(0.0,_lahm-dt)
+		if _lahm>15.0:_lahm=-1.0;Spiel.hud.hinweis("Es ruckelt? "+("Pause, Einstellungen, Grafik: Niedrig hilft." if stufe>0 else "Pause, Einstellungen, Sparsamer Renderer: An hilft."),8.0)
 	if not auto_skala or get_tree().paused or ziel_fps==0:return
 	_zeit+=dt;_bilder+=1;_ruhe-=dt
 	if _zeit<.5:return

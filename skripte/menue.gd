@@ -57,7 +57,8 @@ func _seite(s:String)->void:
 				_w("Kamera (Controller)","kamera_tempo",[.5,.65,.8,1.0,1.2,1.45,1.7,2.0],["1","2","3","4","5","6","7","8"]),_w("Kamera (Maus)","maus_tempo",[.4,.6,.8,1.0,1.3,1.6,2.0,2.6],["1","2","3","4","5","6","7","8"]),
 				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),
 				_w("Knöpfe tauschen (A/B und X/Y)","knopf_tausch",[false,true],["Aus","An"],"Falls auf deinem Controller Bestätigen und Zurück vertauscht sind."),_w("Große Untertitel","untertitel_gross",[true,false],["An","Aus"]),_k("Zurück",zurueck)]
-			var sn:=DisplayServer.get_screen_count()
+			if OS.get_name()=="macOS" or OS.has_environment("ALLE_ZEILEN"):liste.insert(6,_w("Grafiktreiber","vulkan",[false,true],["Metal","Vulkan"],"Vulkan nur wählen, falls das Bild fehlerhaft ist. Wirkt nach einem Neustart des Spiels."))
+			var sn:=DisplayServer.get_screen_count() if not OS.has_environment("ALLE_ZEILEN") else 2
 			if sn>1:
 				var we:=[-1];var na:=["Automatisch"];for i in sn:var gr:=DisplayServer.screen_get_size(i);we.append(i);na.append("%d  (%d × %d)"%[i+1,gr.x,gr.y])
 				liste.insert(7,_w("Bildschirm","schirm",we,na,"Welcher Bildschirm das Spiel zeigt, zum Beispiel der Fernseher."))
@@ -84,7 +85,7 @@ func _aendere(r:int)->void:
 	if e.has("figur"):Ton.spiele("m_wahl",-10.0);gewaehlt.emit("figur_l" if r<0 else "figur_r");return
 	if not e.has("feld"):return
 	var i:=wrapi(_index(e)+r,0,e.werte.size());Einstellungen.setze(e.feld,e.werte[i]);Ton.spiele("m_wahl",-10.0)
-	if e.feld=="mobil":unten="Der Renderer wechselt beim nächsten Start des Spiels."
+	if e.feld in ["mobil","vulkan"]:unten="Der Renderer wechselt beim nächsten Start des Spiels."
 func _bewege(r:int)->void:
 	if liste.is_empty():return
 	wahl=wrapi(wahl+r,0,liste.size());Ton.spiele("m_wahl",-10.0);unten=""
@@ -241,3 +242,4 @@ func _laden_malen(g:Vector2)->void:
 	if ladebild:var s:=ladebild.get_size();var k:=maxf(g.x/s.x,g.y/s.y)*(1.0+.02*_lad);bild.draw_texture_rect(ladebild,Rect2((g-s*k)*.5,s*k),false,Color(.8,.8,.8))
 	for i in 12:bild.draw_rect(Rect2(0,g.y-(i+1)*24.0,g.x,24),Color(.02,.03,.04,.8*(1.0-i/12.0)))
 	var f:Font=load("res://schrift/PlayfairDisplaySC-Bold.ttf");bild.draw_string(f,Vector2(80,g.y-96),"Haversund",HORIZONTAL_ALIGNMENT_LEFT,-1,72,Hud.HELL);bild.draw_rect(Rect2(82,g.y-66,460,6),Color(1,1,1,.18));bild.draw_rect(Rect2(82,g.y-66,460*clampf(_lad,0,1),6),Hud.SIGNAL)
+	if Einstellungen.erster_start and h:bild.draw_string(h.f_text,Vector2(82,g.y-28),"Beim ersten Start richtet das Spiel die Grafik ein. Das kann ein paar Minuten dauern.",HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(Hud.HELL,.8))

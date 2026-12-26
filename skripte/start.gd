@@ -7,7 +7,9 @@ func _ready()->void:
 	await welt_bauen();m.laden_zeigen(-1.0)
 	if OS.get_cmdline_user_args().has("--leistungstest"):await messen();return
 	hauptmenue();var l:=[];l.append_array(Passanten.STADT);l.append_array(Passanten.HAFEN);l.append_array(Passanten.SPORT);l.append_array(Passanten.HAENDLER);l.append_array(Spiel.MODELLE);l.append_array(["Police_Male_03","Police_Female_01","Security_Male_01"]);for b in Spiel.leute.bewohner:l.append(b.modell)
-	Figur.vorladen(l,get_tree())
+	Figur.vorladen(l,get_tree());m.unten=Einstellungen.start_text;await get_tree().create_timer(5.0).timeout
+	if m.hauptmenue:Einstellungen.start_pruefen()
+	else:Einstellungen.start_gut()
 func welt_bauen()->void:
 	var w:=Welt.new();w.name="Welt";w.process_mode=Node.PROCESS_MODE_PAUSABLE;Spiel.welt=w;w.fortschritt.connect(func(a:float):Spiel.menue.laden_zeigen(a*.92));add_child(w);move_child(w,0);await w.lade_alles();Einstellungen.anwenden()
 	await get_tree().physics_frame;Spiel.netz=Netz.new(w);Navi.laden(w);Figur.vorbereiten();Spiel.menue.laden_zeigen(.95);await get_tree().process_frame
