@@ -25,6 +25,17 @@ struct Bau{Teil*T=nullptr;int maske=1;// maske: Bit 0..2 = Detailstufe 0..2
  void flaeche(V3 a,V3 b,V3 c,V3 d,const Mat&m,V2 off=V2(),int fl=WELT){V3 n=norm(cross(c-a,d-b)),x=norm(b-a),y=cross(n,x);auto U=[&](V3 p){return off+V2(dot(p-a,x),dot(p-a,y));};viereck(a,b,c,d,U(a),U(b),U(c),U(d),m,fl);}
  void dreieck(V3 a,V3 b,V3 c,V2 ua,V2 ub,V2 uc,const Mat&m,int fl=WELT){V3 n=norm(cross(b-a,c-a));dreieckN(a,b,c,n,n,n,ua,ub,uc,m,fl);}
  void dreieckN(V3 a,V3 b,V3 c,V3 na,V3 nb,V3 nc,V2 ua,V2 ub,V2 uc,const Mat&m,int fl=WELT){Netz&N=T->s[fl];uint32_t k=N.v.size();float s;V3 n=norm(cross(b-a,c-a));V3 t=tang(a,b,c,ua,ub,uc,n,s);float g=fl==WELT?1/SM[m.a]:1;V3 P[3]={a,b,c},Q[3]={na,nb,nc};V2 U[3]={ua,ub,uc};float cs=cosf(m.dreh),sn=sinf(m.dreh);if(m.dreh!=0){V3 bt=cross(n,t)*s;t=t*cs-bt*sn;}for(int i=0;i<3;i++){Ecke e;setze(e,m);e.p=P[i];e.n=Q[i];e.t=norm(t-Q[i]*dot(t,Q[i]));e.ts=s;e.uv=V2((U[i].x*cs-U[i].y*sn)*g,(U[i].x*sn+U[i].y*cs)*g);N.v.push_back(e);}idx(N,k,k+1,k+2);}
+ // Weich gerundeter, leicht gewoelbter Koerper (Taschen, Polster). q ist ein Punkt auf der Huelle des Quaders
+ struct Kissen{V3 c,h;float r,b;V3 P(V3 q)const{V3 i(clampf(q.x,-(h.x-r),h.x-r),clampf(q.y,-(h.y-r),h.y-r),clampf(q.z,-(h.z-r),h.z-r));V3 p=i+norm(q-i)*r;auto k=[](float v,float H){float t=clampf(v/H,-1,1);return 1-t*t;};return c+p+V3(p.x/h.x*k(p.y,h.y)*k(p.z,h.z),p.y/h.y*k(p.x,h.x)*k(p.z,h.z),p.z/h.z*k(p.x,h.x)*k(p.y,h.y))*b;}
+  V3 N(V3 q,V3 u,V3 v)const{float e=.0015f;return norm(cross(P(q+u*e)-P(q-u*e),P(q+v*e)-P(q-v*e)));}};
+ Kissen kissen(const Xf&f,V3 p0,V3 p1,float r,float woelbung,const Mat&m,int sg=2,int gerade=3,float uvf=1){Kissen K{(p0+p1)*.5f,(p1-p0)*.5f,r,woelbung};
+  auto teil=[&](float H){vector<float> o;for(int i=0;i<sg;i++)o.push_back(-(H-r)-r*tanf(PI/4*(sg-i)/sg));for(int i=0;i<=gerade;i++)o.push_back(mixf(-(H-r),H-r,i/float(gerade)));for(int i=1;i<=sg;i++)o.push_back(H-r+r*tanf(PI/4*i/sg));return o;};
+  for(int ax=0;ax<3;ax++)for(int s=-1;s<=1;s+=2){int b=(ax+1)%3,d=(ax+2)%3;if(s<0)swap(b,d);V3 u(0),v(0);u[b]=1;v[d]=1;auto A=teil(K.h[b]),C=teil(K.h[d]);auto Q=[&](int i,int j){V3 q;q[ax]=s*K.h[ax];q[b]=A[i];q[d]=C[j];return q;};
+   for(size_t i=0;i+1<A.size();i++)for(size_t j=0;j+1<C.size();j++){V3 q[4]={Q(i,j),Q(i+1,j),Q(i+1,j+1),Q(i,j+1)},p[4],n[4];V2 t[4];for(int k=0;k<4;k++){p[k]=f.p(K.P(q[k]));n[k]=norm(f.v(K.N(q[k],u,v)));t[k]=V2(q[k][b],q[k][d])*uvf;}viereckN(p[0],p[1],p[2],p[3],n[0],n[1],n[2],n[3],t[0],t[1],t[2],t[3],m);}}
+  return K;}
+ // Flacher Riemen entlang einer Linie; br Breite in x-Richtung von f, d Dicke
+ void riemen(const Xf&f,const vector<V3>&p,const vector<V3>&n,float br,float d,const Mat&m){float L=0;V3 q(br/2,0,0);for(size_t i=0;i+1<p.size();i++){float l=len(p[i+1]-p[i]);V3 a=p[i]+n[i]*d,b=p[i+1]+n[i+1]*d;V3 na=norm(f.v(n[i])),nb=norm(f.v(n[i+1]));
+   viereckN(f.p(b-q),f.p(b+q),f.p(a+q),f.p(a-q),nb,nb,na,na,V2(0,L+l),V2(br,L+l),V2(br,L),V2(0,L),m);flaeche(f.p(b+q),f.p(p[i+1]+q),f.p(p[i]+q),f.p(a+q),m);flaeche(f.p(p[i+1]-q),f.p(b-q),f.p(a-q),f.p(p[i]-q),m);L+=l;}}
  // Quader; seiten: Bits -x,+x,-y,+y,-z,+z; fase = abgeschraegte Kante mit weichen Normalen
  void quader(const Xf&f,V3 a,V3 b,const Mat&m,int seiten=63,float fase=0,V2 off=V2()){for(int i=0;i<3;i++)if(a[i]>b[i])swap(a[i],b[i]);V3 h=(b-a)*.5f,c=(a+b)*.5f;float bv=min(fase,.45f*min(h.x,min(h.y,h.z)));
   auto UV=[&](int ax,V3 q){return off+(ax==0?V2(q.z,q.y):(ax==1?V2(q.x,-q.z):V2(q.x,q.y)));};
