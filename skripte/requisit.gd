@@ -9,7 +9,7 @@ static var _netze:={}
 var art:=A.LOT;var fig:Figur;var h1:Node3D;var h2:Node3D;var versatz:=Vector3.ZERO;var teile:Array=[];var anker:Node3D;var ziel:Node3D;var ziel_ort:=Vector3.INF;var ziel_versatz:=Vector3.ZERO
 static func mesh(n:String,weit:=45.0)->MeshInstance3D:
 	if not _netze.has(n):_netze[n]=load("res://stadt/vorlagen/%s.res"%n)
-	var m:=MeshInstance3D.new();m.mesh=_netze[n];m.visibility_range_end=weit;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;return m
+	var m:=MeshInstance3D.new();m.mesh=_netze[n];m.visibility_range_end=weit*1.5;m.visibility_range_end_margin=12.0;m.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;return m
 static func _an(f:Figur,k:Node3D)->Node3D:
 	k.add_to_group("requisit");if not f.has_meta("req"):f.set_meta("req",[])
 	(f.get_meta("req") as Array).append(k);return k

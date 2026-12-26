@@ -14,7 +14,7 @@ var halt:="";var tuer:=-1;var begleiter:Passant=null;var partner:Passant=null;va
 static func neu(modell:String)->Passant:return _bau(Passant.new(),modell)
 static func _bau(p:Passant,modell:String)->Passant:
 	p.name="P_"+modell;p.fig=Figur.neu(modell);p.add_child(p.fig);p.collision_layer=2;p.collision_mask=0
-	var k:=CapsuleShape3D.new();k.radius=.25;k.height=1.74;var c:=CollisionShape3D.new();c.shape=k;c.position.y=.87;p.add_child(c);p.add_to_group("leute")
+	var k:=CapsuleShape3D.new();k.radius=.25;k.height=1.74;var c:=CollisionShape3D.new();c.shape=k;c.position.y=.87;p.add_child(c);p.add_to_group("leute");p.tree_entered.connect(Uebergang.neu.bind(p),CONNECT_ONE_SHOT|CONNECT_DEFERRED)
 	p._n=randi()%8;p.quer=randf_range(-.55,.55);p.tempo=randf_range(1.05,1.5);p.geh_art=["gehen2","gehen","gehen3","gehen2","schlendern"][randi()%5];p.ruhe=["stehen1","stehen2","stehen3"][randi()%3]
 	if p.geh_art=="schlendern":p.tempo*=.75
 	return p

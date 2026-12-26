@@ -25,8 +25,8 @@ func _physics_process(dt:float)->void:
 		for s in alle:
 			var d:float=s.p.distance_to(p)
 			if s.da:
-				if d>s.r+16.0 or (not _zeit(s) and d>22.0 and not Spiel.leute._sichtbar(s.p)):_weg(s)
-			elif Spiel.laeuft and d<s.r and _zeit(s) and not Spiel.leute.aus and (d>44.0 or not Spiel.leute._sichtbar(s.p) or Spiel.leute._fuell>-1.5) and not s.get("sperre",false):s.da=true;s.schluss=false;s.t=0.0;call("_"+s.n,s)
+				if d>maxf(s.r,92.0)+22.0 or (not _zeit(s) and d>22.0 and not Spiel.leute._sichtbar(s.p)):_weg(s)
+			elif Spiel.laeuft and d<maxf(s.r,92.0) and _zeit(s) and not Spiel.leute.aus and (d>70.0 or not Spiel.leute._sichtbar(s.p) or Spiel.leute._fuell>-1.5) and not s.get("sperre",false):s.da=true;s.schluss=false;s.t=0.0;call("_"+s.n,s)
 	for s in alle:
 		if not s.da:continue
 		s.t+=dt
@@ -40,8 +40,8 @@ func _stumm(s:Dictionary)->void:
 	for q in s.punkte:Spiel.punkt_weg(q)
 	s.punkte.clear()
 func _weg(s:Dictionary)->void:
-	for a in s.leute:if is_instance_valid(a) and a.rolle=="szene":Spiel.leute.leute.erase(a);a.queue_free()
-	for k in s.dinge:if is_instance_valid(k):k.queue_free()
+	for a in s.leute:if is_instance_valid(a) and a.rolle=="szene":Spiel.leute.leute.erase(a);Uebergang.entferne(a)
+	for k in s.dinge:if is_instance_valid(k):Uebergang.entferne(k)
 	for q in s.punkte:Spiel.punkt_weg(q)
 	s.leute=[];s.dinge=[];s.punkte=[];s.da=false;s.takt=Callable()
 func alle_weg()->void:
@@ -52,12 +52,11 @@ func _f(s:Dictionary,modell:String,p:Vector3,d:float,anim:String,fest:=-999.0)->
 	var a:=Passant.neu(modell if modell!="" else Spiel.leute._modell(Vector3.ZERO));Spiel.leute.add_child(a);a.rolle="szene";if fest>-900.0:p.y=fest;a.fest_y=fest
 	else:p.y=Spiel.fauna._hoehe(p.x,p.z)
 	a.setze(p,wrapf(d,-PI,PI));a.ruhe=anim;a.steh(anim,0.0,randf());Spiel.leute.leute.append(a);s.leute.append(a);if modell=="":a.fig.toenen(Passanten.TOENE[randi()%Passanten.TOENE.size()])
-	if Spiel.leute._sichtbar(p):a.erscheine(1.2)
 	return a
 func _d(s:Dictionary,n:String,p:Vector3,d:=0.0,y:=-999.0)->MeshInstance3D:
 	var m:=Requisit.mesh(n,75.0);add_child(m);if y<-900.0:p.y=Spiel.fauna._hoehe(p.x,p.z)
 	else:p.y=y
-	m.global_position=p;m.rotation.y=d;s.dinge.append(m);return m
+	m.global_position=p;m.rotation.y=d;s.dinge.append(m);Uebergang.neu.call_deferred(m);return m
 func _punkt(s:Dictionary,o:Variant,text:String,tu:Callable,r:=1.8,wenn:=Callable())->void:s.punkte.append(Spiel.punkt(o,text,tu,r,func():return Spiel.fahndung==0 and not s.schluss and (not wenn.is_valid() or wenn.call()),.3))
 func _musik(s:Dictionary,n:String,db:=-3.0,weit:=58.0)->AudioStreamPlayer3D:
 	var a:=Ton.schleife(n,self,db,weit);a.bus="Umgebung";a.global_position=s.p+Vector3.UP*1.2;a.unit_size=7.0;a.play();s.dinge.append(a);return a

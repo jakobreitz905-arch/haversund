@@ -31,7 +31,7 @@ func _modell(p:Vector3)->String:
 		if not da:return m
 	return modelle[randi()%modelle.size()]
 func _sichtbar(p:Vector3)->bool:
-	var c:=get_viewport().get_camera_3d();return c!=null and c.is_position_in_frustum(p+Vector3.UP) and c.global_position.distance_to(p)<75.0
+	return Uebergang.sieht(p,150.0)
 # ---- Nachbarn schnell finden ----------------------------------------------
 var _git:={};var _gn:=0
 func _gitter()->void:
@@ -60,7 +60,7 @@ func _physics_process(dt:float)->void:
 		var l:=leute[i];if not is_instance_valid(l):leute.remove_at(i);continue
 		if l.rolle!="passant" or l.has_meta("weg"):continue
 		if l is Radler:rn+=1
-		var d:=l.global_position.distance_to(p);if d>105.0 or (d>62.0 and not _sichtbar(l.global_position) and (l.ko or d>70.0)):_raus(l);leute.remove_at(i)
+		var d:=l.global_position.distance_to(p);if d>130.0 or (d>70.0 and not _sichtbar(l.global_position)):_raus(l);leute.remove_at(i)
 		else:n+=1;if n%7==_gn%7:_regenschirm(l)
 	var soll:=int(float(Einstellungen.wert("leute"))*dichte(p))
 	if rn<int(float(Einstellungen.wert("verkehr"))*.55*dichte(p)*(1.0-.8*Zeit.regen)+.5):_radler(p,_fuell>0.0)
@@ -74,7 +74,7 @@ var _nah:PackedInt32Array=[];var _nah_ort:=Vector3.INF
 func _erzeuge(p:Vector3,sofort:=false)->void:
 	if _nah_ort.distance_to(p)>12.0:
 		_nah_ort=p;_nah.clear()
-		for i in netz.gehn.size():if netz.gehn[i].distance_to(p)<88.0 and not netz.gehk[i].is_empty():_nah.append(i)
+		for i in netz.gehn.size():if netz.gehn[i].distance_to(p)<112.0 and not netz.gehk[i].is_empty():_nah.append(i)
 	if _nah.is_empty() or (not sofort and randf()<.3 and _aus_tuer(p)):return
 	var cam:=get_viewport().get_camera_3d();var vor:=-cam.global_basis.z if cam else Vector3.FORWARD;vor.y=0;var fokus:=p+vor.normalized()*34.0;_fokus=fokus
 	for versuch in 10:
@@ -83,7 +83,7 @@ func _erzeuge(p:Vector3,sofort:=false)->void:
 		for u in 2:var j:=_nah[randi()%_nah.size()];if netz.gehn[j].distance_to(fokus)<netz.gehn[i].distance_to(fokus):i=j
 		var k:=netz.gehn[i];var d:=k.distance_to(p);if d<(9.0 if sofort else 24.0):continue
 		if sofort and d>62.0 and randf()<.6:continue
-		if not sofort and d<56.0 and _sichtbar(k):continue
+		if not sofort and d<82.0 and _sichtbar(k):continue
 		if sofort and netz.gehk[i].size()>0:
 			# mitten auf dem Weg beginnen, nicht nur an den Ecken
 			var w:PackedVector3Array=netz.gehk[i][randi()%netz.gehk[i].size()][1];if w.size()>1:var u:=randi()%(w.size()-1);k=w[u].lerp(w[u+1],randf())
@@ -91,8 +91,6 @@ func _erzeuge(p:Vector3,sofort:=false)->void:
 		for l in leute:if l.global_position.distance_to(k)<4.0:zu=true
 		if zu:continue
 		var a:=Passant.neu(_modell(k));add_child(a);a.setze(k+Vector3(randf_range(-.6,.6),0,randf_range(-.6,.6)));a.knoten=i;leute.append(a);a.t=Passant.T.WEG;_ausstatten(a,p);neuer_weg(a)
-		if not sofort and _sichtbar(k):
-			a.erscheine(1.4);if a.begleiter:a.begleiter.erscheine(1.4)
 		return
 func neuer_weg(a:Passant)->void:
 	if a.rolle in ["bewohner","szene"]:return
@@ -133,8 +131,7 @@ func am_ziel(a:Passant)->void:
 	neuer_weg(a)
 ## Passant entfernen, samt Hund
 func _raus(a:Passant)->void:
-	if a.hund and is_instance_valid(a.hund):a.hund.queue_free()
-	a.queue_free()
+	Uebergang.entferne(a)
 const TOENE:=[Color(1,1,1),Color(.86,.92,1),Color(1,.90,.84),Color(.90,1,.91),Color(.80,.80,.86),Color(1,.97,.85),Color(.93,.85,.93),Color(.76,.79,.82),Color(1,1,1),Color(.95,.95,.95)]
 ## Wetter, Tageszeit und Viertel entscheiden, was jemand dabeihat
 func _ausstatten(a:Passant,p:Vector3)->void:
@@ -221,7 +218,7 @@ func _an_tuer(a:Passant)->void:
 func _radler(p:Vector3,sofort:bool)->void:
 	for v in 14:
 		var i:=randi()%netz.spuren.size();var s:Dictionary=netz.spuren[i];if s.l<24.0:continue
-		var u:float=randf()*(float(s.l)-6.0);var o:=Verkehr.punkt(s.p,u);var d:=o.distance_to(p);if d<(14.0 if sofort else 40.0) or d>100.0 or (not sofort and d<90.0 and _sichtbar(o)):continue
+		var u:float=randf()*(float(s.l)-6.0);var o:=Verkehr.punkt(s.p,u);var d:=o.distance_to(p);if d<(14.0 if sofort else 40.0) or d>125.0 or (not sofort and d<95.0 and _sichtbar(o)):continue
 		var a:=Radler.neu_rad(_modell(Vector3.ZERO) if randf()<.7 or sport.is_empty() else sport[randi()%sport.size()],randi()%6);add_child(a);leute.append(a);a.auf_spur(i,u);return
 func fluchtweg(a:Passant,vor:Vector3)->void:
 	var best:Array=[];var b:=-1e9;if a.knoten<0:a.knoten=netz.gehknoten(a.global_position)
@@ -268,12 +265,12 @@ func _personal()->void:
 				var g:=_stell(modelle[randi()%modelle.size()],Vector3(pl[i].p[0],pl[i].p[1],pl[i].p[2]),pl[i].d,"tisch1" if pl[i].a=="sitz" else "sitzen1");g.rolle="gast";l.append(g)
 			personal[n]=l
 		elif not nah and personal.has(n) and (q.distance_to(p)>58.0 or not (_offen(r) or n in immer or not welt.raum_bei(p).is_empty())):
-			for a in personal[n]:if is_instance_valid(a):leute.erase(a);a.queue_free()
+			for a in personal[n]:if is_instance_valid(a):leute.erase(a);Uebergang.entferne(a)
 			personal.erase(n)
 var gesperrt:Array[String]=[]
 func raum_leeren(n:String)->void:
 	if personal.has(n):
-		for a in personal[n]:if is_instance_valid(a):leute.erase(a);a.queue_free()
+		for a in personal[n]:if is_instance_valid(a):leute.erase(a);Uebergang.entferne(a)
 		personal.erase(n)
 func _stell(m:String,p:Vector3,d:float,anim:String)->Passant:
 	var a:=Passant.neu(m);add_child(a);a.fest_y=p.y;a.setze(p,d);a.ruhe=anim;a.steh(anim,0.0,randf());leute.append(a);return a
@@ -313,11 +310,11 @@ func _bewohner_takt()->void:
 		var i:=_plan(b);var s:Array=b.plan[i];var weg:=float(s[1])>900.0;var z:=Vector3(s[1],0,s[2]);if not weg:z.y=welt.boden_y(z.x,z.z)
 		var a:Passant=b.node if b.node!=null and is_instance_valid(b.node) else null
 		if a==null:
-			if not weg and z.distance_to(p)<95.0 and (z.distance_to(p)>40.0 or not _sichtbar(z) or b.schritt==-1) and not b.get("gesperrt",false):
+			if not weg and z.distance_to(p)<110.0 and (z.distance_to(p)>75.0 or not _sichtbar(z) or b.schritt==-1) and not b.get("gesperrt",false):
 				a=Passant.neu(b.modell);add_child(a);a.rolle="bewohner";a.bewohner=b;a.name_anzeige=b.name;a.zeilen=b.zeilen;a.setze(z,s[4]);a.ruhe=s[3];a.steh(s[3],0.0,randf());leute.append(a);b.node=a;b.schritt=i
 			continue
 		if a.ko:continue
-		if a.global_position.distance_to(p)>115.0:leute.erase(a);a.queue_free();b.node=null;b.schritt=i;continue
+		if a.global_position.distance_to(p)>130.0:leute.erase(a);Uebergang.entferne(a);b.node=null;b.schritt=i;continue
 		if b.schritt!=i and a.t!=Passant.T.FLIEHT:
 			b.schritt=i
 			if weg:_gehe_weit(a,Vector3(-60,0,130));a.set_meta("heim",true)
@@ -356,8 +353,8 @@ func _plaetze_takt(p:Vector3,sofort:bool)->void:
 	for j in range(_besetzt.size()-1,-1,-1):
 		var q:Dictionary=plaetze[_besetzt[j]];q.wer=q.wer.filter(func(a):return is_instance_valid(a) and a.rolle=="platz")
 		var d:float=q.p.distance_to(p)
-		if q.wer.is_empty() or d>76.0 or (not _platz_will(q) and d>24.0 and not _sichtbar(q.p)):
-			for a in q.wer:leute.erase(a);a.queue_free()
+		if q.wer.is_empty() or d>112.0 or (d>72.0 and not _sichtbar(q.p)) or (not _platz_will(q) and d>24.0 and not _sichtbar(q.p)):
+			for a in q.wer:leute.erase(a);Uebergang.entferne(a)
 			q.wer=[];_besetzt.remove_at(j)
 		elif q.art=="gruppe" and randf()<.07:
 			var k:int=randi()%int(q.wer.size());for i in int(q.wer.size()):q.wer[i].fig.spiele(["reden1","reden2","reden3","reden4"][randi()%4] if i==k else ["hoeren1","hoeren2"][randi()%2],.6)
@@ -368,8 +365,9 @@ func _plaetze_takt(p:Vector3,sofort:bool)->void:
 			var z:=Vector2i(gx,gz);if not _pgitter.has(z):continue
 			for i in _pgitter[z]:
 				var q:Dictionary=plaetze[i];if not q.wer.is_empty() or i in _besetzt:continue
-				var d:float=q.p.distance_to(p);if d>66.0 or (not sofort and (d<8.0 or (d<56.0 and _sichtbar(q.p)))) or not _platz_will(q):continue
-				l.append([d,i])
+				var d:float=q.p.distance_to(p);if d>96.0 or not _platz_will(q):continue
+				var sb:=_sichtbar(q.p);if (d>66.0 and not sb) or (not sofort and (d<8.0 or (d<74.0 and sb))):continue
+				l.append([d if sb else d+30.0,i])
 	l.sort_custom(func(a,b):return a[0]<b[0])
 	for e in l:
 		if neu<=0 or frei<=0:return

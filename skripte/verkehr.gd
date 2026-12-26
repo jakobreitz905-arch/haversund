@@ -6,7 +6,7 @@ func _ready()->void:bahn=Bahn.new();add_child(bahn);bahn.aufbauen(welt)
 func dichte()->float:
 	var h:=Zeit.stunde;return .22+.78*smoothstep(5.0,7.5,h)*(1.0-smoothstep(19.0,23.5,h))
 func _sichtbar(p:Vector3,w:=110.0)->bool:
-	var c:=get_viewport().get_camera_3d();return c!=null and c.is_position_in_frustum(p+Vector3.UP) and c.global_position.distance_to(p)<w
+	return Uebergang.sieht(p,w)
 func auto_kommt(p:Vector3,f:Vector3)->bool:
 	for a in autos:
 		if not is_instance_valid(a):continue
@@ -28,15 +28,15 @@ func _physics_process(dt:float)->void:
 		if a.gehoert_spieler or a.has_meta("fest"):
 			if d>260.0 and a.fahrer==null and not a.has_meta("fest"):autos.remove_at(i);a.queue_free()
 			continue
-		if d>190.0 or (d>95.0 and not _sichtbar(a.global_position,150.0)):_freigeben(a);autos.remove_at(i);a.queue_free();continue
+		if d>215.0 or (d>95.0 and not _sichtbar(a.global_position,220.0)):_freigeben(a);autos.remove_at(i);Uebergang.entferne(a);continue
 		if not a.has_meta("park"):n+=1
 	if n<int(float(Einstellungen.wert("verkehr"))*dichte()+.4):_erzeuge(p,_fuell>0.0)
 	_parken(p)
 var _fuell:=0.0;var _letzt:=Vector3.INF
 func _erzeuge(p:Vector3,sofort:=false)->void:
 	for v in 12:
-		var i:=randi()%netz.spuren.size();var s:Dictionary=netz.spuren[i];var q:PackedVector3Array=s.p;var o:=q[randi()%q.size()];var d:=o.distance_to(p);if d<(24.0 if sofort else 48.0) or d>150.0:continue
-		if not sofort and d<115.0 and _sichtbar(o):continue
+		var i:=randi()%netz.spuren.size();var s:Dictionary=netz.spuren[i];var q:PackedVector3Array=s.p;var o:=q[randi()%q.size()];var d:=o.distance_to(p);if d<(24.0 if sofort else 48.0) or d>175.0:continue
+		if not sofort and d<135.0 and _sichtbar(o,180.0):continue
 		if s.typ=="D" and randf()<.5:continue
 		var zu:=false
 		for a in autos:if is_instance_valid(a) and a.global_position.distance_to(o)<11.0:zu=true
@@ -150,26 +150,26 @@ func _fahrer(a:Fahrzeug,modell:="")->void:
 static func parkauto(i:int,l:Array)->Fahrzeug:
 	var a:=Fahrzeug.neu(["kombi","klein","limousine","klein","kombi","lieferwagen"][hash(i*31)%6],hash(i*17)%10);a.transform=Transform3D(Basis(Vector3.UP,l[3]+PI),Vector3(l[0],l[1]+.12,l[2]));return a
 func _parken(p:Vector3)->void:
-	var n:=0
+	var n:=0;var pm:=int(float(Einstellungen.wert("verkehr"))*1.7);var pw:=70.0+3.6*float(Einstellungen.wert("verkehr"))
 	for i in geparkt.keys():
 		var a=geparkt[i]
 		if not is_instance_valid(a):geparkt.erase(i);continue
 		if a.gehoert_spieler:genommen[i]=true;geparkt.erase(i);a.remove_meta("park");continue
-		if a.global_position.distance_to(p)>98.0:autos.erase(a);a.queue_free();geparkt.erase(i)
+		if a.global_position.distance_to(p)>pw+16.0:autos.erase(a);Uebergang.entferne(a);geparkt.erase(i)
 		else:n+=1
-	if n>=16:return
+	if n>=pm:return
 	var L:Array=welt.daten.parken;var kand:=[]
 	for i in L.size():
 		if geparkt.has(i) or genommen.has(i) or hash(i*7919+Zeit.tag)%100>58:continue
-		var o:=Vector3(L[i][0],L[i][1],L[i][2]);var d:=o.distance_to(p);if d<82.0 and (d>36.0 and not _sichtbar(o,60.0) or _erst):kand.append([d,i,o])
+		var o:=Vector3(L[i][0],L[i][1],L[i][2]);var d:=o.distance_to(p);if d<pw and (_erst or (d>30.0 and (d>pw*.72 or not _sichtbar(o,150.0)))):kand.append([d,i,o])
 	kand.sort_custom(func(a,b):return a[0]<b[0])
 	for k in kand:
-		if n>=16:break
+		if n>=pm:break
 		var i:int=k[1];var zu:=false
 		for a in autos:if is_instance_valid(a) and a.global_position.distance_to(k[2])<4.6:zu=true
 		if zu:continue
 		var a:=parkauto(i,L[i]);add_child(a);a.reset_physics_interpolation();a.set_meta("park",i);autos.append(a);geparkt[i]=a;n+=1
-		if not _erst:break
+		if not _erst and n%3==0:break
 	_erst=false
 var _erst:=true
 func neu_ordnen()->void:

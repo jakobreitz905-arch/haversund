@@ -54,11 +54,11 @@ func alle_weg()->void:
 	_tok+=1;akt="";_t=30.0;ziel=[]
 	for p in punkte:Spiel.punkt_weg(p)
 	punkte.clear()
-	for a in figuren:if is_instance_valid(a):Spiel.leute.leute.erase(a);a.queue_free()
+	for a in figuren:if is_instance_valid(a):Spiel.leute.leute.erase(a);Uebergang.entferne(a)
 	for x in dinge:
 		if is_instance_valid(x):
 			if x is Fahrzeug:Spiel.verkehr.autos.erase(x)
-			x.queue_free()
+			Uebergang.entferne(x)
 	figuren.clear();dinge.clear()
 # ---- Bausteine ------------------------------------------------------------------
 func _sp()->Vector3:return Spiel.spieler.global_position
@@ -83,7 +83,6 @@ func _platz(von:float,bis:float,art:="")->Vector3:
 	return best
 func _figur(modell:String,p:Vector3,blick:float,anim:="stehen1")->Passant:
 	var a:=Passant.neu(modell if modell!="" else Spiel.leute._modell(Vector3.ZERO));Spiel.leute.add_child(a);a.rolle="ereignis";a.setze(Vector3(p.x,Spiel.welt.boden_y(p.x,p.z),p.z),blick);a.ruhe=anim;a.steh(anim,0.0,randf());a.ansprechbar=false;a.fig.toenen(Passanten.TOENE[randi()%Passanten.TOENE.size()]);Spiel.leute.leute.append(a);figuren.append(a)
-	if Spiel.leute._sichtbar(p):a.erscheine(1.0)
 	return a
 func _ding(n:String,p:Vector3,d:=0.0)->MeshInstance3D:
 	var m:=Requisit.mesh(n,70.0);add_child(m);m.global_position=p;m.rotation.y=d;dinge.append(m);return m

@@ -33,7 +33,7 @@ func _physics_process(dt:float)->void:
 		var d:=Vector2(maxf(maxf(minf(g.a.x,g.b.x)-p.x,p.x-maxf(g.a.x,g.b.x)),0.0),maxf(maxf(minf(g.a.z,g.b.z)-p.z,p.z-maxf(g.a.z,g.b.z)),0.0)).length()
 		if d<g.weit and g.l.is_empty():_fuelle(g,h)
 		elif d>g.weit+18.0 and not g.l.is_empty():
-			for x in g.l:if is_instance_valid(x):x.queue_free()
+			for x in g.l:if is_instance_valid(x):Uebergang.entferne(x)
 			g.l=[]
 	for s in schwaerme:
 		var d:float=s.p.distance_to(p);var tag:=h>5.6 and h<21.2 and Zeit.regen<.6

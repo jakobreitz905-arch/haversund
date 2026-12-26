@@ -28,7 +28,7 @@ func _bauen(farbe:int)->void:
 	karosse.set_instance_shader_parameter("lack",c.linear_to_srgb());karosse.set_instance_shader_parameter("schmutz",randf_range(.05,.45));karosse.set_instance_shader_parameter("lichter",Vector4.ZERO)
 	for i in 4:
 		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/autorad.res");m.scale=Vector3.ONE*(float(d.rr)/.32);m.visibility_range_end=90.0;modell.add_child(m);raeder.append(m);m.position=Vector3((W-.10)*(1.0 if i%2==0 else -1.0),float(d.rr),float(d.radV) if i<2 else float(d.radH));if i%2==1:m.rotation.y=PI
-	body_entered.connect(_beruehrt)
+	body_entered.connect(_beruehrt);karosse.lod_bias=1.8;tree_entered.connect(Uebergang.neu.bind(self),CONNECT_ONE_SHOT|CONNECT_DEFERRED)
 func _ready()->void:_rad_bilder(0.0)
 func sitz()->Transform3D:
 	var s:Array=d.sitz;var t:=get_global_transform_interpolated() if Engine.is_in_physics_frame()==false else global_transform

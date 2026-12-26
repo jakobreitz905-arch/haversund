@@ -17,7 +17,7 @@ vec3 regal(vec2 a,float s,vec3 wand,float fern){
 	return mix(r,vec3(.25,.19,.13),fern);
 }
 void vertex(){fa=vec4(CUSTOM0.x*5.1,CUSTOM0.y*5.1,floor(CUSTOM0.z*255.0+.5),CUSTOM0.w);fb=vec4(CUSTOM1.x,floor(CUSTOM1.y*255.0+.5),CUSTOM1.z,CUSTOM1.w);wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
-void fragment(){
+void fragment(){BLENDEN
 	float w=max(fa.x,.2),h=max(fa.y,.2);vec2 p=vec2(UV.x,1.0-UV.y);int st=int(fa.z);float s1=fa.w,s2=fb.x;
 	// Rahmen und Sprossen
 	float R=st==5?.03:(st==4?.09:(st==3?.05:.058));float d=min(min(p.x,w-p.x),min(p.y,h-p.y))-R;vec2 feld=vec2(0.0);

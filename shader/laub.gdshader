@@ -18,7 +18,7 @@ void vertex(){
 		v_ton=pow(COLOR.rgb,vec3(2.2))*2.0*mix(1.0,.72,tages.x*.6);
 	}
 }
-void fragment(){
+void fragment(){BLENDEN
 	vec2 uv=(zelle+clamp(UV,vec2(.004),vec2(.996)))*.25;
 	vec2 g=fwidth(UV)*512.0;float lod=clamp(log2(max(max(g.x,g.y),1.0))-.75,0.0,5.0);vec4 c=textureLod(atlas,uv,lod);
 	float a=c.a*(1.0+lod*.12);if(a<.46)discard;

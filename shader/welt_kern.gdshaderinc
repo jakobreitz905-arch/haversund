@@ -30,7 +30,7 @@ void vertex(){
 	}
 	else if(dr>71.5&&dr<121.0){float h=tuch(CUSTOM1.w,wpos,wnor);VERTEX+=NORMAL*h;wpos+=wnor*h;}
 }
-void fragment(){
+void fragment(){BLENDEN
 	int A=int(lagen.x),B=int(lagen.y);vec2 uv=UV;vec2 dx=dFdx(uv),dy=dFdy(uv);
 	vec4 c=textureGrad(welt_a,vec3(uv,float(A)),dx,dy);vec4 n=textureGrad(welt_b,vec3(uv,float(A)),dx,dy);
 	float met=max(werte.z,MET[A]);vec3 farb=pow(COLOR.rgb,vec3(2.2))*2.0;

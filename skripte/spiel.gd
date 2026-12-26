@@ -169,7 +169,7 @@ func _fahndung_takt(dt:float)->void:
 	for i in range(streifen.size()-1,-1,-1):
 		var s=streifen[i];if not is_instance_valid(s):streifen.remove_at(i);continue
 		var a:Fahrzeug=s.auto;var d:=a.global_position.distance_to(p)
-		if (fahndung==0 and d>60.0 and not verkehr._sichtbar(a.global_position)) or d>260.0:streifen.remove_at(i);verkehr.autos.erase(a);a.queue_free();continue
+		if (fahndung==0 and d>60.0 and not verkehr._sichtbar(a.global_position)) or d>260.0:streifen.remove_at(i);verkehr.autos.erase(a);Uebergang.entferne(a);continue
 		# Besatzung steigt aus, wenn der Spieler zu Fuss ist
 		if fahndung>0 and not s.has_meta("leer") and s.steht() and ((d<22.0 and spieler.z!=Spieler.Z.AUTO) or (d<11.0 and _parkt>1.4)):
 			s.set_meta("leer",true);s.ruhe=999.0

@@ -28,8 +28,8 @@ func _physics_process(dt:float)->void:
 			if v!=null and is_instance_valid(v):
 				if v.global_position.distance_to(o)<9.0:Spiel.auftraege.rest.erase(v);Spiel.auftraege.dinge.erase(v);a=v
 				elif v.global_position.distance_to(p)<55.0:continue
-				else:Spiel.auftraege.rest.erase(v);Spiel.leute.leute.erase(v);v.queue_free()
-			elif d<26.0 and Spiel.leute._sichtbar(o) and Spiel.leute._fuell<=-1.5:continue
+				else:Spiel.auftraege.rest.erase(v);Spiel.leute.leute.erase(v);Uebergang.entferne(v)
+			elif d<70.0 and Spiel.leute._sichtbar(o) and Spiel.leute._fuell<=-1.5:continue
 			if a==null:
 				a=Passant.neu(q.modell);Spiel.leute.add_child(a);Spiel.leute.leute.append(a);if q.get("fest",false):a.fest_y=o.y
 				a.setze(o,float(q.ort[2]));if q.has("halt"):a.halte(q.halt)
@@ -43,7 +43,7 @@ func _physics_process(dt:float)->void:
 func _ab(id:String,frei_:=true)->void:
 	if punkte.has(id):Spiel.punkt_weg(punkte[id]);punkte.erase(id)
 	var a=figur.get(id);figur.erase(id)
-	if frei_ and a!=null and is_instance_valid(a):Spiel.leute.leute.erase(a);a.queue_free();alt.erase(id)
+	if frei_ and a!=null and is_instance_valid(a):Spiel.leute.leute.erase(a);Uebergang.entferne(a);alt.erase(id)
 func alle_weg()->void:for id in figur.keys():_ab(id)
 func _ansprechen(q:Dictionary)->void:
 	var a:Passant=figur.get(q.id);if a==null or Spiel.auftraege.aktiv:return

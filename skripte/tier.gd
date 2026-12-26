@@ -9,7 +9,7 @@ static func neu(n:String)->Tier:
 	if not _szenen.has(n):_szenen[n]=load("res://figuren/tiere/%s.scn"%n)
 	var t:=Tier.new();t.art=n;t.name="T_"+n;var w:Node3D=_szenen[n].instantiate();t.info=w.get_meta("info");t.gr=w.get_meta("groesse")
 	for k in ["Skelett","Spieler"]:var q:=w.get_node(k);w.remove_child(q);q.owner=null;t.add_child(q)
-	w.free();t.sk=t.get_node("Skelett");t.ap=t.get_node("Spieler");t.ap.root_node=NodePath("..");t._n=randi()%8;t._seite=1.0 if randf()<.5 else -1.0;t.add_to_group("tiere")
+	w.free();t.sk=t.get_node("Skelett");t.ap=t.get_node("Spieler");t.ap.root_node=NodePath("..");t._n=randi()%8;t._seite=1.0 if randf()<.5 else -1.0;t.add_to_group("tiere");t.tree_entered.connect(Uebergang.neu.bind(t),CONNECT_ONE_SHOT|CONNECT_DEFERRED)
 	for m in t.sk.get_children():if m is MeshInstance3D:m.visibility_range_end=190.0;t.netz.append(m)
 	if n.begins_with("Dog"):t.ton="hund"
 	elif n.begins_with("Sheep"):t.ton="schaf"
@@ -20,6 +20,7 @@ static func neu(n:String)->Tier:
 	elif n.contains("Rooster"):t.ton="hahn"
 	elif n.contains("Chicken"):t.ton="huhn"
 	return t
+func deckung(x:float)->void:for m in netz:m.set_instance_shader_parameter("toenung",Color(1,1,1,x))
 func setze(p:Vector3,d:=0.0)->void:global_position=p;rotation.y=d;_y=p.y;reset_physics_interpolation()
 func kopf()->Vector3:return global_position+Vector3.UP*float(gr[3])*.9-global_basis.z*float(gr[2])*.38
 func hals()->Vector3:return Vector3(0,float(gr[3])*.74,-float(gr[2])*.24)

@@ -461,3 +461,34 @@ func t_ruck()->void:
 				alt[k2]=[p2,0.0,i]
 	ok(rr<4.0,"Radfahrer: %d Schritte, hoechstens %.1f m/s zu viel"%[nr,rr])
 	ok(gr<6.0,"%d Schritte, groesster Sprung %.2f m (%.0f m/s zu viel) bei %s, %d Spruenge, groesste Drehung %.1f Grad je Bild"%[n,gr/60.0,gr,wo.snapped(Vector3.ONE*.1),viele,rad_to_deg(dreh)])
+## Beim Gehen und Fahren durch die Stadt: Erscheint oder verschwindet jemand hart im Bild?
+func t_auftauchen()->void:
+	var s:=Spiel.spieler;s.fest(true);s.visible=false;s.collision_layer=0;var da:={};var hart:={};var weich:=0;var bilder:=0;Zeit.setze(11.0)
+	for tour in [["Kai",[[-100,186],[110,186]],5.5],["Ankergasse und Markt",[[2,170],[2,10],[-20,-20],[-20,-70]],5.5],["Auto Wallstrasse",[[-230,-172],[230,-172]],19.0],["Vorort",[[-245,-60],[-400,-60]],12.0]]:
+		var w:Array=tour[1];s.global_position=Spiel.boden(w[0][0],w[0][1]);Spiel.leute._letzt=Vector3.INF;Spiel.verkehr.neu_ordnen();var vor:=0;var k0:=hart.size();da.clear();var n:=0
+		for i in range(1,w.size()):
+			var a:=Vector2(w[i-1][0],w[i-1][1]);var b:=Vector2(w[i][0],w[i][1]);var L:=a.distance_to(b);var f:=(b-a)/L;var u:=0.0;var g:=atan2(-f.x,-f.y)
+			while u<L:
+				u+=float(tour[2])/60.0;var q:=a+f*u;s.global_position=Spiel.boden(q.x,q.y);s.rotation.y=g;Spiel.kamera.setze(s,g+.35*sin(n*.013));Spiel.kamera.neig=-.05;await get_tree().physics_frame;n+=1;bilder+=1
+				if n<110:continue
+				for grp in ["leute","tiere","autos"]:
+					for x in (Spiel.verkehr.autos if grp=="autos" else get_tree().get_nodes_in_group(grp)):
+						if not is_instance_valid(x):continue
+						var id:int=x.get_instance_id()
+						if not da.has(id):da[id]=[n,x,x.global_position,false,n<=111];continue
+						var e:Array=da[id];e[2]=x.global_position
+						if n==e[0]+2 and not e[4] and Uebergang.sieht(x.global_position,170.0):
+							var ok_:bool=(x is Passant and x.fig._ton.a<.99) or (x is Tier and x.netz.size()>0 and (x.netz[0].get_instance_shader_parameter("toenung") as Color).a<.99) or (x is Fahrzeug and Spiel.welt.uebergang._frei.size()>0)
+							if ok_:weich+=1
+							else:var t:="erscheint %s %s"%[tour[0],x.rolle if x is Passant else grp];if not hart.has(t):hart[t]=[]
+							if not ok_:hart["erscheint %s %s"%[tour[0],x.rolle if x is Passant else grp]].append(int(x.global_position.distance_to(s.global_position)))
+				if n%3==0:
+					for id in da.keys():
+						var e:Array=da[id]
+						if is_instance_valid(e[1]) and not e[1].is_queued_for_deletion():e[3]=e[1].has_meta("fort") or e[1].has_meta("weg") or not Uebergang.sieht(e[2],170.0)
+						else:
+							da.erase(id)
+							if not e[3]:var t:="verschwindet %s"%tour[0];if not hart.has(t):hart[t]=[]
+							if not e[3]:hart["verschwindet %s"%tour[0]].append(int(e[2].distance_to(s.global_position)))
+	var z:=0;for t in hart:z+=hart[t].size();print("     ",t,"  Entfernungen ",hart[t])
+	ok(z<=3,"%d Bilder, %d weich eingeblendet, %d harte Wechsel im Bild"%[bilder,weich,z]);s.visible=true;s.collision_layer=2;s.fest(false)
