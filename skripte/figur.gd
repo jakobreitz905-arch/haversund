@@ -12,6 +12,7 @@ var sk:Skeleton3D;var netz:MeshInstance3D;var ap:AnimationPlayer;var baum:Animat
 var fern:=1.0          # Entfernung zur Kamera, steuert die Haeufigkeit der Berechnung
 var _rest:=0.0;var _n:=0;var _haende:={};var _lauf_v:PackedFloat32Array=[];var _lauf_t:PackedFloat32Array=[];var _raum_t:=0.0
 var aktion_ende:=0.0
+var _schatten:=true
 static func vorbereiten()->void:
 	if _bib.size()>0:return
 	for k in ["m","f","k"]:
@@ -58,6 +59,9 @@ func _process(dt:float)->void:
 	var alle:=1 if fern<14.0 else (2 if fern<32.0 else (4 if fern<70.0 else 8))
 	if (_n+int(get_instance_id()&7))%alle!=0:return
 	var s:=_rest;_rest=0.0
+	# Leute in der Ferne werfen keinen eigenen Schatten mehr: spart viele Zeichenaufrufe auf vollen Plaetzen
+	var sw:=fern<float(Einstellungen.wert("weite"))*(.46 if _schatten else .42)
+	if sw!=_schatten:_schatten=sw;netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sw else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if baum:baum.advance(s)
 	else:ap.advance(s)
 	if aktion_ende>0.0:aktion_ende=maxf(0.0,aktion_ende-s)

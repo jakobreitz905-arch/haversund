@@ -51,7 +51,7 @@ func _seite(s:String)->void:
 			titel="Einstellungen";liste=[_w("Schwierigkeit","schwer",[0,1,2],["Leicht","Normal","Schwer"],"Leicht: halber Schaden, und Wachen werden langsamer aufmerksam. Jederzeit änderbar."),
 				_w("Große Untertitel","untertitel_gross",[true,false],["An","Aus"]),_k("Grafik und Bild",func():auf("e_bild")),_k("Ton",func():auf("e_ton")),_k("Kamera und Controller",func():auf("e_bedienung")),_k("Zurück",zurueck)]
 		"e_bild":
-			titel="Grafik und Bild";liste=[_w("Grafik","stufe",[0,1,2],Einstellungen.STUFEN,"Niedrig: kühler und flüssiger. Hoch: mehr Schatten, Spiegelungen, Passanten."),
+			titel="Grafik und Bild";liste=[_w("Grafik","stufe",[0,1,2,3],Einstellungen.STUFEN,"Niedrig: kühler und flüssiger. Hoch: mehr Schatten, Spiegelungen, Passanten. Sehr hoch: schärfer, weitere Sicht, vollere Stadt, wärmeres Gerät."),
 				_w("Ziel-Bildrate","ziel_fps",[30,60,0],["30 FPS","60 FPS","unbegrenzt"],"30 FPS hält das MacBook kühler und ist am Fernseher ruhig und gleichmäßig."),
 				_w("Automatische Auflösung","auto_skala",[true,false],["An","Aus"],"Senkt die 3D-Auflösung kurz, wenn es viel zu tun gibt. Schrift und Karte bleiben scharf."),
 				_w("Kantenglättung","glaettung",[0,1,2,3],["Aus","FXAA","SMAA","MSAA 2×"]),_w("FPS anzeigen","fps_anzeige",[true,false],["An","Aus"]),
@@ -198,7 +198,7 @@ func _fuss(g:Vector2)->void:
 	if i!="":var y:=g.y-92.0;var z:=h.umbruch(h.f_text,i,23,760.0);for k in range(z.size()-1,-1,-1):h._s(h.f_text,Vector2(130,y),z[k],23,Hud.GOLD);y-=30
 	h.bild=b
 func _steuerung_malen(y:float)->float:
-	var b:=h.bild;h.bild=bild;var l:=[["bewegen","Laufen"],["blick","Kamera"],["rennen","Rennen"],["springen","Springen, klettern"],["aktion","Reden, nehmen, öffnen, einsteigen"],["ducken","Schleichen"],["schlagen","Zuschlagen (im letzten Moment: Konter)"],["rolle","Ausweichrolle"],["deckung","In Deckung gehen"],["zielen","Pistole anlegen"],["schiessen","Schießen"],["laden","Nachladen"],["waffe","Waffe wechseln"],["kaffee","Kaffee trinken (heilt)"],["licht","Taschenlampe / Scheinwerfer"],["gas","Auto: Gas"],["bremse","Auto: Bremse, rückwärts"],["handbremse","Auto: Handbremse"],["hupe","Auto: Hupe"],["laden","Auto: auf die Straße setzen, wenn es feststeckt"],["karte","Karte"],["pause","Pause"]];var zh:=minf(36.0,(bild.size.y-y-210)/l.size())
+	var b:=h.bild;h.bild=bild;var l:=[["bewegen","Laufen"],["blick","Kamera"],["rennen","Rennen"],["springen","Springen, klettern"],["aktion","Reden, nehmen, öffnen, einsteigen"],["ducken","Schleichen"],["schlagen","Zuschlagen (im letzten Moment: Konter)"],["rolle","Ausweichrolle"],["deckung","In Deckung gehen"],["zielen","Pistole anlegen"],["schiessen","Schießen"],["laden","Nachladen"],["waffe","Waffe wechseln"],["kaffee","Kaffee trinken (heilt)"],["licht","Taschenlampe / Scheinwerfer"],["gas","Auto: Gas"],["bremse","Auto: Bremse, rückwärts"],["handbremse","Auto: Handbremse"],["hupe","Auto: Hupe"],["rennen","Fahrrad: schneller treten"],["springen","Fahrrad: bremsen"],["laden","Auto: auf die Straße setzen, wenn es feststeckt"],["karte","Karte"],["pause","Pause"]];var zh:=minf(36.0,(bild.size.y-y-210)/l.size())
 	for e in l:h.tastentext(Vector2(130,y+22),"["+Eingabe.taste(e[0])+"]",22,Hud.HELL);bild.draw_string(h.f_text,Vector2(400,y+22),e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(Hud.HELL,.9));y+=zh
 	h.bild=b;return y+16
 func _messung_malen(y:float)->float:

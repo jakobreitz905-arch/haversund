@@ -2,11 +2,12 @@ extends Node
 ## Grafik, Ton und Bedienung. Wird in user://einstellungen.cfg gemerkt.
 signal neu
 const DATEI:="user://einstellungen.cfg"
-const STUFEN:=["Niedrig","Mittel","Hoch"]
-## je Stufe: Bildskala min/max, Schattenkarte, Schattenweite, Detailgrenze, Passanten, Verkehr, Kantenglaettung, SSAO, SSR
-const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":1.8,"leute":24,"verkehr":6,"ssao":false,"ssr":false,"weich":0,"sicht":.75},
-	{"min":.58,"max":.80,"schatten":3072,"weite":78.0,"lod":1.3,"leute":42,"verkehr":10,"ssao":false,"ssr":false,"weich":2,"sicht":1.0},
-	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":66,"verkehr":14,"ssao":true,"ssr":true,"weich":3,"sicht":1.25}]
+const STUFEN:=["Niedrig","Mittel","Hoch","Sehr hoch"]
+## je Stufe: Bildskala min/max (bezogen auf "linien" Bildzeilen), Schattenkarte, Schattenweite, Detailgrenze, Passanten, Verkehr, SSAO, SSR, Schattenweichheit, Sichtweite der Details, Texturschaerfe schraeg (2^n)
+const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":1.8,"leute":24,"verkehr":6,"ssao":false,"ssr":false,"weich":0,"sicht":.8,"linien":1080,"aniso":2},
+	{"min":.58,"max":.80,"schatten":4096,"weite":78.0,"lod":1.3,"leute":42,"verkehr":10,"ssao":false,"ssr":false,"weich":0,"sicht":1.0,"linien":1080,"aniso":3},
+	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":66,"verkehr":14,"ssao":true,"ssr":true,"weich":1,"sicht":1.0,"linien":1080,"aniso":3},
+	{"min":.75,"max":1.0,"schatten":8192,"weite":150.0,"lod":.6,"leute":92,"verkehr":18,"ssao":true,"ssr":true,"weich":2,"sicht":1.5,"linien":1440,"aniso":4}]
 var stufe:=1
 var auto_skala:=true
 var ziel_fps:=60            # 30, 60 oder 0 (frei)
@@ -44,7 +45,7 @@ func _ready()->void:
 	if c.load(DATEI)==OK:
 		for f in FELDER:set(f,c.get_value("spiel",f,get(f)))
 	geraet_metall=OS.get_name()=="macOS"
-	stufe=clampi(stufe,0,2);skala=wert("max") if not auto_skala else (float(wert("min"))+float(wert("max")))*.5
+	stufe=clampi(stufe,0,STUFEN.size()-1);skala=wert("max") if not auto_skala else (float(wert("min"))+float(wert("max")))*.5
 	erster_start=not FileAccess.file_exists(DATEI)
 	if OS.has_feature("template") and not OS.get_cmdline_user_args().has("--leistungstest"):
 		var w:=ConfigFile.new()
@@ -123,18 +124,19 @@ func anwenden()->void:
 	v.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA if glaettung==2 else (Viewport.SCREEN_SPACE_AA_FXAA if glaettung==1 else Viewport.SCREEN_SPACE_AA_DISABLED)
 	v.mesh_lod_threshold=float(wert("lod"))*get_window().size.y/1080.0
 	RenderingServer.directional_shadow_atlas_set_size(int(wert("schatten")),true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][stufe])
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW,RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,RenderingServer.SHADOW_QUALITY_SOFT_HIGH][int(wert("weich"))])
+	v.anisotropic_filtering_level=int(wert("aniso")) as Viewport.AnisotropicFiltering;if Spiel.welt:Spiel.welt.sichtweite(float(wert("sicht")))
 	Zeit.schattenweite=wert("weite")
 	if Zeit.licht:Zeit.licht.directional_shadow_max_distance=wert("weite");Zeit.licht.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if stufe>0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if Zeit.umgebung:
 		var u:=Zeit.umgebung;u.ssao_enabled=wert("ssao") and ist_forward();u.ssao_radius=1.1;u.ssao_intensity=1.6;u.ssao_light_affect=.12;u.ssao_ao_channel_affect=.6
-		u.ssr_enabled=wert("ssr") and ist_forward();u.ssr_max_steps=40;u.ssr_fade_in=.12;u.ssr_fade_out=2.0;u.ssr_depth_tolerance=.25
+		u.ssr_enabled=wert("ssr") and ist_forward();u.ssr_max_steps=72 if stufe>2 else 40;u.ssr_fade_in=.12;u.ssr_fade_out=2.0;u.ssr_depth_tolerance=.25
 	for x in [["Master",laut],["Musik",musik],["Effekte",effekte],["Umgebung",effekte*.9],["Stimmen",effekte]]:
 		var i:=AudioServer.get_bus_index(x[0]);AudioServer.set_bus_volume_db(i,linear_to_db(maxf(float(x[1]),.0001)));AudioServer.set_bus_mute(i,float(x[1])<=.001)
 	Eingabe.tauschen(knopf_tausch);neu.emit()
 func _skala_setzen()->void:
-	# Bei Fernsehern mit 4K-Signal wird die 3D-Aufloesung auf hoechstens 1080p-Niveau bezogen
-	var h:=float(maxi(get_window().size.y,1));get_viewport().scaling_3d_scale=clampf(skala*minf(1.0,1080.0/h),.25,1.0)
+	# Bei 4K-Fernsehern und dem Mac-Bildschirm wird die 3D-Aufloesung auf 1080 Bildzeilen bezogen, bei "Sehr hoch" auf 1440
+	var h:=float(maxi(get_window().size.y,1));get_viewport().scaling_3d_scale=clampf(skala*minf(1.0,float(wert("linien"))/h),.25,1.0)
 var _lahm:=0.0
 func _process(dt:float)->void:
 	bild_ms=lerpf(bild_ms,dt*1000.0,.05)

@@ -4,6 +4,7 @@ extends RefCounted
 const ORTE:="Markt,0,-20,0,15;Am Kai,-30,178,120,15;Ankergasse,0,100,180,15;Vorort,-330,-60,40,11;Strand,300,150,200,13;Wald Rand,-60,-300,200,11;Wald tief,-40,-330,10,15;Huette,-14,-414,20,15;Markt Nacht,14,-34,150,22;Wallpark,-250,40,60,10.5"
 var n:Node
 func lauf(nn:Node)->void:
+	if OS.get_environment("STUFE")!="":Einstellungen.stufe=int(OS.get_environment("STUFE"));Einstellungen.anwenden();Einstellungen.skala=1.0;Einstellungen._skala_setzen();Einstellungen.auto_skala=false
 	n=nn;var st:Node=load("res://szenen/start.tscn").instantiate();n.add_child(st)
 	while not (Spiel.menue and Spiel.menue.offen and Spiel.menue.seite=="haupt"):await n.get_tree().process_frame
 	Spiel.neuer_stand();Spiel.stand.auftrag=8;Spiel.stand.fertig=true;Spiel.stand.ort=[0.0,6.0,-20.0];await st.beginnen(false)

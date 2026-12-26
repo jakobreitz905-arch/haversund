@@ -17,7 +17,7 @@ func _process(dt:float)->void:
 	var r:=Zeit.regen;var an:=r>.02;_st.visible=an;_ri.visible=an
 	if an:
 		var w:=Vector2(Zeit.wind.x,Zeit.wind.y)*(1.6+Zeit.sturm*3.2);_fall=fmod(_fall+dt*9.0,100000.0);_drift+=w*dt;_uhr=fmod(_uhr+dt,3000.0)
-		var g:float=[.45,.75,1.0][Einstellungen.stufe];_st.multimesh.visible_instance_count=int(TROPFEN*g*clampf(r*1.1,.15,1.0));_ri.multimesh.visible_instance_count=int(RINGE*g*clampf(r*1.1,.15,1.0))
+		var g:float=[.45,.75,1.0,1.0][Einstellungen.stufe];_st.multimesh.visible_instance_count=int(TROPFEN*g*clampf(r*1.1,.15,1.0));_ri.multimesh.visible_instance_count=int(RINGE*g*clampf(r*1.1,.15,1.0))
 		_ms.set_shader_parameter("fall",_fall);_ms.set_shader_parameter("drift",_drift);_ms.set_shader_parameter("neigung",w);_ms.set_shader_parameter("staerke",.55+.45*r);_mr.set_shader_parameter("uhr",_uhr);_mr.set_shader_parameter("staerke",.55+.45*r)
 	_gewitter(dt)
 func _gewitter(dt:float)->void:

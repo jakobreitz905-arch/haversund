@@ -14,7 +14,7 @@ Stand: Dezember 2026. Alles, was nicht von mir stammt, steht hier mit Herkunft u
 
 | Was | Von | Lizenz | Benutzt für |
 |---|---|---|---|
-| [Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) | Microsoft | MIT | alle 42 Figuren; Gehen, Stehen, Reden, Sitzen, Gesten |
+| [Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) | Microsoft | MIT | alle 74 Figuren und 16 Tiere; Gehen, Stehen, Reden, Sitzen, Gesten |
 | [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) (Standard) | Quaternius | CC0 | Kampf, Zielen, Springen, Rolle, Schwimmen, Fahren |
 
 Die Figuren sind für das Spiel vereinfacht, ihre Texturen verkleinert und die Bewegungen auf ein gemeinsames Skelett übertragen. Aufschriften der Uniformen, fremde Motive auf Shirts, ein kleines Logo und eine Tätowierung habe ich durch eigene ersetzt oder entfernt (`werkzeuge/pipeline/figuren_tex.py`). Wachtmeisterin Tietje benutzt ein Modell doppelt, mit anderer Aufschrift.

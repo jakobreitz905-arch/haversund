@@ -7,6 +7,8 @@ func _ready()->void:
 	await welt_bauen();m.laden_zeigen(-1.0)
 	if OS.get_cmdline_user_args().has("--leistungstest"):await messen();return
 	hauptmenue();var l:=[];l.append_array(Passanten.STADT);l.append_array(Passanten.HAFEN);l.append_array(Passanten.SPORT);l.append_array(Passanten.HAENDLER);l.append_array(Spiel.MODELLE);l.append_array(["Police_Male_03","Police_Female_01","Security_Male_01"]);for b in Spiel.leute.bewohner:l.append(b.modell)
+	for f in DirAccess.get_files_at("res://figuren"):
+		var g:=f.trim_suffix(".remap");if g.ends_with(".scn") and not l.has(g.trim_suffix(".scn")):l.append(g.trim_suffix(".scn"))   # der Rest: Szenen, Ereignisse, Nebenauftraege
 	Figur.vorladen(l,get_tree());m.unten=Einstellungen.start_text;await get_tree().create_timer(5.0).timeout
 	if m.hauptmenue:Einstellungen.start_pruefen()
 	else:Einstellungen.start_gut()

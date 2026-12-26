@@ -30,6 +30,11 @@ Die wichtigsten Skripte:
 | `auftraege.gd`, `geschichte.gd` | Bausteine für Aufträge und die acht Aufträge selbst |
 | `gegner.gd`, `streifenwagen.gd` | Gegner und Stadtwache |
 | `passanten.gd`, `verkehr.gd`, `bahn.gd` | Leben in der Stadt |
+| `szenen.gd`, `gerede.gd` | feste Straßenszenen und Gespräche der Passanten |
+| `ereignisse.gd` | zufällige Ereignisse in der Nähe |
+| `neben.gd`, `nebenakte.gd` | Auftraggeber und Ablauf der 14 Nebenaufträge |
+| `radler.gd`, `fahrrad.gd` | Radfahrer im Verkehr und das eigene Fahrrad |
+| `tier.gd`, `fauna.gd` | Tiere und Vögel |
 | `geheimnisse.gd` | Flaschenposten, Läden, Botengänge |
 | `hud.gd`, `menue.gd` | Anzeigen und Menüs |
 | `einstellungen.gd` | Qualitätsstufen, automatische Auflösung, Startwache |
@@ -41,13 +46,16 @@ Die wichtigsten Skripte:
 - **Vorberechnetes Licht:** Umgebungslicht und Lampen stecken in einem Lichtraum, nur Sonne und wenige Lampen werfen echte Schatten.
 - **Schlichte Schattenformen** für Pflanzen: Auf dem Testrechner zeichnet der Wald dadurch mehr als zehnmal schneller.
 
-| Stufe | Auflösung (von 1080p) | Schattenkarte | Schattenweite | Passanten | Autos |
-|---|---|---|---|---|---|
-| Niedrig | 50 bis 67 % | 2048 | 52 m | 18 | 5 |
-| Mittel | 58 bis 80 % | 3072 | 78 m | 32 | 8 |
-| Hoch | 67 bis 100 % | 4096 | 100 m | 46 | 11 |
+| Stufe | Auflösung | Schattenkarte | Schattenweite | Sichtweite der Details | Passanten | Autos |
+|---|---|---|---|---|---|---|
+| Niedrig | 50 bis 67 % von 1080 Zeilen | 2048 | 52 m | 80 % | 24 | 6 |
+| Mittel | 58 bis 80 % von 1080 Zeilen | 4096 | 78 m | 100 % | 42 | 10 |
+| Hoch | 67 bis 100 % von 1080 Zeilen | 4096 | 100 m | 100 % | 66 | 14 |
+| Sehr hoch | 75 bis 100 % von 1440 Zeilen | 8192 | 150 m | 150 % | 92 | 18 |
 
-Nur auf „Hoch“ sind Spiegelungen auf nassem Boden (SSR) und Kontaktschatten (SSAO) an.
+Die Passanten der festen Szenen kommen dazu. An einem Fernseher mit 1080p rechnet auch „Sehr hoch“ höchstens 1080 Zeilen.
+
+Nur auf „Hoch“ und „Sehr hoch“ sind Spiegelungen auf nassem Boden (SSR) und Kontaktschatten (SSAO) an.
 
 **Startwache:** Kommt ein Start nicht bis ins Hauptmenü oder bleibt das 3D-Bild leer, nimmt das Spiel beim nächsten Start selbst einen verträglicheren Grafikmodus: zuerst den sparsamen Renderer, dann auf dem Mac zusätzlich Vulkan statt Metal.
 
@@ -73,7 +81,9 @@ werkzeuge/skripte/ausgabe.sh Haversund-Mac.zip     # Mac-App erzeugen
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
-Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt`
+Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben`
+
+`neben` spielt alle 14 Nebenaufträge durch (`NEBEN="rennen,post"` wählt einzelne aus), `ereignisse_ganz` alle zehn Ereignisse.
 
 **Selbstprüfung der Stadt:** Beim Bauen meldet das Programm Löcher im Boden, schwebende Gegenstände und ungültige Ecken. Erst wenn dort „alle Ecken gueltig“ steht, ist die Stadt in Ordnung.
 

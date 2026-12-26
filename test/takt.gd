@@ -2,7 +2,8 @@ extends Node
 ## Misst die reine Rechenzeit je Bild ohne Zeichnen. Aufruf: ... --headless --fixed-fps 60 res://test/takt.tscn -- "x,z,stunde" ...
 var st
 func _ready()->void:
-	process_mode=Node.PROCESS_MODE_ALWAYS;st=load("res://szenen/start.tscn").instantiate();add_child(st)
+	process_mode=Node.PROCESS_MODE_ALWAYS;if OS.get_environment("STUFE")!="":Einstellungen.stufe=int(OS.get_environment("STUFE"))
+	st=load("res://szenen/start.tscn").instantiate();add_child(st)
 	while not (Spiel.menue and Spiel.menue.offen and Spiel.menue.seite=="haupt"):await get_tree().process_frame
 	Spiel.neuer_stand();Spiel.stand.auftrag=8;Spiel.stand.fertig=true;Spiel.stand.ort=[0.0,2.3,60.0];Spiel.stand.stunde=12.0;await st.beginnen(false)
 	for a in OS.get_cmdline_user_args():

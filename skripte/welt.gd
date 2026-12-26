@@ -63,7 +63,20 @@ func lade_alles(nur_nah:Vector3=Vector3.INF)->void:
 	_wasser();_raeume();_kollision();fortschritt.emit(.95)
 	var oc:=OccluderInstance3D.new();oc.occluder=load(S+"verdecker.res");add_child(oc)
 	for m in ["welt","fahrzeug","wasser"]:lampen_m.append(load(S+"m_"+m+".tres"))
-	bereit=true;fortschritt.emit(1.0)
+	sichtweite(float(Einstellungen.wert("sicht")));bereit=true;fortschritt.emit(1.0)
+## Sichtweite aller Einzelteile je nach Grafikstufe; Nah- und Fernfassung der Haeuser wechseln an derselben Stelle
+var _sicht:=1.0
+func sichtweite(f:float)->void:
+	if is_equal_approx(f,_sicht):return
+	for r in regionen:
+		for m in r.get_children():
+			if not m is GeometryInstance3D:continue
+			var g:=m as GeometryInstance3D
+			if not g.has_meta("sicht"):g.set_meta("sicht",Vector2(g.visibility_range_begin,g.visibility_range_end))
+			var a:Vector2=g.get_meta("sicht")
+			if a.x>0.0:g.visibility_range_begin=a.x*maxf(f,1.0)
+			if a.y>0.0:g.visibility_range_end=a.y*f
+	if not regionen.is_empty():_sicht=f
 func _wasser()->void:
 	var m:=MeshInstance3D.new();var p:=PlaneMesh.new();p.size=Vector2(5200,2600);p.subdivide_width=40;p.subdivide_depth=20;m.mesh=p;m.position=Vector3(0,0,2600/2.0+168);m.material_override=load(S+"m_wasser.tres");m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.name="Meer";add_child(m)
 func _raeume()->void:

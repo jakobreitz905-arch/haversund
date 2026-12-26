@@ -4,7 +4,7 @@ SPIEL-ENGINE
 Godot Engine 4.8, MIT-Lizenz. Copyright (c) 2014-heute Godot-Mitwirkende, (c) 2007-2014 Juan Linietsky, Ariel Manzur.
 
 FIGUREN UND BEWEGUNGEN
-Microsoft Rocketbox Avatar Library, MIT-Lizenz, Copyright (c) 2020 Microsoft. 42 Figuren und ihre aufgezeichneten Bewegungen, für das Spiel verkleinert und angepasst.
+Microsoft Rocketbox Avatar Library, MIT-Lizenz, Copyright (c) 2020 Microsoft. 74 Figuren, 16 Tiere und ihre aufgezeichneten Bewegungen, für das Spiel verkleinert und angepasst.
 Universal Animation Library von Quaternius, CC0. Kampf, Springen, Schwimmen, Fahren.
 
 OBERFLÄCHEN

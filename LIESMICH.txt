@@ -1,5 +1,5 @@
 ﻿HAVERSUND
-Version 0.1
+Version 0.2
 
 Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
 
@@ -49,6 +49,11 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    Hupe                      linken Stick drücken     G
    Aussteigen                A                        E
 
+   Auf dem Fahrrad
+   Auf- und absteigen        A                        E
+   Schneller treten          linken Stick drücken     Umschalt
+   Bremsen                   B                        Leertaste
+
    Kontern: im letzten Moment vor dem Treffer Y oder F drücken.
    Auto hängt fest: Steuerkreuz links oder R setzt es auf die Straße.
 
@@ -56,7 +61,7 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
 3. WENN ETWAS NICHT STIMMT
 
    Es ruckelt
-      Einstellungen > Grafik und Bild > Grafik: Niedrig.
+      Einstellungen > Grafik und Bild > Grafik: eine Stufe tiefer stellen.
       Deckel des MacBooks offen lassen, sonst wird es deutlich langsamer.
 
    Das Bild ist schwarz oder fehlerhaft
@@ -78,7 +83,16 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
       Die Zeile entfernt nur die Download-Markierung dieser einen App.
 
 
-4. SPEICHERN
+4. NEBENAUFTRÄGE UND STRASSENLEBEN
+
+   Türkise Zeichen auf der Karte sind Leute, die Hilfe brauchen. Geh hin und
+   sprich sie an. Manche sind nur zu bestimmten Uhrzeiten da. Die Übersicht
+   steht unter Pause > Nebenaufträge.
+   Hellblaue Zeichen sind Ereignisse, die gerade in der Nähe passieren.
+   Fahrräder stehen an den Fahrradständern und gehören der Stadt.
+
+
+5. SPEICHERN
 
    Das Spiel speichert nach jedem Auftrag und beim Schlafen im Bootshaus.
    Von Hand: Pause > Speichern (nicht während eines Auftrags).
@@ -87,7 +101,7 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    ~/Library/Application Support/Godot/app_userdata/Haversund/
 
 
-5. LIZENZEN
+6. LIZENZEN
 
    Stadt, Geschichte, Namen und Marken sind frei erfunden. Fremde Bausteine
    und ihre Lizenzen stehen in LIZENZEN.txt und im Spiel unter

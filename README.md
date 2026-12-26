@@ -9,7 +9,9 @@ Mika Reents kommt zurück nach Haversund. Onkel Jonte ist verschwunden, der Leuc
 - **Stadt:** rund 1 × 1 km mit Altstadt, Hafen, Strand, Vorort und Tannenwald, 13 begehbare Räume, Bewohner mit Tagesablauf
 - **Geschichte:** acht Aufträge zum Verfolgen, Schleichen, Holen, Kämpfen und Fahren
 - **Action:** Nahkampf mit Konter, Fernkampf mit Deckung, Fahndung in fünf Stufen
-- **Nebenbei:** Autos, Hafenbahn, Flaschenposten, Aussichtspunkte, Botengänge
+- **Leben auf der Straße:** Marktstände, Straßenmusik, Radfahrer, Hunde und Weidetiere, 34 feste Szenen und zehn zufällige Ereignisse, in die du eingreifen kannst
+- **Nebenaufträge:** 14 kleine Geschichten von Leuten aus der Stadt, vom entlaufenen Mops bis zum Radrennen
+- **Nebenbei:** Autos, Fahrräder, Hafenbahn, Flaschenposten, Aussichtspunkte, Botengänge
 
 ## Lesen
 
@@ -23,4 +25,4 @@ Mika Reents kommt zurück nach Haversund. Onkel Jonte ist verschwunden, der Leuc
 
 ## Stand
 
-Version 0.1. Alle acht Aufträge sind durchspielbar, geprüft mit einem automatischen Testspieler. **Noch nicht auf einem Mac geprüft:** Bildrate, Controller, Klangeindruck und Fernsehbetrieb.
+Version 0.2. Alle acht Aufträge und alle 14 Nebenaufträge sind durchspielbar, geprüft mit einem automatischen Testspieler. Ein Zwischenstand läuft auf dem MacBook Air M3: Der Leistungstest ergab dort auf „Hoch“ im Schnitt 90 FPS. Seitdem sind mehr Passanten, Autos und Szenen dazugekommen. **Noch nicht auf dem Mac geprüft:** diese Version, die Stufe „Sehr hoch“, Controller, Klangeindruck, Fernsehbetrieb und die Bildrate nach längerem Spielen.
