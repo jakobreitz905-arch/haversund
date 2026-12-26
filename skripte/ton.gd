@@ -31,7 +31,7 @@ func strom(n:String)->AudioStream:
 	var l:Array=_da[n];var i:=randi()%l.size()
 	if l[i] is String:
 		l[i]=load(P+l[i])
-		if n in SCHLEIFEN or n.begins_with("umg_"):l[i].loop=true
+		if n in SCHLEIFEN or n.begins_with("umg_") or n.begins_with("sz_"):l[i].loop=true
 	return l[i]
 func spiele(n:String,db:=0.0,hoehe:=1.0)->void:
 	var s:=strom(n);if s==null:return

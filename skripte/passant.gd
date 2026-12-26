@@ -8,14 +8,33 @@ var knoten:=-1;var letzter:=-1;var kante_quer:=false
 var leben:=40.0;var ko:=false;var rolle:="passant";var geduckt:=0.0
 var v:=0.0;var _hx:=Vector3.ZERO;var _warte:=0.0;var _t:=0.0;var _n:=0;var _flucht:=0.0;var _ausweich:=0.0;var _gruss:=0.0;var fern:=20.0;var _y:=0.0
 var fest_y:=-999.0              # feste Hoehe in Raeumen
-var name_anzeige:="";var zeilen:Array=[];var bewohner:Dictionary={};var ansprechbar:=true;var unverletzlich:=false
+var name_anzeige:="";var zeilen:Array=[];var bewohner:Dictionary={};var ansprechbar:=true;var unverletzlich:=false;var vogelfrei:=false
 var ziel_blick:=0.0;var dreht:=false;var physik:=false;var folgt:Node3D=null
-static func neu(modell:String)->Passant:
-	var p:=Passant.new();p.name="P_"+modell;p.fig=Figur.neu(modell);p.add_child(p.fig);p.collision_layer=2;p.collision_mask=0
+var halt:="";var tuer:=-1;var begleiter:Passant=null;var partner:Passant=null;var hund:Tier=null
+static func neu(modell:String)->Passant:return _bau(Passant.new(),modell)
+static func _bau(p:Passant,modell:String)->Passant:
+	p.name="P_"+modell;p.fig=Figur.neu(modell);p.add_child(p.fig);p.collision_layer=2;p.collision_mask=0
 	var k:=CapsuleShape3D.new();k.radius=.25;k.height=1.74;var c:=CollisionShape3D.new();c.shape=k;c.position.y=.87;p.add_child(c);p.add_to_group("leute")
 	p._n=randi()%8;p.quer=randf_range(-.55,.55);p.tempo=randf_range(1.05,1.5);p.geh_art=["gehen2","gehen","gehen3","gehen2","schlendern"][randi()%5];p.ruhe=["stehen1","stehen2","stehen3"][randi()%3]
 	if p.geh_art=="schlendern":p.tempo*=.75
 	return p
+## Gegenstand in die Hand geben, Steh- und Gehbewegung passen sich an
+func halte(n:String,nr:=-1)->void:
+	lass();halt=n;var h:Array=Requisit.HALTUNG[n];ruhe=h[0];geh_art=h[1];Requisit.gib(fig,h[2],nr if nr>=0 else randi()%5)
+func lass()->void:
+	if halt=="":return
+	halt="";Requisit.weg(fig);ruhe=["stehen1","stehen2","stehen3"][randi()%3];geh_art=["gehen2","gehen","gehen3"][randi()%3]
+func erscheine(dauer:=.7)->void:fig.deckung(0.0);create_tween().tween_method(fig.deckung,0.0,1.0,dauer)
+## Verschwindet hinter einer Tuer
+func verschwinde(dauer:=.6)->void:
+	if has_meta("weg"):return
+	set_meta("weg",true);ansprechbar=false;collision_layer=0;Requisit.weg(fig);var w:=create_tween();w.tween_method(fig.deckung,1.0,0.0,dauer);w.tween_callback(_fort)
+## Steigt in ein Fahrzeug: unsichtbar und nicht im Weg, bleibt aber bestehen
+func verschwinde_kurz()->void:visible=false;collision_layer=0;t=T.STEHT;pfad=[];v=0.0
+func zeige_wieder()->void:visible=true;collision_layer=2
+func _fort()->void:
+	Spiel.leute.leute.erase(self);if hund and is_instance_valid(hund):hund.queue_free()
+	queue_free()
 func setze(ort:Vector3,blick:=0.0)->void:global_position=ort;rotation.y=blick;ziel_blick=blick;_y=ort.y;_hx=ort;reset_physics_interpolation()
 func steh(anim:String,blend:=.35,versatz:=-1.0)->void:t=T.STEHT;v=0.0;pfad=[];fig.spiele(anim,blend,1.0,versatz)
 func geh(p:PackedVector3Array,vv:=-1.0,art:="")->void:
@@ -27,8 +46,10 @@ func schau(p:Vector3)->void:var d:=p-global_position;if Vector2(d.x,d.z).length(
 func brust()->Vector3:return global_position+Vector3.UP*1.25
 func kopf()->Vector3:return global_position+Vector3.UP*1.62
 func _boden(x:float,z:float)->float:return fest_y if fest_y>-900.0 else Welt.aktuell.boden_y(x,z)
+var _dt2:=0.0
 func _physics_process(dt:float)->void:
-	_n+=1;_t+=dt;_gruss=maxf(0.0,_gruss-dt)
+	if fern>58.0 and t==T.WEG and (_n&1)==0:_n+=1;_dt2=dt;return
+	dt+=_dt2;_dt2=0.0;_n+=1;_t+=dt;_gruss=maxf(0.0,_gruss-dt)
 	if _n%10==0:
 		var c:=get_viewport().get_camera_3d();if c:fern=c.global_position.distance_to(global_position);fig.fern=fern
 	if ko:return
@@ -56,6 +77,9 @@ func _physics_process(dt:float)->void:
 	var l:=ri.length();if l<(.45 if pi<pfad.size()-1 else .12) or (pi<pfad.size()-1 and l<1.4 and ri.dot(Vector3(-sin(rotation.y),0,-cos(rotation.y)))<0.0):pi+=1;return
 	var soll:=tempo*(2.6 if t==T.FLIEHT else 1.0)
 	if _n%6==0 and t!=T.ROLLE:_umsehen(ri/l)
+	if partner!=null:
+		if is_instance_valid(partner) and not partner.ko:soll*=clampf(1.0+(partner.global_position-p).dot(ri/l)*.7,.4,1.6)
+		else:partner=null
 	if _halt>0.0:_halt-=dt;soll=0.0
 	v=move_toward(v,soll,dt*4.5);var f:=ri/l;ziel_blick=atan2(-f.x,-f.z);rotation.y=lerp_angle(rotation.y,ziel_blick,1.0-exp(-dt*7.0));var np:=p+f*minf(v*dt,l)
 	if _n%2==0 or fern<25.0:_y=_boden(np.x,np.z)
@@ -68,8 +92,8 @@ func _anim()->void:
 func _umsehen(f:Vector3)->void:
 	_ausweich=move_toward(_ausweich,0.0,.05);var sp:=Spiel.spieler
 	if fern<40.0:
-		for o in get_tree().get_nodes_in_group("leute"):
-			if o==self or o.ko:continue
+		for o in Spiel.leute.nahe(global_position,2.2):
+			if not is_instance_valid(o) or o==self or o.ko or o==partner or o==begleiter:continue
 			var d:Vector3=o.global_position-global_position;d.y=0;var l:=d.length()
 			if l>2.2 or l<.01:continue
 			var vor:=d.dot(f)
@@ -95,21 +119,26 @@ func weiche(f:Fahrzeug,vor:Vector3)->void:
 	_weich_t=.55;f.add_collision_exception_with(self);get_tree().create_timer(1.6,false).timeout.connect(func():if is_instance_valid(f) and is_instance_valid(self):f.remove_collision_exception_with(self))
 	_weich_von=global_position;_weich_nach=global_position+re*s*weit;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z);schau(f.global_position)
 	if _gruss<=0.0:_gruss=7.0;Spiel.ruf(self,["Ist ja gut, ich geh ja schon!","He, ich stehe hier!","Langsam! Ich habe Füße.","Moment, Moment!","Fahr doch nicht so dicht auf!"][randi()%5])
+## Kurz zur Seite treten (Fahrrad)
+func platz(d:Vector3)->void:
+	if ko or _weich_t>0.0 or t==T.ROLLE or unverletzlich:return
+	_weich_t=.55;_weich_von=global_position;_weich_nach=global_position+d;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z)
+	if _gruss<=0.0 and randf()<.4:_gruss=8.0;Spiel.ruf(self,["Huch! Ein Rad!","Bahn frei, ja ja!","Klingeln hilft nicht gegen Rheuma!","Auf dem Gehweg? Na, meinetwegen."][randi()%4])
 var _weich_t:=0.0;var _weich_von:=Vector3.ZERO;var _weich_nach:=Vector3.ZERO
 func fliehe(vor:Vector3)->void:
 	if ko or unverletzlich or t==T.ROLLE:return
-	_aufbrechen()
+	_aufbrechen();lass()
 	if t!=T.FLIEHT and randf()<.4:Ton.stimme(self,"schreck")
 	t=T.FLIEHT;_flucht=randf_range(7.0,12.0);_warte=0.0;_halt=0.0;Spiel.leute.fluchtweg(self,vor)
 func schaden(m:float,durch:Node3D,art:="schlag",_ort:=Vector3.ZERO)->void:
 	if ko or unverletzlich:return
 	_aufbrechen();leben-=m;fig.blitz();var s:=durch is Spieler or (durch is Fahrzeug and (durch as Fahrzeug).fahrer is Spieler)
 	if leben<=0.0:
-		ko=true;t=T.KO;collision_layer=0;fig.spiele("tod",.15);fig.koerper.blick_ziel=Vector3.INF;Ton.stimme(self,"ko");Spiel.leute.liegt(self)
+		ko=true;t=T.KO;lass();collision_layer=0;fig.spiele("tod",.15);fig.koerper.blick_ziel=Vector3.INF;Ton.stimme(self,"ko");Spiel.leute.liegt(self)
 		if durch is Fahrzeug:var d:=(global_position-durch.global_position);d.y=0;var tw:=create_tween();tw.tween_property(self,"global_position",global_position+d.normalized()*clampf(m*.03,.4,2.4),.35).set_ease(Tween.EASE_OUT)
 	else:
 		fig.spiele("treffer1",.08);Ton.stimme(self,"schmerz");fliehe.call_deferred(durch.global_position if durch else global_position)
-	if s:Spiel.vergehen("schuss" if art=="schuss" else "angriff",global_position)
+	if s and not vogelfrei:Spiel.vergehen("schuss" if art=="schuss" else "angriff",global_position)
 func ausgeredet()->void:
 	if t==T.STEHT and not ko:fig.spiele(ruhe,.4)
 func weitergehen()->void:
@@ -120,5 +149,5 @@ func sage(text:String,dauer:=3.5)->void:Spiel.ruf(self,text,dauer)
 
 ## Wer auf einer Bank sitzt oder im Gespraech steht, wird bei Gefahr zum gewoehnlichen Passanten
 func _aufbrechen()->void:
-	if rolle!="platz":return
+	if not rolle in ["platz","szene"]:return
 	rolle="passant";ruhe=["stehen1","stehen2","stehen3"][randi()%3];knoten=-1

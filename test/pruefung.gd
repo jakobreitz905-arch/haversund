@@ -218,3 +218,172 @@ func t_klemmt()->void:
 	# Auto gegen eine Hauswand setzen, festfahren, zuruecksetzen, weiterfahren
 	var s:=Spiel.spieler;Spiel.fahndung_aus=true;s.versetze(Spiel.boden(-30.0,184.0)+Vector3.UP*.1,0.0);await w(1.0);var f:=Fahrzeug.neu("kombi",1);Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_transform=Transform3D(Basis(),Spiel.boden(-30.0,172.5)+Vector3.UP*.2);await w(.5);s.einsteigen(f);await w(.3);druck("gas");await w(4.5);var p0:=f.global_position;ok(f.linear_velocity.length()<.7 and s._klemmt>2.0,"Auto steckt an der Wand fest bei %s, Uhr %.1f s"%[p0.snapped(Vector3.ONE*.1),s._klemmt])
 	tipp("laden");await w(.4);var p1:=f.global_position;var e:=Spiel.netz.naechste_spur(p1);ok(p1.distance_to(p0)>.8,"Zurueckgesetzt nach %s"%p1.snapped(Vector3.ONE*.1));await w(3.0);ok(f.global_position.distance_to(p1)>8.0,"Faehrt weiter: %.0f m, %.0f km/h"%[f.global_position.distance_to(p1),f.tacho()]);alle_los();s.aussteigen(true)
+## Alle festen Strassenszenen einmal aufsuchen
+func t_szenen()->void:
+	var s:=Spiel.spieler;Spiel.auftraege.rest.clear();var z:=Spiel.szenen
+	for i in z.alle.size():
+		var q:Dictionary=z.alle[i];var h:float=(q.von+q.bis)*.5;Zeit.setze(fposmod(h,24.0),0.0,.2,0.0);q.w=1.0;var o:Vector3=q.p+Vector3(3.0,0,-3.0);if q.n in ["angler","paar"]:o=q.p+Vector3(1.2,0,-2.5)
+		s.versetze(Vector3(o.x,maxf(o.y,Spiel.welt.boden_y(o.x,o.z))+.1,o.z),0.0);await w(2.5);var n:int=q.leute.size();var da:bool=q.da;var schl:bool=q.schluss;var im:=0;var hoch:=0
+		for a in q.leute:
+			if not is_instance_valid(a):continue
+			var ar:=Spiel.welt.bodenart(a.global_position.x,a.global_position.z);if ar in [7,9] and a.fest_y<-900.0:im+=1
+			for m in q.leute:if m!=a and is_instance_valid(m) and m.global_position.distance_to(a.global_position)<.42:hoch+=1
+		await w(4.0);ok(da and n>0 and im==0 and hoch==0 and not schl,"Szene %d %s: %d Leute, im Wasser/Haus %d, zu eng %d, Musik %s"%[i,q.n,n,im,hoch,q.dinge.any(func(x):return is_instance_valid(x) and x is AudioStreamPlayer3D and x.playing)])
+## Fahrrad: aufsteigen, fahren, absteigen, Sturz, Wasser
+func t_rad()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.verkehr.aus=true;var p:=Spiel.boden(0,-172);s.versetze(p+Vector3.UP*.1,-PI*.5);var f:=Fahrrad.neu(1,Spiel.boden(1.0,-172),-PI*.5,false);await w(.6);tipp("aktion");await w(.5);ok(s.z==Spieler.Z.RAD,"Aufgestiegen")
+	Spiel.kamera.gier=-PI*.5;druck("vor");await w(3.6);var v1:=s.rad_v;druck("rennen");await w(4.0);var v2:=s.rad_v;ok(v1>4.5 and v2>8.0,"Tempo %.1f, schnell %.1f, Ort %s"%[v1,v2,s.global_position.snapped(Vector3.ONE*.1)])
+	Spiel.kamera.gier=PI*.5;var v3:=9.0;for i in 200:Spiel.kamera.gier=PI*.5;await get_tree().physics_frame;v3=minf(v3,s.rad_v)
+	ok(absf(angle_difference(s.rotation.y,PI*.5))<.4,"Gewendet, langsamstes Tempo %.1f, z %.1f"%[v3,s.global_position.z]);alle_los();druck("springen");await w(1.6);alle_los();ok(s.rad_v<.3,"Gebremst %.1f"%s.rad_v);tipp("aktion");await w(.6);ok(s.z==Spieler.Z.FREI and not f.benutzt and f.visible and f.global_position.distance_to(s.global_position)<1.6,"Abgestiegen, Rad %.1f m daneben"%f.global_position.distance_to(s.global_position))
+	var k:=kiste(s.global_position+Vector3(-14,0,0),Vector3(1,3,8));s.versetze(s.global_position,PI*.5);f.global_position=s.global_position+Vector3(-.8,0,0);f.rotation.y=PI*.5;await w(.5);tipp("aktion");await w(.4);Spiel.kamera.gier=PI*.5;druck("vor");druck("rennen");await w(4.0);alle_los();ok(s.z==Spieler.Z.FREI and f.modell.rotation.z>1.0,"Sturz an der Mauer: %s, Leben %d"%[Spieler.Z.keys()[s.z],int(s.leben)]);k.queue_free()
+	s.versetze(Vector3(-60,2.4,188),PI);f.global_position=s.global_position+Vector3(0,0,.6);f.rotation.y=PI;await w(.8);tipp("aktion");await w(.4);Spiel.kamera.gier=PI;druck("vor");await w(4.0);alle_los();ok(s.z==Spieler.Z.SCHWIMMEN,"Mit dem Rad ins Wasser: %s"%Spieler.Z.keys()[s.z]);f.queue_free();await w(.2);s.versetze(p,0.0);Spiel.leute.aus=false;Spiel.verkehr.aus=false
+	var gut_:=0;for x in Fahrrad.alle:if Spiel.welt.bodenart(x.global_position.x,x.global_position.z) in [7,9,1]:print("     schlecht: ",x.global_position," ",Spiel.welt.bodenart(x.global_position.x,x.global_position.z))
+	for q in Fahrrad.STAENDER:if Spiel.welt.bodenart(q[0],q[1]) in [7,9]:print("     fehlt: ",q)
+	for x in Fahrrad.alle:if Spiel.welt.bodenart(x.global_position.x,x.global_position.z) not in [7,9,1]:gut_+=1
+	ok(gut_==Fahrrad.alle.size() and gut_>=11,"%d Stadtraeder, %d stehen gut"%[Fahrrad.alle.size(),gut_])
+## Bodenart rund um einen Ort als kleine Karte (Hilfe zum Aufstellen)
+func t_boden()->void:
+	for q in OS.get_environment("ORTE").split("|"):
+		var f:=q.split_floats(" ");print("     Mitte ",f," (waagrecht x, senkrecht z, je 2 m)")
+		for j in range(-7,8):
+			var z:="     z%6.0f "%(f[1]+j*2.0)
+			for i in range(-12,13):z+="0FGMmHKwsXPWOB"[clampi(Spiel.welt.bodenart(f[0]+i*2.0,f[1]+j*2.0),0,13)]
+			print(z)
+	ok(true,"Karte")
+## Jedes Zufallsereignis einmal starten und laufen lassen
+func t_ereignisse()->void:
+	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
+	var namen:=[];for n in e.ALLE:if not n in namen:namen.append(n)
+	var teil:=OS.get_environment("EREIGNISSE");if teil!="":namen=Array(teil.split(","))
+	for n in namen:
+		Zeit.setze(22.5 if n=="ueber_bord" and false else 14.0,0.0,.3,0.0);var da:=false
+		for o in [Vector2(0,60),Vector2(-20,-150),Vector2(20,180),Vector2(-20,-40),Vector2(60,186)]:
+			s.versetze(Spiel.boden(o.x,o.y)+Vector3.UP*.1,0.0);await w(1.0);e.starte(n);await w(1.0);da=e.akt==n
+			if da:break
+		var dauer:=0.0;var max_:=0;var texte:={}
+		while e.akt==n and dauer<14.0:
+			await w(.5);dauer+=.5;max_=maxi(max_,e.punkte.size());for z in e.ziel:texte[str(z.get("text",""))]=1
+		ok(da,"Ereignis %s: begonnen %s, lief %.0f s, Punkte %d, Marken %s"%[n,da,dauer,max_,texte.keys()]);if e.akt!="":e.ende(false)
+		await w(.6)
+## Ereignisse bis zum Ende spielen: zum Ziel springen, Knopf druecken, bei Fragen die erste Antwort nehmen
+func t_ereignisse_ganz()->void:
+	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
+	for n in OS.get_environment("EREIGNISSE").split(","):
+		Zeit.setze(14.0,0.0,.3,0.0);var da:=false;var g0:=s.geld;var h0:=int(Spiel.stand.get("ansehen",0));Spiel.fahndung_setzen(0)
+		for o in [Vector2(0,60),Vector2(-20,-150),Vector2(20,180),Vector2(-20,-40),Vector2(60,186)]:
+			s.versetze(Spiel.boden(o.x,o.y)+Vector3.UP*.1,0.0);await w(1.0);e.starte(n);await w(1.0);da=e.akt==n
+			if da:break
+		var dauer:=0.0;var letzter:=""
+		while e.akt==n and dauer<75.0:
+			await w(.25);dauer+=.25
+			if Spiel.in_gespraech:tipp("weiter");continue
+			if n=="ueber_bord" and s.z==Spieler.Z.SCHWIMMEN and e.ziel.is_empty() and dauer>6.0:s.versetze(Spiel.boden(0,186)+Vector3.UP*.1,0.0);continue
+			if s.z==Spieler.Z.FEST or e.ziel.is_empty():continue
+			var z:Dictionary=e.ziel[0];letzter=str(z.get("text",""));var q:Vector3=z.node.global_position if z.has("node") and is_instance_valid(z.node) else z.get("ort",Vector3.INF)
+			if q==Vector3.INF:continue
+			if z.get("node") is Fahrzeug:q=z.node.global_transform*Vector3(0,0,float(z.node.d.L)*.5+.4)
+			if z.get("node") is Gegner:(z.node as Gegner).treffer(40.0,s) if z.node.has_method("treffer") else null;continue
+			if q.distance_to(s.global_position)>1.5 and fmod(dauer,1.0)<.3:
+				var r:=(s.global_position-q)*Vector3(1,0,1);r=r.normalized()*1.1 if r.length()>.1 else Vector3(1.1,0,0);s.versetze(Vector3(q.x+r.x,maxf(q.y,Spiel.welt.boden_y(q.x+r.x,q.z+r.z))+.05,q.z+r.z),atan2(r.x,r.z));Spiel.kamera.gier=atan2(r.x,r.z)
+			elif fmod(dauer,.5)<.3:tipp("aktion")
+		ok(da and e.akt=="" and dauer<75.0,"Ereignis %s: %.0f s, Geld %+d, Ansehen %+d, zuletzt „%s“, Zustand %s"%[n,dauer,s.geld-g0,int(Spiel.stand.get("ansehen",0))-h0,letzter,Spieler.Z.keys()[s.z]]);if e.akt!="":e.ende(false)
+		await w(.6)
+## Freie Standplaetze: naechster begehbarer Punkt und Bodenart zu einer Liste von Orten
+func t_plaetze()->void:
+	for q in OS.get_environment("ORTE").split("|"):
+		var f:=q.split_floats(" ");var o:=Spiel.boden(f[0],f[1]);var p:=Navi.aktuell.punkt(o);var fr:=0.0
+		for r in [.4,.8,1.2,1.8,2.6]:
+			var gut_:=true
+			for i in 8:var x:Vector3=o+Vector3(cos(i*PI/4),0,sin(i*PI/4))*float(r);var y:=Navi.aktuell.punkt(x);if Vector2(x.x-y.x,x.z-y.z).length()>.12:gut_=false
+			if gut_:fr=r
+			else:break
+		print("     %-14s Boden %d Hoehe %.2f frei %.1f m, begehbar bei (%.1f, %.1f)"%[q,Spiel.welt.bodenart(f[0],f[1]),o.y,fr,p.x,p.z])
+	ok(true,"Plaetze")
+## Stehen alle Auftraggeber richtig?
+func t_geber()->void:
+	var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("keine_ereignisse",true);Spiel.stand.auftrag=3
+	for q in Nebenakte.LISTE:
+		var h:=fposmod((float(q.von)+float(q.bis))*.5,24.0);Zeit.setze(h,0.0,.2,0.0);Spiel.stand.auftrag=3;Spiel.auftraege.start_weg();var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*5.0;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);await w(2.2)
+		var a:Passant=Spiel.neben.figur.get(q.id);var ar:=Spiel.welt.bodenart(o.x,o.z);var eng:=0
+		if a:for x in Spiel.leute.leute:if x!=a and is_instance_valid(x) and x.global_position.distance_to(a.global_position)<.6:eng+=1
+		var frei_:=get_viewport().get_world_3d().direct_space_state.intersect_shape(_kapsel(o+Vector3.UP*.95)).size()
+		ok(a!=null and absf(a.global_position.y-o.y)<.2 and frei_==0 and eng==0 and (ar!=7 or q.has("fest")) and ar not in [1,9],"%-15s %s bei %s, Boden %d, Hindernisse %d, Hoehe %.2f, Weg davor %s"%[q.id,"steht" if a else "FEHLT",o.snapped(Vector3.ONE*.1),ar,frei_,a.global_position.y-o.y if a else 0.0,s.global_position.distance_to(p)<1.2])
+	Spiel.stand.auftrag=8
+func _kapsel(o:Vector3)->PhysicsShapeQueryParameters3D:
+	var k:=PhysicsShapeQueryParameters3D.new();var c:=CapsuleShape3D.new();c.radius=.24;c.height=1.5;k.shape=c;k.transform=Transform3D(Basis(),o);k.collision_mask=1;return k
+## Nebenauftraege ganz durchspielen (NEBEN="id,id"): Wege werden abgekuerzt, alles andere laeuft ueber echte Eingaben
+func t_neben()->void:
+	var s:=Spiel.spieler;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();var af:=Spiel.auftraege;var h:=Spiel.hud
+	for id in OS.get_environment("NEBEN").split(","):
+		var q:=Spiel.neben.finde(id);Spiel.stand.auftrag=int(q.get("bis_auftrag",8));if id=="licht" and OS.get_environment("DUNKEL")!="":Spiel.stand.auftrag=3
+		s.geld=100;s.leben=100.0;Zeit.setze(fposmod(maxf(float(q.von)+1.0,minf(12.0,float(q.bis)-2.0)),24.0),0.0,.2,0.0);Spiel.fahndung_setzen(0);var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*1.5;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);Spiel.kamera.gier=d+PI;await w(2.4);tipp("aktion");await w(.4)
+		var lief:=af.aktiv;var t0:=0.0;var weg:=PackedVector3Array();var schritte:={};var n:=0;var st:=0.0;var probe:=0.0;var bild:=""
+		while af.aktiv and t0<float(OS.get_environment("LANG") if OS.get_environment("LANG").is_valid_float() else "400"):
+			await get_tree().physics_frame;t0+=1.0/60.0;n+=1;s.leben=maxf(s.leben,60.0)
+			if h.auftrag_text!=bild:bild=h.auftrag_text;schritte[bild]=int(t0)
+			if Spiel.in_gespraech:
+				alle_los()
+				if n%12==0:tipp("weiter")
+				continue
+			if id=="angeln" and s.z==Spieler.Z.FEST:
+				var zieht:=false;for x in h.hinw:if "zieht" in str(x):zieht=true
+				if (h.fortschritt_>=0.0 and n%7==0) or (zieht and h.fortschritt_<0.0 and n%10==0):tipp("aktion")
+				continue
+			if id=="elfmeter" and s.z==Spieler.Z.FEST:
+				if h.fortschritt_>=0.0:
+					if h.fortschritt_>.72 and h.fortschritt_<.88:tipp("aktion")
+				elif h.ziele.size()>0 and absf(float(h.ziele[0].ort.x)+431.0)>1.9 and absf(float(h.ziele[0].ort.x)+431.0)<2.6 and n%5==0:tipp("aktion")
+				continue
+			if s.z in [Spieler.Z.FEST,Spieler.Z.KO]:continue
+			if id=="rennen" and s.z==Spieler.Z.RAD and Spiel.hud.auftrag_text.begins_with("Platz"):
+				if weg.is_empty():weg=Spiel.neben.akte.strecke([[0,-74],[-238,-74],[-238,-172],[238,-172],[238,-74],[0,-74]]);st=12.0
+				var bd:=1e9;var bs:=st
+				for i in 20:var u:=st-4.0+i*1.5;var e:=Nebenakte.flach(Verkehr.punkt(weg,u),s.global_position);if e<bd:bd=e;bs=u
+				st=maxf(st,bs);var z:=Verkehr.punkt(weg,st+8.0);var zi:=(Verkehr.punkt(weg,st+9.0)-z).normalized().cross(Vector3.UP)*(.5 if s.rad_v>1.5 or n%240<120 else -3.0)+z-s.global_position;Spiel.kamera.gier=atan2(-zi.x,-zi.z);druck("vor");druck("rennen")
+				if n%480==0:
+					var gg:=[];for l in Spiel.leute.leute:if l is Radler and l.name_anzeige!="":gg.append("%s %d m v%.1f brems %.0f"%[l.name_anzeige,int(l.s),l.v,l._bremse])
+					print("         %3.0f s: %d von %d m, v %.1f, %s | %s"%[t0,int(st),int(Netz.l3(weg)),s.rad_v,s.global_position.snapped(Vector3.ONE),gg])
+				continue
+			if id=="unterschriften" and h.auftrag_text.begins_with("Sprich Leute"):
+				if n%50==0:
+					var best:Passant=null;var bw:=60.0
+					for l in Spiel.leute.leute:if is_instance_valid(l) and l.ansprechbar and not l.ko and l.t!=Passant.T.FLIEHT and l.t!=Passant.T.ROLLE and l.rolle!="szene" and l.fest_y<-900.0 and not l.has_meta("bes") and l.global_position.distance_to(s.global_position)<bw and not l is Radler:bw=l.global_position.distance_to(s.global_position);best=l
+					if best:best.set_meta("bes",true);var r:=Vector3(-sin(best.rotation.y),0,-cos(best.rotation.y))*1.3;s.versetze(best.global_position+r+Vector3.UP*.05,atan2(r.x,r.z));Spiel.kamera.gier=atan2(r.x,r.z)
+				elif n%50 in [14,26]:tipp("aktion")
+				continue
+			if h.ziele.is_empty():continue
+			var z:Dictionary=h.ziele[0];var k:Variant=z.get("node");var zp:Vector3=k.global_position if k!=null and is_instance_valid(k) else z.get("ort",Vector3.INF)
+			if zp==Vector3.INF:continue
+			if k is Fahrzeug:
+				if s.z!=Spieler.Z.AUTO and n%30==0:s.einsteigen(k)
+				continue
+			if s.z==Spieler.Z.AUTO:
+				if n%60==0 and s.auto.global_position.distance_to(zp)>4.0:s.auto.global_position=zp+Vector3.UP*.4;s.auto.linear_velocity=Vector3.ZERO;s.auto.reset_physics_interpolation()
+				continue
+			if k is Gegner:
+				if n%40==0:k.schaden(45.0,s)
+				continue
+			if id=="schafe" and k is Tier:
+				if n%12==0:var g:=o;var ab:=(zp-g)*Vector3(1,0,1);ab=ab.normalized() if ab.length()>.5 else Vector3.BACK;var r:=zp+ab*3.6;s.versetze(Spiel.boden(r.x,r.z)+Vector3.UP*.05,atan2(ab.x,ab.z))
+				continue
+			if id=="fotos" and h.auftrag_text.begins_with("Fotografiere") and z.has("nah"):
+				var c:=Spiel.kamera.c.global_position;var b:=zp-c;Spiel.kamera.gier=atan2(-b.x,-b.z);Spiel.kamera.neig=atan2(b.y,Vector2(b.x,b.z).length())
+				if n%40==0:tipp("aktion")
+				continue
+			var a:=(zp-s.global_position);var fl:=Vector2(a.x,a.z).length()
+			if id=="admiral" and h.auftrag_text.begins_with("Bring Admiral") and fl>4.0:
+				if n%6==0:var r:=s.global_position+Vector3(a.x,0,a.z).normalized()*1.4;s.global_position=Vector3(r.x,Spiel.welt.boden_y(r.x,r.z)+.05,r.z) if Spiel.welt.bodenart(r.x,r.z)!=9 else r
+				continue
+			if fl>1.4 and n%30==0:
+				var r:=Vector3(-a.x,0,-a.z).normalized()*(1.2 if k!=null else .4);var y:=Spiel.fauna._hoehe(zp.x+r.x,zp.z+r.z);s.versetze(Vector3(zp.x+r.x,y+.06,zp.z+r.z),atan2(r.x,r.z));Spiel.kamera.gier=atan2(r.x,r.z)
+			elif n%30==15:Spiel.kamera.gier=atan2(-a.x,-a.z);tipp("aktion")
+		alle_los();ok(lief and Spiel.neben.stand(id)==2,"%s „%s“: %s nach %.0f s, Geld %+d, Zustand %s, Reste %d"%[id,q.name,"geschafft" if Spiel.neben.stand(id)==2 else ("NICHT geschafft" if lief else "NICHT begonnen"),t0,s.geld-100,Spieler.Z.keys()[s.z],af.dinge.size()]);print("        ",schritte);if af.aktiv:af.neben_ende(false)
+		await w(1.0)
+## Tragende Flaeche der Seebruecke quer abtasten
+func t_steg()->void:
+	var r:=get_viewport().get_world_3d().direct_space_state;Spiel.spieler.versetze(Vector3(-331,3.2,322),0.0);await w(.5)
+	for z in [250.0,270.0,290.0,330.0,334.0,336.0,340.0,346.0,350.0,352.0]:
+		var t:="";for i in 27:
+			var x:=-337.0+i*.5;var e:=r.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,6.0,z),Vector3(x,-3.0,z),1));t+=" %.1f:%s"%[x,"%.1f"%e.position.y if not e.is_empty() else "-"]
+		print("     z %.0f"%z,t)
+	ok(true,"Steg")

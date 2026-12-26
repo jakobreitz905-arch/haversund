@@ -255,5 +255,58 @@ def signale():
     s.ton(glocken,'C6',1.05,2,.30,.3,.6);s.ton(bass,'F2',0,3,.5);_kurz(s,'entkommen',3.4,-20)
 def _kurz(s,name,d,rms):
     n=n_(d);ir=antwort(1.8,4500);w=np.stack([sg.fftconvolve(s.h[:,c],ir[:,c])[:n] for c in range(2)],1);x=raus(s.t[:n]+w*.5,0,min(.6,d*.3));x*=10**(rms/20)/np.sqrt(np.mean(x**2));schreibe(name,np.tanh(x*1.05)/1.05,min(.9,float(np.max(np.abs(x)))),.42)
+# ---------------------------------------------------------------- Strassenmusik (einkanalig, erklingt am Ort der Musiker)
+@merk
+def summen(f,d,v,vokal='u'):
+    """Gesummte oder gesungene Stimme: Obertoene durch Vokalformanten, mit Beben und Hauch"""
+    D=d+.22;t=zeit(D);r=np.random.default_rng(int(f*7+len(vokal)));fr=f*(1+.007*np.sin(2*np.pi*r.uniform(5.0,5.7)*t+r.uniform(0,6))*np.minimum(t/.35,1)-.035*np.exp(-t/.05));ph=lauf(fr);F={'u':((330,90,1.0),(780,120,.35),(2450,250,.05)),'o':((430,100,1.0),(860,130,.6),(2500,260,.09)),'a':((720,130,1.0),(1180,150,.75),(2650,280,.18))}[vokal];y=np.zeros(len(t))
+    for k in range(1,min(26,int(5200/f))+1):y+=np.sin(k*ph+k*k*.3)/k**.75*sum(a*np.exp(-((k*f-c)/b)**2*.5) for c,b,a in F)
+    y+=bp(weiss(D),900,3800)*.012;h=np.minimum(t/.09,1)**1.3*np.where(t>d,np.clip(1-(t-d)/.22,0,1)**1.5,1);return y*h*v*.5
+GR={'G':('G2','G3','B3','D4'),'D':('D3','F#3','A3','D4'),'C':('C3','G3','C4','E4'),'Em':('E3','G3','B3','E4'),'Am':('A2','A3','C4','E4'),'B7':('B2','A3','B3','D#4'),'D7':('D3','F#3','C4','D4'),'F':('F2','A3','C4','F4'),'Dm':('D3','A3','D4','F4'),'E7':('E3','G#3','D4','E4'),'Bb':('Bb2','F3','Bb3','D4'),'Gm':('G2','G3','Bb3','D4'),'A7':('A2','G3','C#4','E4'),'A':('A2','A3','C#4','E4')}
+def _melodie(s,ins,text,wo,v,okt=0):
+    return s.linie(ins,text,wo,v,0,.18,.93,okt)
+def _platz(s,name,rms=-17.0):
+    x=ringschluss(s.t,s.L);x=hp(x.mean(1),70);x=np.concatenate([x[:0],x]);x=x*10**(rms/20)/np.sqrt(np.mean(x**2));schreibe(name,np.tanh(x*1.05)/1.05,.9,.38)
+def strasse():
+    # Kaiwalzer: Akkordeon, G-Dur, drei Viertel
+    s=Stueck(172,96,31,3.0);A='D4:1 G4:1 B4:1 | D5:2 B4:1 | C5:1 B4:1 A4:1 | B4:3 | D4:1 F#4:1 A4:1 | C5:2 A4:1 | B4:1 A4:1 G4:1 | A4:3 | D4:1 G4:1 B4:1 | D5:2 G5:1 | E5:1 D5:1 C5:1 | B4:3 | C5:1 E5:1 C5:1 | B4:1 D5:1 B4:1 | A4:1 F#4:1 A4:1 | G4:3'
+    B='E4:1 G4:1 B4:1 | E5:2 D#5:1 | E5:1 D5:1 B4:1 | G4:3 | A4:1 C5:1 E5:1 | D5:2 B4:1 | C5:1 A4:1 F#4:1 | B4:3 | E4:1 G4:1 B4:1 | E5:2 F#5:1 | G5:1 F#5:1 E5:1 | D5:3 | C5:1 E5:1 G5:1 | F#5:1 D5:1 B4:1 | A4:1 B4:1 A4:1 | G4:3'
+    w=_melodie(s,akkordeon,A,0,.72);_melodie(s,akkordeon,B,w,.72)
+    for i,c in enumerate('G G D G D D7 G D G G C G C G D G Em Em Em Em Am G D7 B7 Em Em C D C G D G'.split()):
+        b,*r=GR[c];s.ton(akkordeon,b if i%2==0 else hz(r[0])/2,i*3,.7,.62,0,.12)
+        for k in (1,2):
+            for n in r:s.ton(akkordeon,n,i*3+k,.38,.26,0,.12)
+    _platz(s,'sz_akkordeon1')
+    # Shanty: d-Moll, vier Viertel
+    s=Stueck(116,64,32,3.0);A='A3:1 | D4:1.5 E4:.5 F4:1 D4:1 | A4:2 F4:1 D4:1 | E4:1.5 F4:.5 E4:1 C4:1 | D4:3 A3:1 | D4:1.5 E4:.5 F4:1 G4:1 | A4:2 C5:1 A4:1 | G4:1 E4:1 C4:1 E4:1 | D4:3 A4:1'
+    B='D5:1.5 C5:.5 A4:1 F4:1 | G4:2 E4:2 | F4:1.5 G4:.5 A4:1 F4:1 | E4:3 A4:1 | D5:1.5 C5:.5 A4:1 F4:1 | G4:1 A4:1 G4:1 E4:1 | F4:1 D4:1 E4:1 C#4:1 | D4:3'
+    w=_melodie(s,akkordeon,A.replace('A3:1 |','',1),0,.74);_melodie(s,akkordeon,B,w,.74)
+    for i,c in enumerate('Dm Dm C Dm Dm F C Dm Dm C F A7 Dm C A7 Dm'.split()):
+        b,*r=GR[c]
+        for q in (0,2):s.ton(akkordeon,b if q==0 else hz(r[0])/2,i*4+q,.7,.66,0,.12)
+        for q in (1,3):
+            for n in r:s.ton(akkordeon,n,i*4+q,.34,.28,0,.12)
+    _platz(s,'sz_akkordeon2')
+    # Gitarre am Brunnen: a-Moll, gezupft
+    s=Stueck(92,64,33,4.0)
+    for i,c in enumerate('Am C G Em F C G Am Am C G Em F G C E7'.split()):
+        b,*r=GR[c];m=[b,r[0],r[1],r[2],r[0],r[2],r[1],r[0]]
+        for k,n in enumerate(m):s.ton(gitarre,n,i*4+k*.5,1.4 if k else 3.2,.62 if k in (0,4) else .42,0,.22)
+    _melodie(s,gitarre,'E5:1.5 D5:.5 C5:2 | E5:1 G5:1 E5:2 | D5:1.5 C5:.5 B4:2 | G4:1 B4:1 E5:2 | C5:1.5 B4:.5 A4:2 | G4:1 C5:1 E5:2 | D5:1 B4:1 G4:1 B4:1 | A4:4 | E5:1.5 D5:.5 C5:2 | G5:1 A5:1 G5:2 | D5:1 E5:1 D5:1 B4:1 | G4:4 | A4:1 C5:1 F5:2 | E5:1 D5:1 B4:2 | C5:1.5 D5:.5 E5:2 | E5:2 G#4:2',0,.66);_platz(s,'sz_gitarre1')
+    # Am Strandfeuer: Gitarre mit gesummter Melodie
+    s=Stueck(84,64,34,4.0)
+    for i,c in enumerate('C G Am F C G F C Am F C G F C G C'.split()):
+        b,*r=GR[c]
+        for q,st in ((0,.62),(1.5,.34),(2,.46),(3,.40),(3.5,.30)):
+            for k,n in enumerate((b,*r) if q in (0,2) else r):s.ton(gitarre,n,i*4+q+k*.018,1.3,st,0,.2)
+    M='G4:1 E4:1 G4:1 A4:1 | G4:2 D4:2 | E4:1 C4:1 E4:1 A4:1 | A4:3 G4:1 | G4:1 E4:1 G4:1 C5:1 | B4:2 G4:2 | A4:1 G4:1 F4:1 D4:1 | E4:4 | C5:1.5 B4:.5 A4:2 | A4:1 G4:1 F4:2 | G4:1.5 F4:.5 E4:2 | D4:4 | F4:1 A4:1 C5:1 A4:1 | G4:2 E4:2 | D4:1 E4:1 D4:1 B3:1 | C4:4'
+    for ins,o,v in ((summen,0,.62),(summen,-1,.55)):_melodie(s,ins,M,.03*(o+1),v,o)
+    _platz(s,'sz_feuer')
+    # Chor vor der Kirche: vierstimmig, F-Dur
+    s=Stueck(76,64,35,5.0);S='C5:2 A4:1 Bb4:1 | C5:2 F5:2 | E5:1 D5:1 C5:1 Bb4:1 | A4:4 | A4:2 Bb4:1 C5:1 | D5:2 Bb4:2 | A4:1 C5:1 G4:2 | F4:4 | C5:2 D5:1 E5:1 | F5:2 C5:2 | D5:1 F5:1 E5:1 D5:1 | C5:4 | A4:1 Bb4:1 C5:2 | D5:1 C5:1 Bb4:1 A4:1 | G4:2 E4:2 | F4:4'
+    A_='F4:2 F4:2 | F4:2 A4:2 | G4:2 E4:2 | F4:4 | F4:2 F4:2 | F4:2 G4:2 | F4:2 E4:2 | C4:4 | F4:2 G4:2 | A4:2 F4:2 | F4:2 G4:2 | E4:4 | F4:2 F4:2 | F4:2 D4:2 | D4:2 C4:2 | C4:4';T='A3:2 D4:2 | C4:2 C4:2 | C4:2 G3:2 | C4:4 | C4:2 A3:2 | Bb3:2 D4:2 | C4:2 Bb3:2 | A3:4 | A3:2 Bb3:2 | C4:2 A3:2 | Bb3:2 B3:2 | G3:4 | C4:2 A3:2 | Bb3:2 F3:2 | G3:2 Bb3:2 | A3:4';Q='F3:2 D3:2 | A2:2 F2:2 | C3:2 C3:2 | F2:4 | F3:2 F3:2 | Bb2:2 G2:2 | C3:2 C3:2 | F2:4 | F3:2 C3:2 | F3:2 A2:2 | Bb2:2 G2:2 | C3:4 | F3:2 A2:2 | Bb2:2 D3:2 | G2:2 C3:2 | F2:4'
+    for text,v,vo in ((S,.62,'a'),(A_,.50,'o'),(T,.52,'o'),(Q,.62,'o')):
+        for k in range(2):s.linie(lambda f,d,v2,vo=vo,k=k:summen(f*2**((k*11-5)/1200),d,v2,vo),text,.02+.025*k,v*.8,0,.5,.97)
+    x=hall(ringschluss(s.t,s.L).mean(1),.35,2.2,3500,.02);x=ringschluss(x,s.L).mean(1);schreibe('sz_chor',np.tanh(x*10**(-17/20)/np.sqrt(np.mean(x**2))*1.05)/1.05,.9,.38)
 if __name__=='__main__':
-    for w in sys.argv[1:] or ['titel','tag','nacht','spannung','jagd','kampf','finale','signale']:globals()[w]()
+    for w in sys.argv[1:] or ['titel','tag','nacht','spannung','jagd','kampf','finale','signale','strasse']:globals()[w]()

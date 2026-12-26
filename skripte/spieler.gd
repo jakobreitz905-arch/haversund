@@ -1,6 +1,6 @@
 class_name Spieler extends Mensch
 ## Die Spielfigur: Laufen, Springen, Klettern, Schwimmen, Deckung, Kampf, Fahrzeuge
-enum Z {FREI,LUFT,KLETTERN,DECKUNG,SCHWIMMEN,AUTO,FEST,KO,ROLLE}
+enum Z {FREI,LUFT,KLETTERN,DECKUNG,SCHWIMMEN,AUTO,FEST,KO,ROLLE,RAD}
 var z:=Z.FREI
 var kamera:Kamera
 var rennt:=false;var zielt:=false;var auto:Fahrzeug
@@ -26,6 +26,7 @@ func frei()->bool:return z in [Z.FREI,Z.LUFT,Z.DECKUNG,Z.SCHWIMMEN]
 func fest(ja:bool)->void:
 	if ja:
 		if z==Z.DECKUNG:_deck_ende()
+		if z==Z.RAD:absitzen()
 		if z!=Z.AUTO and z!=Z.KO:z=Z.FEST
 		zielt=false;kamera.zielen=false;velocity=Vector3(0,velocity.y,0)
 	elif z==Z.FEST:z=Z.FREI
@@ -47,11 +48,12 @@ func _physics_process(dt:float)->void:
 		Z.ROLLE:_rollen(dt)
 		Z.AUTO:_im_auto(dt)
 		Z.FEST:_festgehalten(dt)
+		Z.RAD:_radeln(dt)
 	if z!=Z.KO and z!=Z.AUTO:
 		_aufsammeln(dt)
 		if _heil>7.0 and leben<leben_max*.5:leben=minf(leben_max*.5,leben+dt*4.0)
 	if global_position.y<-30.0:zurueck_auf_boden()
-	kamera.geduckt=geduckt>.5 or z==Z.KLETTERN;kamera.schnell=z==Z.FREI and Vector2(velocity.x,velocity.z).length()>4.6;kamera.zielen=zielt
+	kamera.geduckt=geduckt>.5 or z==Z.KLETTERN;kamera.schnell=z in [Z.FREI,Z.RAD] and Vector2(velocity.x,velocity.z).length()>4.6;kamera.zielen=zielt
 func zurueck_auf_boden()->void:global_position=letzter_boden+Vector3.UP*.4;velocity=Vector3.ZERO;reset_physics_interpolation()
 # ---- Laufen --------------------------------------------------------------
 func _frei(dt:float)->void:
@@ -206,17 +208,20 @@ func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if ko or unverwundbar>0.0 or z==Z.FEST or z==Z.ROLLE:return
 	_heil=0.0;kamera.ruck(clampf(m*.018,.12,.6));Eingabe.ruettle(.5,.9,.18)
 	if z==Z.AUTO:m*=.45
+	if z==Z.RAD and m>4.0:absitzen(true)
 	if z==Z.KLETTERN:m*=.5
 	m*=Einstellungen.haerte()
 	super.schaden(m,durch,art,ort);Spiel.hud.schmerz(m,durch)
 	if z==Z.AUTO:_taumel=0.0
 func umfallen(d:Node3D,a:String)->void:
 	if z==Z.AUTO:aussteigen(true)
+	if z==Z.RAD:absitzen(true)
 	super.umfallen(d,a);z=Z.KO;zielt=false;Spiel.spieler_ko(a)
 func aufstehen(p:Vector3,blick:float)->void:
 	ko=false;leben=leben_max;collision_layer=2;z=Z.FREI;fig.zustand("",.01);versetze(p,blick);_duck_toggle=false;hoehe_setzen(0.0);rennt=false;velocity=Vector3.ZERO
 func versetze(p:Vector3,blick:float)->void:
 	if z==Z.AUTO:aussteigen(true)
+	if z==Z.RAD:absitzen()
 	if z in [Z.KLETTERN,Z.DECKUNG,Z.SCHWIMMEN,Z.LUFT,Z.ROLLE]:z=Z.FREI;fig.zustand("",.01)
 	global_position=p;rotation.y=blick;ziel_blick=blick;velocity=Vector3.ZERO;letzter_boden=p;_sy=0.0;reset_physics_interpolation();kamera.setze(self,blick)
 	if Navi.aktuell:Navi.aktuell.gleich()
@@ -329,6 +334,60 @@ func aussteigen(sofort:=false)->void:
 	var f:=auto;auto=null;f.fahrer_raus();fig.koerper.hand_menge=0.0;collision_layer=2;kaps.disabled=false
 	naechstes={};_interakt_t=.3   # sonst steigt derselbe Knopfdruck gleich wieder ein
 	var p:=f.ausstieg();global_position=p;var g:=atan2(f.global_basis.z.x,f.global_basis.z.z);rotation=Vector3(0,g,0);ziel_blick=g;z=Z.FREI;fig.zustand("",.25);velocity=f.linear_velocity*(.0 if sofort else .25);velocity.y=0;reset_physics_interpolation();kamera.ziel=self;kamera.modus=Kamera.M.FOLGEN
+# ---- Fahrrad ---------------------------------------------------------------
+var rad:Fahrrad;var _rad_bild:Node3D;var rad_v:=0.0;var _rad_dreh:=0.0;var _rad_neig:=0.0;var _klingel:=0.0;var _rad_t:=0.0;var rad_kraft:=1.0
+func aufsitzen(f:Fahrrad)->void:
+	if z!=Z.FREI or f.benutzt:return
+	rad=f;rad_kraft=f.tempo;f.benutzt=true;f.visible=false;z=Z.RAD;zielt=false;waffe_nehmen("faust");hoehe_setzen(0.0);_duck_toggle=false;rennt=false;fig.ziele(0,0);fig.brich_ab();fig.koerper.ziel_menge=0.0;fig.koerper.unten=0.0;_unten=0.0;global_position=Vector3(f.global_position.x,maxf(f.global_position.y,global_position.y),f.global_position.z);rotation.y=f.global_rotation.y;ziel_blick=rotation.y;rad_v=0.0;_rad_t=0.0
+	_rad_bild=Radler.rad_bauen(f.farbe);fig.add_child(_rad_bild);fig.zustand("rad_steh",.25);velocity=Vector3.ZERO;_interakt_t=.4;naechstes={};Spiel.hud.angebot({});Spiel.hud.hinweis("{rennen} tritt schneller in die Pedale. {aktion} steigt ab.",4.0) if not Spiel.stand.get("rad_gelernt",false) else null;Spiel.stand["rad_gelernt"]=true
+func absitzen(sturz:=false)->void:
+	if z!=Z.RAD:return
+	z=Z.FREI;var t:=global_transform;var r:=t.basis.x;t.origin+=r*(.0 if sturz else -.0);if _rad_bild:_rad_bild.queue_free();_rad_bild=null
+	fig.rotation=Vector3.ZERO;fig.zustand("",.2);rad.ab(t,sturz);rad=null;_interakt_t=.35;rennt=false
+	var seite:=r*.62;if test_move(global_transform,seite):seite=-seite
+	if not test_move(global_transform,seite):global_position+=seite
+	velocity=vorn()*rad_v*(.35 if sturz else .2);rad_v=0.0
+	if sturz:fig.tu("treffer2",.8);Ton.spiele3d("eisen",global_position,-6.0,1.4);kamera.ruck(.35);Eingabe.ruettle(.5,.8,.2)
+func _radeln(dt:float)->void:
+	var ri:=_richtung();var st:=minf(ri.length(),1.0);_klingel-=dt;_rad_t+=dt
+	if Eingabe.controller:
+		if Eingabe.eben("rennen"):rennt=not rennt
+	else:rennt=Eingabe.gedrueckt("rennen")
+	if st<.3:rennt=false if Eingabe.controller else rennt
+	var soll:=0.0;var alt:=rotation.y
+	if st>.1:
+		var u:=angle_difference(rotation.y,atan2(-ri.x,-ri.z));var rate:=lerpf(3.4,1.75,clampf(rad_v/10.0,0.0,1.0));rotation.y+=clampf(u*4.5,-rate,rate)*dt*(1.0 if rad_v>.4 else .8);soll=(9.6*rad_kraft if rennt else 5.6)*st*clampf(1.35-absf(u)*.75,.22,1.0)
+		if absf(u)>2.3 and rad_v>2.0:soll=0.0
+	if Eingabe.gedrueckt("springen"):soll=0.0;rad_v=move_toward(rad_v,0.0,dt*5.0)
+	var steig:=clampf(-get_floor_normal().dot(vorn()) if is_on_floor() else 0.0,-.4,.4);soll*=1.0-steig*1.1
+	rad_v=move_toward(rad_v,soll,dt*((2.9 if rennt else 2.3) if soll>rad_v else (1.3 if st<.1 else 4.2)));ziel_blick=rotation.y;var f:=vorn();velocity.x=f.x*rad_v;velocity.z=f.z*rad_v
+	if not is_on_floor():velocity.y-=SCHWERE*dt;_fall_v=minf(_fall_v,velocity.y)
+	var vor_:=rad_v;bewege(dt);var ist:=Vector2(get_real_velocity().x,get_real_velocity().z).length();if _rad_t>.3 and is_on_wall():rad_v=minf(rad_v,ist+.4)
+	if is_on_floor():
+		letzter_boden=global_position if absf(get_floor_normal().y)>.9 else letzter_boden
+		if _fall_v<-9.0:_fall_v=0.0;rad_v=vor_;absitzen(true);schaden(8.0,null,"sturz");return
+		_fall_v=0.0
+	if vor_>6.4 and rad_v<vor_*.35 and st>.0:rad_v=vor_;absitzen(true);schaden(5.0,null,"sturz");Spiel.hud.hinweis("Aua. Räder haben Bremsen: {springen}.",2.5);return
+	if global_position.y<-.95 and Welt.aktuell.hoehe(global_position.x,global_position.z)<-.9:absitzen();_ins_wasser();return
+	# Bild: Raeder, Kurbel, Neigung
+	_rad_dreh=fmod(_rad_dreh+rad_v*dt/Radler.RADIUS,TAU);_rad_neig=lerpf(_rad_neig,clampf(angle_difference(alt,rotation.y)/dt*rad_v*.05,-.32,.32),1.0-exp(-dt*6.0));fig.rotation.z=_rad_neig;fig.fern=1.0;var tritt:=rad_v>.5 and soll>rad_v*.8
+	if rad_v>.45:fig.zustand("rad",.25);fig.zustand_takt(clampf(rad_v/4.6,.4,1.7) if tritt else 0.0)
+	else:fig.zustand("rad_steh",.3)
+	if _rad_bild:
+		_rad_bild.get_node("V").rotation.x=-_rad_dreh;_rad_bild.get_node("H").rotation.x=-_rad_dreh
+		if fig._zustand=="rad":_rad_bild.get_node("K").rotation.x=-TAU*fig.zustand_stelle()
+	fig.koerper.blick_ziel=Vector3.INF
+	# Wer im Weg steht, geht zur Seite
+	if rad_v>1.5 and Engine.get_physics_frames()%6==0:
+		for l in Spiel.leute.nahe(global_position+f*3.0,4.0):
+			if not is_instance_valid(l) or l.ko or l is Radler:continue
+			var d:Vector3=l.global_position-global_position;var x:=d.dot(f);var q:=d.dot(f.cross(Vector3.UP))
+			if x>.2 and x<2.0+rad_v*.75 and absf(q)<.85:
+				l.platz(f.cross(Vector3.UP)*(1.0 if q>=0.0 else -1.0)*(1.05-absf(q)));if _klingel<=0.0:_klingel=3.0;Ton.spiele3d("klingel",global_position+Vector3.UP,-8.0,1.0,40.0)
+	if Eingabe.eben("hupe") and _klingel<2.6:_klingel=3.0;Ton.spiele3d("klingel",global_position+Vector3.UP,-4.0,1.0,45.0)
+	if Eingabe.eben("licht"):lampe=not lampe;_lampe.visible=lampe
+	if lampe:_lampe.light_energy=.05*Zeit.vor
+	if Eingabe.eben("aktion") and (naechstes.is_empty() or rad_v>=2.2) and _rad_t>.4:absitzen()
 var _klemmt:=0.0
 ## Setzt ein festgefahrenes Auto auf die naechste freie Stelle der Fahrbahn
 func _auto_richten()->void:
@@ -363,7 +422,8 @@ func _festgehalten(dt:float)->void:
 func _aufsammeln(dt:float)->void:
 	_interakt_t-=dt
 	if _interakt_t<=0.0:
-		_interakt_t=.1;naechstes=Spiel.naechster_punkt(self) if z==Z.FREI and not Eingabe.gesperrt else {};Spiel.hud.angebot(naechstes)
-	if z==Z.FREI and not naechstes.is_empty() and Eingabe.eben("aktion"):
+		_interakt_t=.1;naechstes=Spiel.naechster_punkt(self) if (z==Z.FREI or z==Z.SCHWIMMEN or (z==Z.RAD and rad_v<2.2)) and not Eingabe.gesperrt else {};Spiel.hud.angebot(naechstes)
+	if z in [Z.FREI,Z.RAD,Z.SCHWIMMEN] and not naechstes.is_empty() and Eingabe.eben("aktion"):
+		if z==Z.RAD:absitzen()
 		var n:=naechstes;naechstes={};Spiel.hud.angebot({});var cb:Callable=n.tu;if n.has("node") and is_instance_valid(n.node):schau((n.node as Node3D).global_position)
 		cb.call()

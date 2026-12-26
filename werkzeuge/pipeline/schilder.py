@@ -202,7 +202,7 @@ plakat('p_hund',(240,232,210),p9)
 def p10(d,s,im):
     for i in range(5):d.rectangle([0,(300+i*26)*s,384*s,(313+i*26)*s],fill=(244,232,206))
     for x in(120,264):d.ellipse([(x-56)*s,190*s,(x+56)*s,302*s],outline=(24,30,40),width=9*s)
-    d.line([(120*s,246*s),(170*s,160*s),(244*s,160*s),(264*s,246*s)],fill=(200,50,40),width=10*s);d.line([(170*s,160*s),(194*s,246*s),(244*s,160*s)],fill=(200,50,40),width=10*s);d.line([(120*s,246*s),(194*s,246*s)],fill=(200,50,40),width=10*s);mitte(d,'RUND UM DEN WALL',F(AS,36),22,(24,30,40),384);mitte(d,'Das kleine Radrennen',F(CV,46),74,(24,30,40),384);mitte(d,'Startgeld 10 Taler',F(BC,34),446,(24,30,40),384);mitte(d,'Fahrradladen Böttchergasse',F(BM,27),490,(24,30,40),384)
+    d.line([(120*s,246*s),(170*s,160*s),(244*s,160*s),(264*s,246*s)],fill=(200,50,40),width=10*s);d.line([(170*s,160*s),(194*s,246*s),(244*s,160*s)],fill=(200,50,40),width=10*s);d.line([(120*s,246*s),(194*s,246*s)],fill=(200,50,40),width=10*s);mitte(d,'RUND UM DEN WALL',F(AS,36),22,(24,30,40),384);mitte(d,'Das kleine Radrennen',F(CV,46),74,(24,30,40),384);mitte(d,'Startgeld 10 Taler',F(BC,34),446,(24,30,40),384);mitte(d,'Fahrradladen am Markt',F(BM,27),490,(24,30,40),384)
 plakat('p_rennen',(236,186,70),p10)
 def p11(d,s,im):
     d.ellipse([92*s,120*s,292*s,320*s],fill=(246,246,242));

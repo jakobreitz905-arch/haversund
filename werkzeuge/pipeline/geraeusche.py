@@ -243,6 +243,65 @@ def umgebung():
     for _ in range(22):q=hall(lieder[int(u(0,4))](),.35,1.0,6000,.02);p=u(.1,.9);a=n_(u(0,D-3));e=min(len(y),a+len(q));s=u(.08,.45);y[a:e,0]+=q[:e-a,0]*s*p;y[a:e,1]+=q[:e-a,1]*s*(1-p)
     for c in range(2):y[:,c]+=bp(farbig(D,.8),700,5000)*.006
     schreibe('umg_voegel',schleife(y,F),.7,.4)
+# ---------------------------------------------------------------- Stimmen der Tiere, Klingel, Fluegel
+def rufe(d,f,h,formanten,rau=.0,zug_=1.0):
+    """Tierstimme: gepulster Ton (Saegezahn) durch wandernde Formanten"""
+    t=zeit(d);f=np.asarray(f)*(1+rau*bp(weiss(d),8,60)*.6);x=sg.sawtooth(lauf(f))+rau*2.0*weiss(d);y=np.zeros(len(t))
+    for fr,b,a in formanten:y+=a*bp(x,max(fr-b,60),fr+b)
+    return weich(y*h*zug_,1.6)
+def tierrufe():
+    for i in range(3):
+        saat(800+i);g=u(.92,1.12);d=.20;f=zug(d,[(0,330*g),(.03,560*g),(.09,430*g),(d,210*g)]);y=np.zeros(n_(.75 if i==1 else .32));e=rufe(d,f,ab(d,.075,.006),[(650*g,260,1.0),(1250*g,380,.8),(2600,700,.35)],.35);dazu(y,e,0)
+        if i==1:dazu(y,e,.36,.9)
+        dazu(y,bp(weiss(.03),900,5000)*ab(.03,.008),0,.15);schreibe(f't_hund{i+1}',raus(mono(hall(y,.12,.5,4000))),.85,.35)
+    for i in range(3):
+        saat(810+i);g=u(.9,1.12);d=u(.7,1.05);t=zeit(d);f=zug(d,[(0,250*g),(.12,300*g),(d*.8,275*g),(d,230*g)])*(1+.05*np.sin(2*np.pi*7.5*t));h=np.minimum(t/.07,1)*np.clip((d-t)/.16,0,1)*(.62+.38*np.sin(2*np.pi*7.5*t+.8));schreibe(f't_schaf{i+1}',raus(rufe(d,f,h,[(720*g,160,1.0),(1650*g,260,.55),(2700,400,.2)],.10)),.75,.35)
+    for i in range(2):
+        saat(820+i);g=u(1.2,1.4);d=u(.55,.8);t=zeit(d);f=zug(d,[(0,300*g),(.10,370*g),(d,300*g)])*(1+.07*np.sin(2*np.pi*9.5*t));h=np.minimum(t/.05,1)*np.clip((d-t)/.12,0,1)*(.55+.45*np.sin(2*np.pi*9.5*t));schreibe(f't_ziege{i+1}',raus(rufe(d,f,h,[(900*g,220,1.0),(2000,330,.5)],.10)),.75,.35)
+    for i in range(2):
+        saat(830+i);g=u(.92,1.08);d=u(1.7,2.3);t=zeit(d);f=zug(d,[(0,95*g),(.35,128*g),(d*.55,142*g),(d,104*g)]);h=np.minimum(t/.30,1)**1.4*np.clip((d-t)/.5,0,1);x=rufe(d,f,h,[(330,120,1.0),(620,140,.6),(1500,260,.15)],.06);schreibe(f't_kuh{i+1}',raus(tp(x,2200)),.85,.35)
+    for i in range(2):
+        saat(840+i);d=1.15;t=zeit(d);h=(.35+.65*np.abs(np.sin(2*np.pi*11*t)))*glocke(d,.42,.24);y=bp(weiss(d),250,2600)*h+.7*np.sin(lauf(zug(d,[(0,120),(d,80)])))*h*np.abs(np.sin(2*np.pi*22*t));schreibe(f't_pferd{i+1}',raus(y,.02),.75,.35)
+    for i in range(3):
+        saat(850+i);y=np.zeros(n_(1.1));a=.0
+        for k in range(int(u(2,5))):
+            g=u(.92,1.08);d=.13;f=zug(d,[(0,420*g),(.03,520*g),(d,390*g)]);dazu(y,rufe(d,f,ab(d,.07,.010),[(1150*g,300,1.0),(2300,420,.7),(3300,500,.2)],.30),a,u(.7,1));a+=u(.18,.27)
+        schreibe(f't_ente{i+1}',raus(y),.8,.35)
+    for i in range(3):
+        saat(860+i);y=np.zeros(n_(1.3));a=0.0
+        for k in range(int(u(3,6))):
+            g=u(.9,1.1);l=k==2 and i==1;d=.34 if l else u(.06,.10);f=zug(d,[(0,520*g),(d*.3,(900 if l else 640)*g),(d,(620 if l else 470)*g)]);dazu(y,rufe(d,f,glocke(d,d*.4,d*.25),[(900*g,250,1.0),(2100,400,.6)],.22),a,u(.5,1));a+=d+u(.07,.18)
+        schreibe(f't_huhn{i+1}',raus(y),.7,.35)
+    saat(870);y=np.zeros(n_(2.0));a=0.0
+    for d,f0,f1 in ((.16,500,640),(.13,720,760),(.30,830,900),(.75,980,560)):f=zug(d,[(0,f0),(d*.4,f1),(d,f1*.86)]);dazu(y,rufe(d,f,np.minimum(zeit(d)/.02,1)*np.clip((d-zeit(d))/.05,0,1),[(1050,300,1.0),(2200,420,.7),(3400,600,.3)],.12),a);a+=d+.025
+    schreibe('t_hahn',raus(mono(hall(y,.18,.8,4500))),.8,.35)
+    for i in range(2):
+        saat(880+i);y=np.zeros(n_(1.4));a=.02
+        for d,f0,f1 in ((.28,330,360),(.42,390,350),(.30,350,320)):f=zug(d,[(0,f0),(d*.4,f1),(d,f0*.95)])*(1+.02*np.sin(2*np.pi*26*zeit(d)));dazu(y,np.sin(lauf(f))*glocke(d,d*.45,d*.22)*(.7+.3*np.sin(2*np.pi*26*zeit(d))),a);a+=d+.07
+        schreibe(f't_taube{i+1}',raus(tp(y,1200)),.6,.35)
+    for i in range(2):
+        saat(890+i);d=1.5;y=np.zeros(n_(d));
+        for v in range(7):
+            a=u(0,.25);p=u(.055,.080)
+            for k in range(int(u(9,16))):dazu(y,bp(weiss(.05),300,2600)*glocke(.05,.02,.010),a,u(.4,1)*np.exp(-a*1.7));a+=p*(1+.02*k)
+        schreibe(f'flattern{i+1}',raus(y,.01,.2),.75,.35)
+    saat(895);y=np.zeros(n_(1.0))
+    for a in (0,.115):dazu(y,moden(.8,[(2480,.22,1.0),(2496,.20,.7),(5210,.10,.45),(6920,.06,.3),(9100,.03,.15)]),a,1 if a==0 else .8)
+    schreibe('klingel',raus(y),.7,.35)
+def spielzeug():
+    # Klopfen an einer Holztuer, Wuerfel im Lederbecher, ein Klavier, das einen Stoss bekommt
+    saat(910);y=np.zeros(n_(.9))
+    for a,s in ((.02,.85),(.20,1.0),(.39,.9)):dazu(y,moden(.22,[(172,.045,1.0),(318,.035,.75),(545,.022,.5),(910,.014,.3),(1650,.007,.2)]),a,s);dazu(y,bp(weiss(.05),500,3200)*ab(.05,.008,.001),a,.35*s)
+    schreibe('klopfen',raus(y),.8,.4)
+    saat(911);y=np.zeros(n_(1.3))
+    for i in range(26):a=.03+i*.030+u(0,.018);dazu(y,moden(.05,[(u(1500,2600),.007,1.0),(u(3300,4700),.005,.6),(420,.012,.5)]),a,u(.35,1.0)*(1-.3*i/26))
+    for a in (.93,.99,1.03):dazu(y,moden(.08,[(u(700,1000),.012,1.0),(u(1900,2600),.007,.6)]),a,1.0)
+    schreibe('wuerfel',raus(y),.75,.4)
+    for i,akk in enumerate(((98.0,138.6,146.8,233.1,277.2),(82.4,116.5,123.5,174.6,247.0,370.0))):
+        saat(912+i);d=2.6;y=np.zeros(n_(d));y+=0
+        for f in akk:
+            f*=2**(u(-28,28)/1200);dazu(y,moden(d-.05,[(f*k*np.sqrt(1+.0006*k*k),1.5/(1+.35*k),1.0/k**1.25) for k in range(1,9)]),u(0,.02),.35)
+        dazu(y,bp(weiss(.12),90,900)*ab(.12,.03,.001),0,.7);schreibe(f'klavier{i+1}',raus(y,.001,.4),.8,.45)
 # ---------------------------------------------------------------- CC0-Klaenge von Kenney (kenney.nl)
 def kenney():
     k=SP+'kinterface/addons/kenney_interface_sounds/';liste={'m_wahl':'select_006.wav','m_ok':'confirmation_001.wav','m_zurueck':'back_001.wav','m_auf':'open_001.wav','klick':'switch_002.wav','nehmen1':'drop_002.wav','nehmen2':'drop_003.wav'}
@@ -250,5 +309,5 @@ def kenney():
         x,r=sf.read(k+q);x=mono(x);x=sg.resample_poly(x,SR,r) if r!=SR else x;schreibe(z,raus(x),.7,.4)
     x,r=sf.read(SP+'kracing/audio/skid.ogg');x=mono(x);x=sg.resample_poly(x,SR,r);schreibe('reifen',schleife(x,.35),.8,.45)
 if __name__=='__main__':
-    was=sys.argv[1:] or ['schritte','kampf','alltag','fahrzeuge','tiere','stimmen','umgebung','donner','kenney']
+    was=sys.argv[1:] or ['schritte','kampf','alltag','fahrzeuge','tiere','stimmen','umgebung','donner','tierrufe','kenney']
     for w in was:globals()[w]()

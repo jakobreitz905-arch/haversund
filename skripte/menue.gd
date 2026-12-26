@@ -38,10 +38,11 @@ func _seite(s:String)->void:
 		"neu_frage":titel="Neues Spiel beginnen?";text_="Der gespeicherte Spielstand wird dabei überschrieben.";liste=[_k("Nein, zurück",zurueck),_k("Ja, neu beginnen",func():gewaehlt.emit("neu"))]
 		"pause":
 			titel="Pause";liste=[_k("Fortsetzen",zu),_k("Karte",karte_zeigen)]
-			if Spiel.auftraege and Spiel.auftraege.aktiv:liste.append(_k("Auftrag neu starten",func():zu();Spiel.auftraege.neu_starten(),"Zurück zum Beginn des laufenden Auftrags."))
+			if Spiel.auftraege and Spiel.auftraege.aktiv and not Spiel.auftraege.neben_akt.is_empty():liste.append(_k("Nebenauftrag abbrechen",func():zu();Spiel.auftraege.neben_ende(false),"Du kannst jederzeit neu damit anfangen."))
+			elif Spiel.auftraege and Spiel.auftraege.aktiv:liste.append(_k("Auftrag neu starten",func():zu();Spiel.auftraege.neu_starten(),"Zurück zum Beginn des laufenden Auftrags."))
 			liste.append_array([_k("Speichern",func():
 				if Spiel.auftraege.aktiv:unten="Während eines Auftrags wird nicht gespeichert. Der Stand von davor ist sicher."
-				else:Spiel.speichern(false);unten="Gespeichert."),_k("Spielstand und Funde",func():auf("statistik")),_k("Einstellungen",func():auf("einstellungen")),_k("Steuerung",func():auf("steuerung")),_k("Zum Hauptmenü",func():auf("ende_frage")),_k("Spiel beenden",func():auf("aus_frage"))])
+				else:Spiel.speichern(false);unten="Gespeichert."),_k("Nebenaufträge",func():auf("neben")),_k("Spielstand und Funde",func():auf("statistik")),_k("Einstellungen",func():auf("einstellungen")),_k("Steuerung",func():auf("steuerung")),_k("Zum Hauptmenü",func():auf("ende_frage")),_k("Spiel beenden",func():auf("aus_frage"))])
 		"ende_frage","aus_frage":
 			titel="Wirklich verlassen?";text_="Gespeichert wird automatisch nach jedem Auftrag und beim Schlafen im Bootshaus.";var aus:=s=="aus_frage";liste=[_k("Nein, zurück",zurueck),_k("Speichern und verlassen",func():
 				if not Spiel.auftraege.aktiv:Spiel.speichern(false)
@@ -70,6 +71,7 @@ func _seite(s:String)->void:
 		"quellen":titel="Mitwirkende und Quellen";text_=FileAccess.get_file_as_string("res://daten/quellen.txt")+Engine.get_license_text()+"\nDie Engine enthält weitere freie Bibliotheken, darunter FreeType: Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved. Eine vollständige Liste liegt der App als LIZENZEN.txt bei.";_umbruch_von="";liste=[_k("Zurück",zurueck)]
 		"statistik":
 			titel="Spielstand";var s2:=Spiel.stand;var z:=int(s2.zeit);text_="Aufträge abgeschlossen: %d von 8\nFlaschenpost gefunden: %d von 12\nAussichtspunkte entdeckt: %d von %d\nGeld: %d Taler\nTag %d in Haversund\nSpielzeit: %d Std. %d Min."%[mini(int(s2.auftrag),8),(s2.flaschen as Array).size(),(s2.orte as Array).size(),Geheimnisse.AUSSICHT.size(),Spiel.spieler.geld,Zeit.tag,z/3600,(z/60)%60];liste=[_k("Zurück",zurueck)]
+		"neben":titel="Nebenaufträge";text_=Spiel.neben.uebersicht();_umbruch_von="";liste=[_k("Zurück",zurueck)]
 		"figur":titel="Wer kehrt nach Haversund zurück?";text_="";liste=[{"t":"Figur","figur":true},_k("So beginnen",func():gewaehlt.emit("figur"))]
 		"messung":titel="Leistungstest: Ergebnis";liste=[_k("Zurück",func():gewaehlt.emit("messung_zu"))]
 func _p()->Array:return [0.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1.0]
@@ -155,7 +157,7 @@ func _malen()->void:
 	if _lad>=0.0:_laden_malen(g);return
 	if not offen:return
 	if karte_an:_karte_malen(g);return
-	var breit:=760.0 if seite in ["einstellungen","e_bild","e_ton","e_bedienung","quellen","steuerung","messung"] else 560.0
+	var breit:=760.0 if seite in ["einstellungen","e_bild","e_ton","e_bedienung","quellen","steuerung","messung","neben"] else 560.0
 	if hauptmenue and seite in ["haupt"]:
 		for i in 24:bild.draw_rect(Rect2(i*36.0,0,36,g.y),Color(.02,.035,.045,.74*(1.0-i/24.0)))
 		h.bild=h.bild;var f:=h.f_titel;bild.draw_string(f,Vector2(113,263),"Haversund",HORIZONTAL_ALIGNMENT_LEFT,-1,132,Color(0,0,0,.45));bild.draw_string(f,Vector2(110,258),"Haversund",HORIZONTAL_ALIGNMENT_LEFT,-1,132,Hud.HELL);bild.draw_string(h.f_text,Vector2(118,312),"Eine Hafenstadt. Ein erloschener Leuchtturm. Acht Nächte.",HORIZONTAL_ALIGNMENT_LEFT,-1,29,Hud.GOLD);_liste_malen(Vector2(110,430),560.0,58.0);_fuss(g);return
@@ -168,7 +170,7 @@ func _malen()->void:
 	if seite=="steuerung":y=_steuerung_malen(y)
 	elif seite=="messung":y=_messung_malen(y)
 	elif text_!="":
-		var gr:=26 if seite!="quellen" else 22;var z:=y+20-(scroll if seite=="quellen" else 0.0);var ende:=g.y-210.0 if seite=="quellen" else 1e9
+		var gr:=26 if not seite in ["quellen","neben"] else 22;var z:=y+20-(scroll if seite=="quellen" else 0.0);var ende:=g.y-210.0 if seite=="quellen" else 1e9
 		if _umbruch_von!=text_:
 			_umbruch_von=text_;_umbruch=[]
 			for ab in text_.split("\n"):_umbruch.append_array(h.umbruch(h.f_text,ab.strip_edges(),gr,breit-20) if ab.strip_edges()!="" else PackedStringArray([""]))
@@ -233,7 +235,7 @@ func _karte_malen(g:Vector2)->void:
 			best=p+v;belegt.append(r);break
 		if best!=Vector2.INF:bild.draw_string_outline(f,best,e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,20,7,Color(.95,.91,.82,.92));bild.draw_string(f,best,e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color(.13,.10,.085))
 	for x in Spiel.geheim.kartenpunkte() if Spiel.geheim else []:bild.draw_circle(zu.call(x[0]),6,x[1])
-	for z in Spiel.hud.ziele:
+	for z in Spiel.hud.neben+Spiel.hud.ziele:
 		var p3:=Spiel.hud._zp(z);if p3==Vector3.INF:continue
 		var p:Vector2=zu.call(p3);if z.has("r"):bild.draw_circle(p,maxf(float(z.r)*px/1024.0,8),Color(z.get("farbe",Hud.GOLD),.25))
 		bild.draw_circle(p,13+1.5*sin(_t*4.0),Color(.04,.06,.075,.95));bild.draw_circle(p,9,z.get("farbe",Hud.GOLD));if z.has("text"):h._s(h.f_fett,p+Vector2(18,8),z.text,24,Hud.GOLD)

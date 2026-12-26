@@ -2,7 +2,7 @@ class_name Figur extends Node3D
 ## Sichtbare Figur: Modell, Bewegungen, Blick, Blinzeln und Sprechen.
 ## Einfache Figuren (Passanten) nutzen nur den AnimationPlayer, Spieler und Gegner den Bewegungsbaum.
 const Z:="res://figuren/"
-const FRAUEN:=["Business_Female_01","Business_Female_02","Chef_Female_01","Construction_Female_01","Security_Female_01","Police_Female_02","Sports_Female_02"]
+const FRAUEN:=["Business_Female_01","Business_Female_02","Business_Female_03","Business_Female_04","Medical_Female_02","Medical_Female_03","Pilot_Female_01","Chef_Female_01","Construction_Female_01","Security_Female_01","Police_Female_02","Sports_Female_02"]
 const OBEN:=["Bip01 Spine1","Bip01 Spine2","Bip01 Neck","Bip01 Head"]
 static var _bib:={}
 static var info:={}
@@ -63,7 +63,10 @@ func _process(dt:float)->void:
 	if aktion_ende>0.0:aktion_ende=maxf(0.0,aktion_ende-s)
 	_raum_t-=s
 	if _raum_t<=0.0 and Welt.aktuell:_raum_t=.35;netz.set_instance_shader_parameter("raumlicht",Welt.aktuell.raumlicht(global_position+Vector3.UP))
-func toenen(c:Color)->void:netz.set_instance_shader_parameter("toenung",c)
+var _ton:=Color.WHITE
+func toenen(c:Color)->void:_ton=Color(c.r,c.g,c.b,_ton.a);netz.set_instance_shader_parameter("toenung",_ton)
+## 0 = unsichtbar, 1 = ganz da (gerastert, damit Schatten und Licht stimmen)
+func deckung(a:float)->void:_ton.a=a;netz.set_instance_shader_parameter("toenung",_ton)
 func blitz()->void:
 	var t:=create_tween();t.tween_method(func(v):netz.set_instance_shader_parameter("treffer",v*.13/maxf(Zeit.belichtung*Zeit.anpassung,.5)),1.0,0.0,.3)
 func hand(seite:="R",knochen:="Hand")->Node3D:
@@ -102,7 +105,7 @@ func _baum_bauen()->void:
 	b.add_node("ziel",ziel);var wf:=AnimationNodeBlend2.new();_oben_filter(wf);b.add_node("waffe",wf);b.connect_node("waffe",0,"haltung");b.connect_node("waffe",1,"ziel")
 	b.add_node("tun_anim",_anim("schlag1"));b.add_node("tun_takt",AnimationNodeTimeScale.new());b.connect_node("tun_takt",0,"tun_anim");var tun:=AnimationNodeOneShot.new();_oben_filter(tun);tun.fadein_time=.10;tun.fadeout_time=.22;b.add_node("tun",tun);b.connect_node("tun",0,"waffe");b.connect_node("tun",1,"tun_takt")
 	var zu:=AnimationNodeTransition.new();zu.xfade_time=.25;zu.input_count=2;b.add_node("zustand",zu);zu.set_input_name(0,"normal");zu.set_input_name(1,"a");zu.add_input("b");zu.set_input_reset(1,true);zu.set_input_reset(2,true);zu.set_input_reset(0,false)
-	b.add_node("a_anim",_anim("sprung_luft"));b.add_node("b_anim",_anim("schwimmen"));b.connect_node("zustand",0,"tun");b.connect_node("zustand",1,"a_anim");b.connect_node("zustand",2,"b_anim")
+	b.add_node("a_anim",_anim("sprung_luft"));b.add_node("b_anim",_anim("schwimmen"));b.connect_node("zustand",0,"tun");b.add_node("a_takt",AnimationNodeTimeScale.new());b.add_node("b_takt",AnimationNodeTimeScale.new());b.connect_node("a_takt",0,"a_anim");b.connect_node("b_takt",0,"b_anim");b.connect_node("zustand",1,"a_takt");b.connect_node("zustand",2,"b_takt")
 	b.add_node("ganz_anim",_anim("rolle"));b.add_node("ganz_takt",AnimationNodeTimeScale.new());b.connect_node("ganz_takt",0,"ganz_anim");var ganz:=AnimationNodeOneShot.new();ganz.fadein_time=.10;ganz.fadeout_time=.25;b.add_node("ganz",ganz);b.connect_node("ganz",0,"zustand");b.connect_node("ganz",1,"ganz_takt")
 	b.connect_node("output",0,"ganz")
 	baum.tree_root=b;add_child(baum);baum.anim_player=NodePath("../Spieler");baum.root_node=NodePath("..");baum.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL;baum.active=true
@@ -113,7 +116,10 @@ func zustand(n:String,blend:=.25)->void:
 	if n==_zustand:return
 	_zustand=n;var t:AnimationNodeTransition=(baum.tree_root as AnimationNodeBlendTree).get_node("zustand");t.xfade_time=blend
 	if n=="normal":baum.set("parameters/zustand/transition_request","normal");return
-	_z_slot="b" if _z_slot=="a" else "a";((baum.tree_root as AnimationNodeBlendTree).get_node(_z_slot+"_anim") as AnimationNodeAnimation).animation=voll(n);baum.set("parameters/zustand/transition_request",_z_slot)
+	_z_slot="b" if _z_slot=="a" else "a";((baum.tree_root as AnimationNodeBlendTree).get_node(_z_slot+"_anim") as AnimationNodeAnimation).animation=voll(n);baum.set("parameters/%s_takt/scale"%_z_slot,1.0);baum.set("parameters/zustand/transition_request",_z_slot)
+func zustand_takt(s:float)->void:baum.set("parameters/%s_takt/scale"%_z_slot,s)
+## Stelle in der laufenden Ganzkoerper-Bewegung (0..1)
+func zustand_stelle()->float:var p=baum.get("parameters/%s_anim/current_position"%_z_slot);return fposmod(float(p),laenge(_zustand))/maxf(laenge(_zustand),.01) if p!=null else 0.0
 func tempo_setzen(v:float,geduckt:float,rueck:=1.0)->void:
 	baum.set("parameters/lauf/blend_position",v);var t:=1.0
 	for i in _lauf_v.size()-1:

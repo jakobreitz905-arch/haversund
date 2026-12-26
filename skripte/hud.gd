@@ -8,7 +8,7 @@ var auftrag_name:="";var auftrag_text:="";var _auf:=0.0;var _auf_t:=0.0
 var ut_name:="";var ut_text:="";var ut_bis:=0.0;var ut_t:=0.0;var ut_weiter:=false
 var rufe:Array=[];var hinw:Array=[];var _titel:={};var _treffer:=0.0;var _kopf:=false;var _pfeile:Array=[];var _warn:Dictionary={}
 var _fahnen:=0;var _fahne_t:=0.0;var _flucht:=0.0;var _fest:=0.0;var _sp:=0.0;var ziele:Array=[] # {ort/node, farbe, text, r}
-var _ort:="";var _ort_t:=0.0;var _ort_n:=0.0;var sichtbar:=true;var _t:=0.0;var _zoom:=.085;var _kreuz:=0.0;var fps_text:="";var _ft:=0.0;var zeit_bis:=-1.0;var fortschritt_:=-1.0;var fortschritt_name:=""
+var _ort:="";var _ort_t:=0.0;var _ort_n:=0.0;var sichtbar:=true;var _t:=0.0;var _zoom:=.085;var _kreuz:=0.0;var fps_text:="";var _ft:=0.0;var neben:Array=[];var zeit_bis:=-1.0;var fortschritt_:=-1.0;var fortschritt_name:=""
 var leiste:=0.0 # Kinobalken im Gespraech
 var messer:Array=[] # [[Knoten, Wert 0..1]]: Misstrauen beim Beschatten
 var wahl_:={};var zettel_:={};var _tafel:Label;var _foto:={};var f_hand:Font
@@ -146,27 +146,29 @@ func _minikarte(g:Vector2,s:Spieler)->void:
 	for l in get_tree().get_nodes_in_group("gegner"):
 		if l.ko:continue
 		var q:Vector2=zu.call(l.global_position);if q.length()<r-6 and (l.is_in_group("wache") and Spiel.fahndung>0 or l.a!=Gegner.A.RUHE or l.has_meta("markiert")):bild.draw_circle(m+q,5.5,BLAU if l.is_in_group("wache") else ROT)
-	for z in ziele:
+	for z in ziele+neben:
 		var o:=_zp(z);if o==Vector3.INF:continue
 		var q:Vector2=zu.call(o);var am:=q.length()>r-14;if am:q=q.normalized()*(r-2)
 		var f:Color=z.get("farbe",GOLD)
 		if z.has("r") and not am:bild.draw_circle(m+q,maxf(float(z.r)*mpp,6),Color(f,.28))
-		bild.draw_circle(m+q,10,Color(.04,.06,.075,.95));bild.draw_circle(m+q,7,f)
+		if z.get("klein",false) and am:continue
+		var kl:=.72 if z.get("klein",false) else 1.0;bild.draw_circle(m+q,10*kl,Color(.04,.06,.075,.95));bild.draw_circle(m+q,7*kl,f)
 	# Spielerpfeil
 	var w:=-(s.rotation.y if s.z!=Spieler.Z.AUTO else s.auto.rotation.y)+gier;var pf:=PackedVector2Array([Vector2(0,-13),Vector2(9,10),Vector2(0,5),Vector2(-9,10)]);var pp:PackedVector2Array=[];for v in pf:pp.append(m+v.rotated(w)*1.25)
 	bild.draw_colored_polygon(pp,Color(.04,.06,.075));pp.clear();for v in pf:pp.append(m+v.rotated(w))
 	bild.draw_colored_polygon(pp,HELL)
 	_s(f_fett,m+Vector2(r+26,r-40),_ort,28,Color(HELL,.95));_s(f_schmal,m+Vector2(r+26,r-8),Zeit.uhr()+"   "+str(s.geld)+" Taler",26,Color(HELL,.72))
-	if s.z==Spieler.Z.AUTO:var k:=str(int(s.auto.tacho()));_s(f_schmal,Vector2(g.x-64-_w(f_schmal,k,84)-62,g.y-74),k,84,HELL);_s(f_schmal,Vector2(g.x-64-54,g.y-74),"km/h",28,Color(HELL,.7))
+	if s.z in [Spieler.Z.AUTO,Spieler.Z.RAD]:var k:=str(int(s.auto.tacho() if s.auto else s.rad_v*3.6));_s(f_schmal,Vector2(g.x-64-_w(f_schmal,k,84)-62,g.y-74),k,84,HELL);_s(f_schmal,Vector2(g.x-64-54,g.y-74),"km/h",28,Color(HELL,.7))
 func _zp(z:Dictionary)->Vector3:
 	if z.has("node"):return (z.node as Node3D).global_position if is_instance_valid(z.node) else Vector3.INF
 	return z.get("ort",Vector3.INF)
 func _marken(g:Vector2,s:Spieler)->void:
-	for z in ziele:
+	for z in ziele+neben:
 		var o:=_zp(z);if o==Vector3.INF or z.get("nur_karte",false):continue
 		var d:=o.distance_to(s.global_position);if d<float(z.get("nah",3.0)):continue
 		var q:=_projekt(o+Vector3.UP*float(z.get("hoch",2.15)));var p:Vector2=q[0];if q[1]:p=g-p;p.y=g.y-90.0
 		p.x=clampf(p.x,90,g.x-90);p.y=clampf(p.y,96,g.y-96);if p.x<390.0 and p.y>g.y-370.0:p.x=390.0
+		if p.x>g.x-330.0 and p.y>g.y-170.0:p.y=g.y-170.0
 		var c:Color=z.get("farbe",GOLD);var a:=.92;var r:=11.0;bild.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r-3),p+Vector2(r+3,0),p+Vector2(0,r+3),p+Vector2(-r-3,0)]),Color(.04,.06,.075,.85));bild.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r+1),p+Vector2(r-1,0),p+Vector2(0,r-1),p+Vector2(-r+1,0)]),Color(c,a));var t:="%d m"%int(d);_s(f_schmal,p+Vector2(-_w(f_schmal,t,22)*.5,36),t,22,Color(HELL,.9))
 func _waffe(g:Vector2,s:Spieler)->void:
 	if s.z==Spieler.Z.AUTO:return

@@ -63,7 +63,7 @@ func _folgen(dt:float)->void:
 	var s:=.52 if zielen else (.22 if schnell else seite);var f:=46.0 if zielen else (68.0 if schnell else (66.0 if innen else fov))
 	_w=lerpf(_w,w,1.0-exp(-dt*(10.0 if zielen else 5.0)));_s=lerpf(_s,s*schulter,1.0-exp(-dt*8.0));_f=lerpf(_f,f,1.0-exp(-dt*8.0))
 	# Beim Laufen mit dem Controller dreht die Kamera sanft mit
-	if Eingabe.controller and _ohne>.9 and not zielen and ziel is Spieler:
+	if (Eingabe.controller or (ziel is Spieler and ziel.z==Spieler.Z.RAD)) and _ohne>.9 and not zielen and ziel is Spieler:
 		var v:Vector3=(ziel as Spieler).velocity;v.y=0
 		if v.length()>1.2:
 			var d:=wrapf(atan2(-v.x,-v.z)-gier,-PI,PI)

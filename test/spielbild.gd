@@ -25,7 +25,8 @@ func lauf()->void:
 	if OS.get_environment("HUD")=="0":Spiel.hud.visible=false;Einstellungen.fps_anzeige=false   # reine Szenenbilder fuer die Anleitung
 	for i in range(3,a.size()):
 		var q:=a[i].split(" ");var s:=Spiel.spieler;var bef:=q[8] if q.size()>8 else "";Zeit.setze(float(q[4]),float(q[6]),float(q[5]),1.0 if bef=="regen" or float(q[6])>=1.0 else 0.0);Zeit.laeuft=false
-		s.versetze(Spiel.boden(float(q[0]),float(q[1]))+Vector3.UP*.08,deg_to_rad(float(q[2])));Spiel.kamera.setze(s,deg_to_rad(float(q[2])));Spiel.kamera.neig=deg_to_rad(float(q[3]));Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen()
+		if Spiel.auftraege.aktiv:Spiel.auftraege.neben_ende(false);s.fest(false);s.absitzen()
+		s.versetze(Vector3(float(q[0]),Spiel.fauna._hoehe(float(q[0]),float(q[1]))+.08,float(q[1])),deg_to_rad(float(q[2])));Spiel.kamera.setze(s,deg_to_rad(float(q[2])));Spiel.kamera.neig=deg_to_rad(float(q[3]));Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen()
 		var e:Array=[]
 		match bef:
 			"gegner":
@@ -62,6 +63,18 @@ func lauf()->void:
 				await warte(.6)
 			"bahn":
 				var ba:Node3D=Spiel.verkehr.bahn;var bv:=ba.global_basis.z;var bq:=bv.cross(Vector3.UP);Spiel.kamera.zeige(ba.global_position+bv*11.0+bq*5.5+Vector3.UP*2.2,ba.global_position+Vector3.UP*1.4,55.0,false);await warte(.3)
+			"neben":   # Nebenauftrag <id> starten und <sek> Sekunden zum jeweils naechsten Ziel springen
+				Einstellungen.set_meta("keine_ereignisse",true);var q9:=Spiel.neben.finde(q[9]);var wer:Passant=Spiel.neben.figur.get(q[9]);if wer:Spiel.neben._ansprechen(q9)
+				for i9 in int(float(q[10])*60.0):
+					await get_tree().physics_frame;get_viewport().disable_3d=true
+					if Spiel.in_gespraech and i9%12==0:Input.action_press("weiter")
+					elif i9%12==3:Input.action_release("weiter")
+					if not Spiel.in_gespraech and i9%50==0 and Spiel.hud.ziele.size()>0 and not s.z in [Spieler.Z.FEST,Spieler.Z.RAD]:
+						var z9:=Spiel.hud._zp(Spiel.hud.ziele[0]);if z9!=Vector3.INF and z9.distance_to(s.global_position)>4.0:var r9:=(s.global_position-z9)*Vector3(1,0,1);r9=r9.normalized()*1.4;s.versetze(Vector3(z9.x+r9.x,Spiel.fauna._hoehe(z9.x+r9.x,z9.z+r9.z)+.06,z9.z+r9.z),atan2(r9.x,r9.z));Spiel.kamera.setze(s,atan2(r9.x,r9.z))
+					elif not Spiel.in_gespraech and i9%50==25:Input.action_press("aktion")
+					elif i9%50==28:Input.action_release("aktion")
+				if q.size()>11:Spiel.kamera.gier=deg_to_rad(float(q[11]))
+				await warte(.4)
 			"karte":Spiel.menue.karte_zeigen();await warte(.4)
 			"pause":Spiel.menue.pause();await warte(.4)
 			"seite":Spiel.menue.pause();await warte(.2);Spiel.menue.auf(q[9]);await warte(.4)

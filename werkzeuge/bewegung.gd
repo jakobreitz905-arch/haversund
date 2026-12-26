@@ -185,7 +185,7 @@ func ual()->void:
 	s.free()
 # --- Abgeleitete Bewegungen: Grundbewegung plus Haende und Fuesse auf festen Bahnen (zwei Gelenke je Glied)
 ## Name: [Grundbewegung, Dauer in s (0 = wie Grundbewegung), Bilder, Schleife]
-const ABGELEITET:={"rad":["stehen2",1.0,24,true],"rad_steh":["stehen3",0.0,0,true],"tragen":["gehen2",0.0,0,true],"tragen_steh":["stehen2",0.0,0,true],"schirm_geh":["gehen2",0.0,0,true],"schirm_steh":["stehen2",0.0,0,true],"lesen":["stehen1",0.0,0,true],"sitz_lesen":["sitzen1",0.0,0,true],"leine":["schlendern",0.0,0,true],"angeln":["stehen3",0.0,0,true],"sitz_angeln":["sitzen1",0.0,0,true],"fegen":["stehen2",2.4,40,true],"akkordeon":["stehen1",4.0,60,true],"gitarre":["stehen2",4.0,80,true],"liegen":["stehen3",0.0,0,true],"kick":["stehen2",1.0,24,false],"filmen":["stehen1",0.0,0,true],"malen":["stehen1",6.0,72,true],"rudern":["sitzen1",2.6,40,true],"hilfe":["stehen2",1.6,32,true],"tisch_trinken":["tisch1",9.0,80,true],"zapfen":["stehen2",5.0,50,true]}
+const ABGELEITET:={"sitz_boden":["sitzen1",0.0,0,true],"sitz_strand":["sitzen2",0.0,0,true],"rad":["stehen2",1.0,24,true],"rad_steh":["stehen3",0.0,0,true],"tragen":["gehen2",0.0,0,true],"tragen_steh":["stehen2",0.0,0,true],"schirm_geh":["gehen2",0.0,0,true],"schirm_steh":["stehen2",0.0,0,true],"lesen":["stehen1",0.0,0,true],"sitz_lesen":["sitzen1",0.0,0,true],"leine":["schlendern",0.0,0,true],"angeln":["stehen3",0.0,0,true],"sitz_angeln":["sitzen1",0.0,0,true],"fegen":["stehen2",2.4,40,true],"akkordeon":["stehen1",4.0,60,true],"gitarre":["stehen2",4.0,80,true],"liegen":["stehen3",0.0,0,true],"kick":["stehen2",1.0,24,false],"filmen":["stehen1",0.0,0,true],"malen":["stehen1",6.0,72,true],"rudern":["sitzen1",2.6,40,true],"hilfe":["stehen2",1.6,32,true],"tisch_trinken":["tisch1",9.0,80,true],"zapfen":["stehen2",5.0,50,true]}
 func m(x:float,y:float,z:float)->Vector3:return Vector3(x,y,z)/bein_z
 ## Glied mit zwei Gelenken: Ende e erreicht ziel, Mitte knickt Richtung pol. hand: {vor, hoch} fuer die Ausrichtung der Hand
 func glied(q:Array,p:Vector3,o:String,mi:String,e:String,ziel_:Vector3,pol:Vector3,vor:=Vector3.ZERO,hoch:=Vector3.UP)->void:
@@ -250,6 +250,12 @@ func _haltung(name:String,u:float,q:Array[Quaternion],p:Vector3)->Vector3:
 			for se in ["R","L"]:var s:=1.0 if se=="R" else -1.0;arm(q,p,se,m(s*.285,y+.008*sin(w*2.0),z),Vector3(-s*.25,.35,-.9),Vector3(-s*.2,1,.3),m(s*.55,y-.45,.05));faust(q,se,.8)
 			var i:=KN.find("Bip01 Head");q[i]=(q[i] as Quaternion)*Quaternion.IDENTITY;neige(q,.0);var g:=fk(q,Vector3.ZERO);q[i]=(g[zp[i]].basis.get_rotation_quaternion().inverse()*Quaternion(Vector3.UP,.16*sin(w))*Quaternion(Vector3.RIGHT,-.24)*g[i].basis.get_rotation_quaternion()).normalized()
 		"schirm_geh","schirm_steh":arm(q,p,"R",m(.17,1.17,-.21),Vector3(-.55,.10,-.8),Vector3(.02,1,-.12),m(.40,.75,.10));faust(q,"R",1.0)
+		"sitz_boden","sitz_strand":
+			var zu:=name=="sitz_strand";p=huefte(q,m(0,.125,.12));neige(q,-.30 if zu else .10,.7)
+			for se in ["R","L"]:
+				var s:=1.0 if se=="R" else -1.0;fuss(q,p,se,m(s*(.13 if zu else .15),.085,(-.70 if zu and se=="L" else -.47)),0.0,m(s*.42,1.3,-.55))
+				if zu:arm(q,p,se,m(s*.30,.045,.42),Vector3(s*.45,-.12,.9),Vector3(0,1,0),m(s*.62,.45,.60));faust(q,se,.1)
+				else:arm(q,p,se,m(s*.17,.475+.006*sin(w),-.36),Vector3(-s*.35,-.45,-.85),Vector3(-s*.2,.9,-.3),m(s*.60,.30,.05));faust(q,se,.3)
 		"leine":arm(q,p,"R",m(.25,.93,-.20),Vector3(0,-.45,-.9),Vector3(-.35,.85,-.3),m(.45,.8,.35));faust(q,"R",.9)
 		"angeln","sitz_angeln":
 			var y:=1.02 if name=="angeln" else .74;var z:=0.0 if name=="angeln" else -.20;var zu:=.02*sin(w*3.0)

@@ -73,10 +73,16 @@ func _hindernis(a:Fahrzeug,f:Vector3,weit:float)->float:
 		var q:=absf(d.dot(f.cross(Vector3.UP)));var schraeg:=absf(b.global_basis.z.dot(f));if q<(1.75 if schraeg>.7 else 2.6):
 			if b.verkehr.size()>0 and schraeg>.7 and b.global_basis.z.dot(f)>0.0 and q>1.2:continue
 			best=minf(best,x-L-float(b.d.L)*.5)
-	var sp:=Spiel.spieler;var leute:Array=get_tree().get_nodes_in_group("leute");leute.append_array(get_tree().get_nodes_in_group("gegner"));if sp.z!=Spieler.Z.AUTO:leute.append(sp)
+	var sp:=Spiel.spieler;var leute:Array=Spiel.leute.nahe(o+f*(weit*.5),weit*.5+2.0) if Spiel.leute else [];leute.append_array(get_tree().get_nodes_in_group("gegner"));if sp.z!=Spieler.Z.AUTO:leute.append(sp)
 	for m in leute:
+		if not is_instance_valid(m):continue
 		var d:Vector3=m.global_position-o;var x:=d.dot(f);if x<0.0 or x>weit or absf(d.y)>2.5:continue
-		if absf(d.dot(f.cross(Vector3.UP)))<1.45:best=minf(best,x-L-.6)
+		var qu:=d.dot(f.cross(Vector3.UP))
+		if m is Radler and m.faehrt:
+			# Radfahrer mit etwas Abstand ueberholen
+			if x<L+13.0 and qu>.6 and qu<2.4:a.verkehr["platz"]=1.2
+			if absf(qu+float(a.verkehr.get("quer",0.0)))<1.0:best=minf(best,x-L-1.4)
+		elif absf(qu)<1.45:best=minf(best,x-L-.6)
 	if bahn and bahn.da:
 		var d:=bahn.global_position-o;var x:=d.dot(f);var q:=absf(d.dot(f.cross(Vector3.UP)));if x>-2.0 and x<weit+7.0 and q<8.5 and absf(bahn.global_basis.z.dot(f))<.6:best=minf(best,maxf(0.0,x-L-2.4))
 	return best
@@ -111,6 +117,10 @@ func _fahre(a:Fahrzeug,dt:float)->void:
 	_lage(a,dt)
 func _lage(a:Fahrzeug,dt:float)->void:
 	var v:=a.verkehr;var p:PackedVector3Array=v.p;var vo:=punkt(p,v.s+float(a.d.radV));var hi:=punkt(p,v.s+float(a.d.radH));var x:=(vo-hi).normalized();if x.length()<.5:return
+	var pl:float=v.get("platz",0.0);var qa:float=v.get("quer",0.0);var qh:float=v.get("quer_h",0.0)
+	if pl>0.0:v["platz"]=pl-dt
+	if pl>0.0 or absf(qa)>.001 or absf(qh)>.001:
+		qa=move_toward(qa,-.62 if pl>0.0 else 0.0,dt*minf(.75,float(v.v)*.12));qh=lerpf(qh,qa,1.0-exp(-dt*float(v.v)*.5));v["quer"]=qa;v["quer_h"]=qh;var rr:=x.cross(Vector3.UP);vo+=rr*qa;hi+=rr*qh;x=(vo-hi).normalized()
 	var alt:=a.global_position;var m:=hi-x*float(a.d.radH);var b:=Basis.looking_at(x,Vector3.UP);a._lw=lerpf(a._lw,clampf(angle_difference(atan2(-x.x,-x.z),atan2(-(punkt(p,v.s+float(a.d.radV)+1.2)-vo).x,-(punkt(p,v.s+float(a.d.radV)+1.2)-vo).z))*-1.6,-.55,.55),.2);a.global_transform=Transform3D(b,m)
 	if dt>0.0:a._alt_v=(m-alt)/dt;a._rad_dreh+=v.v*dt/float(a.d.rr);a._t+=dt
 	var c:=get_viewport().get_camera_3d();var fern:=c.global_position.distance_to(m) if c else 99.0

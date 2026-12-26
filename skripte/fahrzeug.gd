@@ -14,7 +14,7 @@ static func neu(a:String,farbe:=-1)->Fahrzeug:
 		for t in Welt.aktuell.daten.fahrzeuge:typen[t.name]=t
 	var f:=Fahrzeug.new();f.art=a;f.d=typen[a];f._bauen(farbe);return f
 func _bauen(farbe:int)->void:
-	name="Auto_"+art;mass=1650.0 if art in ["lieferwagen","rolvering"] else 1200.0;collision_layer=4;collision_mask=1|2|4|8;center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM;center_of_mass=Vector3(0,.42,0);gravity_scale=1.35;linear_damp=.03;angular_damp=.9;contact_monitor=true;max_contacts_reported=4;can_sleep=true
+	name="Auto_"+art;mass=1650.0 if art in ["lieferwagen","rolvering","rettung","feuerwehr"] else 1200.0;collision_layer=4;collision_mask=1|2|4|8;center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM;center_of_mass=Vector3(0,.42,0);gravity_scale=1.35;linear_damp=.03;angular_damp=.9;contact_monitor=true;max_contacts_reported=4;can_sleep=true
 	var pm:=PhysicsMaterial.new();pm.friction=.25;pm.bounce=.12;physics_material_override=pm
 	var W:=float(d.W);var L:=float(d.L);var h:=float(d.h);var k:=CollisionShape3D.new();var b:=BoxShape3D.new();b.size=Vector3(W*2.0,.62,L);k.shape=b;k.position=Vector3(0,.62,0);add_child(k)
 	var k2:=CollisionShape3D.new();var b2:=BoxShape3D.new();b2.size=Vector3(W*1.6,h-.9,L*(.86 if h>1.8 else .52));k2.shape=b2;k2.position=Vector3(0,.9+(h-.9)*.5,(.0 if h>1.8 else .22));add_child(k2)
@@ -22,6 +22,8 @@ func _bauen(farbe:int)->void:
 	var c:Color=LACK[(farbe if farbe>=0 else randi())%LACK.size()]
 	if art=="taxi":c=Color(.46,.29,.025)
 	elif art=="wache":c=Color(.02,.05,.13)
+	elif art=="rettung":c=Color(.62,.60,.54)
+	elif art=="feuerwehr":c=Color(.36,.018,.014)
 	elif art=="rolvering":c=Color(.03,.10,.12)
 	karosse.set_instance_shader_parameter("lack",c.linear_to_srgb());karosse.set_instance_shader_parameter("schmutz",randf_range(.05,.45));karosse.set_instance_shader_parameter("lichter",Vector4.ZERO)
 	for i in 4:

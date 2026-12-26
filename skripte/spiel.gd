@@ -5,7 +5,7 @@ signal schuss_gefallen(ort:Vector3)
 signal fahndung_neu(stufe:int)
 const MODELLE:=["Female_Adult_04","Male_Adult_20","Female_Adult_07","Male_Adult_04"]
 const DATEI:="user://spielstand.json"
-var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse
+var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var neben:Neben
 var laeuft:=false;var auto_gesperrt:=false;var in_auftrag:=false;var in_gespraech:=false
 var punkte:Array[Dictionary]=[]       # {ort/node, r, text, tu, wenn?, blick?}
 var tueren:Array[Tuer]=[]
@@ -15,7 +15,7 @@ var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _meld
 var _zl:=0.0
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);schuss_gefallen.connect(_geschossen);neuer_stand()
-func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"kaffee":1,"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[]}
+func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"kaffee":1,"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[],"ansehen":0,"unfug":0,"neben":{},"meldungen":[]}
 func hat_stand()->bool:return FileAccess.file_exists(DATEI)
 func laden_stand()->bool:
 	if not hat_stand():return false
@@ -68,18 +68,20 @@ func naechster_punkt(s:Spieler)->Dictionary:
 	var best:={};var bw:=99.0;var p:=s.global_position;var f:=s.vorn();var kf:=kamera.flach()
 	for q in punkte:
 		var o:Vector3=(q.node as Node3D).global_position if q.has("node") and is_instance_valid(q.node) else q.get("ort",Vector3.INF)
-		if o==Vector3.INF:continue
+		if o==Vector3.INF or (s.z==Spieler.Z.SCHWIMMEN and not q.get("wasser",false)):continue
 		var d:=o-p;if absf(d.y)>1.9:continue
 		d.y=0;var l:=d.length();if l>float(q.get("r",1.7)):continue
 		if q.has("wenn") and not (q.wenn as Callable).call():continue
 		var w:=l*(1.5-.5*maxf(d.normalized().dot(f),d.normalized().dot(kf)))-float(q.get("vorrang",0.0));if w<bw:bw=w;best=q
+	if s.z==Spieler.Z.SCHWIMMEN:return best
 	if not in_gespraech and fahndung<2:
 		for l in get_tree().get_nodes_in_group("leute"):
+			if s.z==Spieler.Z.RAD and s.rad_v>1.2:break
 			if l.ko or not l.ansprechbar or l.t==Passant.T.FLIEHT or l.t==Passant.T.ROLLE:continue
 			var d:Vector3=l.global_position-p;if absf(d.y)>1.5:continue
 			d.y=0;var e:=d.length();if e>2.0+(0.8 if l.rolle=="personal" else 0.0) or d.normalized().dot(f)<.1:continue
 			var w:=e*(1.5-.5*d.normalized().dot(f));if w<bw:bw=w;best={"node":l,"text":"Ansprechen"+(": "+l.name_anzeige if l.name_anzeige!="" else ""),"tu":ansprechen.bind(l),"blick":true}
-	if verkehr and not auto_gesperrt:
+	if verkehr and not auto_gesperrt and s.z!=Spieler.Z.RAD:
 		var a:=verkehr.naechstes_auto(p)
 		if a and bw>.9:best={"node":a,"text":"Einsteigen","tu":verkehr.nimm.bind(a)}
 	return best
@@ -102,13 +104,23 @@ func mund_zu(id:int)->void:
 	var k=instance_from_id(id);if k:k.spricht=false
 const SPRUECHE_TAG:=["Moin.","Schönes Licht heute.","Riecht nach Regen.","Hast du die Möwen gesehen? Frech wie immer.","Der Kaffee bei Birte Lönn ist der beste an der Küste.","Am Hafen ist wieder Betrieb. Fragt sich nur, wofür.","Der Leuchtturm? Seit dem Unglück dunkel.","Im Anker gibt es abends Labskaus. Oder Streit. Je nachdem.","Ich hab eine Flaschenpost gefunden. Lag am Strand unter dem Pier.","Rolvering kauft die halbe Stadt auf. Sag das aber nicht laut.","Der alte Wasserturm hat die beste Aussicht.","Entschuldige, ich hab es eilig.","Früher war mehr Fisch.","Im Wald steht eine Funkhütte. Da brennt manchmal Licht."]
 const SPRUECHE_NACHT:=["Spät unterwegs, was?","Nachts hört man die Taue knarren.","Ich will nur noch nach Hause.","Die Laternen flackern wieder.","Hast du den Lieferwagen ohne Licht gesehen?"]
-var _spruch:=0
+## Ruf in der Stadt: steigt durch Hilfe, faellt durch Unfug
+func ansehen(n:int)->void:
+	var alt:=int(stand.get("ansehen",0));stand["ansehen"]=clampi(alt+n,-30,99)
+	if n<0:stand["unfug"]=int(stand.get("unfug",0))+1
+	elif hud and laeuft:hud.hinweis("Ansehen in Haversund +%d"%n,2.2)
+	for x in [[5,"Man kennt dich langsam. Im Guten."],[14,"Die Leute grüßen dich jetzt mit Namen."],[30,"Halb Haversund schuldet dir ein Bier."]]:if alt<x[0] and alt+n>=x[0] and hud:hud.hinweis(x[1],4.5)
+func meldung(t:String)->void:
+	var l:Array=stand.get("meldungen",[]);l.append(t)
+	if l.size()>4:l.pop_front()
+	stand["meldungen"]=l
 func ansprechen(l:Passant)->void:
 	if not is_instance_valid(l):return
+	if neben and neben.faenger.is_valid() and neben.faenger.call(l):return
 	l.schau(spieler.global_position);l._warte=3.4;l.fig.koerper.blick_ziel=spieler.kopf();var t:="";spieler.fig.tu("winken",1.3) if randf()<.25 else null
 	if l.rolle=="personal" and auftraege and auftraege.personal(l):return
 	if l.zeilen.size()>0:var i:int=l.get_meta("zeile",0);t=l.zeilen[i%l.zeilen.size()];l.set_meta("zeile",i+1)
-	else:var a:=SPRUECHE_NACHT if Zeit.ist_nacht() else SPRUECHE_TAG;_spruch=(_spruch+1+randi()%4)%a.size();t=a[_spruch]
+	else:t=Gerede.satz(l)
 	ruf(l,t,maxf(2.6,t.length()*.065))
 	if l.t==Passant.T.STEHT and l.rolle in ["bewohner","passant"]:l.fig.spiele("reden1",.3);get_tree().create_timer(3.4,false).timeout.connect(l.ausgeredet)
 func zeitlupe(f:float,dauer:float)->void:Engine.time_scale=f;_zl=dauer
@@ -120,7 +132,8 @@ func fallen_lassen(art:String,p:Vector3)->void:
 const TATEN:={"angriff":.7,"schuss":1.3,"ueberfahren":1.1,"autodiebstahl":1.0,"autoknacken":.6,"wache":1.2,"einbruch":.8,"schuesse":.8}
 func vergehen(art:String,p:Vector3)->void:
 	if fahndung_aus or not laeuft:return
-	var w:float=TATEN.get(art,.5);var sofort:=false
+	var w:float=TATEN.get(art,.5);var sofort:=false;ansehen(-1)
+	for l in leute.nahe(p,26.0):if is_instance_valid(l) and not l.ko and l.fig.modell.begins_with("Police"):sofort=true
 	for g in wachen:if is_instance_valid(g) and not g.ko and g.global_position.distance_to(p)<45.0:sofort=true
 	if art=="wache":sofort=true
 	if fahndung>0 and (sofort or art in ["schuss","ueberfahren"]):_druck+=w*.55;_stufe();return
@@ -219,13 +232,15 @@ func verhaftet()->void:
 	if not laeuft or spieler.ko:return
 	laeuft=false;spieler.fest(true);hud.titel("Festgenommen","Die Wache nimmt 25 Taler Bußgeld");Ton.spiele("scheitern",-4.0);await get_tree().create_timer(2.6).timeout
 	await hud.blende(1.0,.7);var g:=mini(spieler.geld,25);spieler.geld-=g;fahndung_leeren();if auftraege.aktiv:auftraege.gescheitert_still()
+	if auftraege.aktiv_wieder<0:auftraege.vorbereiten()
 	spieler.fest(false);spieler.leben=spieler.leben_max;Zeit.vorstellen(1.0);spieler.versetze(marke("wache")+Vector3(1.6,.15,0),-1.57);leute.alle_weg();verkehr.neu_ordnen();laeuft=true;await hud.blende(0.0,.9);if auftraege.aktiv_wieder>=0:auftraege.neu_starten()
 func spieler_ko(_art:String)->void:
 	if not laeuft:return
 	laeuft=false;stand.ko=int(stand.ko)+1;zeitlupe(.35,.9);hud.titel("Ausgeknockt","");Ton.spiele("scheitern",-4.0);await get_tree().create_timer(2.4,true,false,true).timeout;await hud.blende(1.0,.8)
 	fahndung_leeren();spieler.kamera.frei()
-	if auftraege.aktiv:auftraege.gescheitert_still();laeuft=true;await auftraege.neu_starten(true)
+	if auftraege.aktiv and auftraege.neben_akt.is_empty():auftraege.gescheitert_still();laeuft=true;await auftraege.neu_starten(true)
 	else:
+		if auftraege.aktiv:auftraege.gescheitert_still();auftraege.vorbereiten()
 		Zeit.vorstellen(2.0);var p:=Vector3(-128.5,0,188.0);p.y=welt.boden_y(p.x,p.z)+.1;spieler.aufstehen(p,-1.57);leute.alle_weg();verkehr.neu_ordnen();laeuft=true;await hud.blende(0.0,1.0);hud.hinweis("Hauke hat dich zum Bootshaus gebracht. Ruh dich aus.",4.0)
 func _process(dt:float)->void:
 	if _zl>0.0:

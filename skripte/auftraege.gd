@@ -9,6 +9,7 @@ var aktiv:=false;var nr:=-1;var aktiv_wieder:=-1;var cp:=0;var _tok:=0;var cpd:=
 var dinge:Array=[];var punkte:Array=[];var rest:Array=[];var rollen:={};var offen:Array=[];var zu:Array=[];var bahn_zu:=false
 var _fehl:={} # Fehlversuche je Auftrag
 var _wartet:="";var _wartet_l:Passant;var g:Geschichte;var ueberspringen:=false
+var titel_akt:="";var neben_akt:Dictionary={};var rad_zu:=false
 func _ready()->void:g=Geschichte.new();g.a=self
 func _physics_process(dt:float)->void:
 	_dt=dt;takt.emit()
@@ -24,7 +25,7 @@ func _frei(x:Variant)->void:
 	x.queue_free()
 # ---- Ablauf --------------------------------------------------------------
 func starte(i:int,ab:=0)->void:
-	_tok+=1;aktiv=true;nr=i;aktiv_wieder=i;cp=ab;Spiel.fahndung_aus=false;var t:=_tok;Spiel.hud.auftrag(LISTE[i],"")
+	_tok+=1;aktiv=true;nr=i;titel_akt=LISTE[i];neben_akt={};aktiv_wieder=i;cp=ab;Spiel.fahndung_aus=false;var t:=_tok;Spiel.hud.auftrag(LISTE[i],"")
 	if ab==0 and cpd.get("nr",-1)!=i:cpd={"nr":i,"ort":Spiel.spieler.global_position,"blick":Spiel.spieler.rotation.y,"stunde":Zeit.stunde}
 	var gut:bool=await g.lauf(i,ab)
 	if t!=_tok or not gut:return
@@ -33,9 +34,25 @@ func _fertig(i:int)->void:
 	_tok+=1;aktiv=false;aktiv_wieder=-1;cpd={};Spiel.stand.auftrag=i+1;Spiel.spieler.geld+=LOHN[i];_aufraeumen(false);Spiel.hud.titel("Auftrag abgeschlossen",LISTE[i]+"   +%d Taler"%LOHN[i],4.5);Ton.spiele("erfolg",-3.0);Ton.musik("");Spiel.fahndung_setzen(0);Spiel.geheim.aufbauen();Spiel.speichern(false)
 	if i==7:Spiel.stand.fertig=true;Spiel.speichern(false)
 	vorbereiten()
+## Ein Anliegen aus der Stadt (neben.gd): keine Zwischenstaende, beim Scheitern einfach noch einmal fragen
+func starte_neben(q:Dictionary,wer:Passant)->void:
+	start_weg();_tok+=1;aktiv=true;nr=-1;aktiv_wieder=-1;cp=0;cpd={};neben_akt=q;titel_akt=q.name;Spiel.fahndung_aus=false;Spiel.hud.ziele=[];Spiel.hud.auftrag("","");var t:=_tok
+	rollen[q.wer]=wer;dinge.append(wer);wer.t=Passant.T.ROLLE;var e:int=await Spiel.neben.akte.lauf(q.id,wer)
+	if t!=_tok:return
+	neben_ende(e==1)
+func neben_ende(gut:bool)->void:
+	var q:=neben_akt;_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);var s:=Spiel.spieler
+	if gut:
+		var erst:bool=Spiel.neben.stand(q.id)<2;Spiel.neben.setze_stand(q.id,2);var l:int=int(q.lohn) if erst else int(q.get("lohn2",0));s.geld+=l;Ton.spiele("erfolg",-3.0);Spiel.hud.titel(q.name,"Nebenauftrag erledigt"+("   +%d Taler"%l if l>0 else ""),4.0)
+		if erst:
+			Spiel.ansehen(int(q.get("ruhm",3)));if q.has("meldung"):Spiel.meldung(q.meldung)
+	Ton.musik("");Spiel.speichern(false);vorbereiten()
 func gescheitert_still()->void:
+	if not neben_akt.is_empty():_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);if Spiel.in_gespraech:_gespraech_ende()
+	if not aktiv:return
 	_tok+=1;aktiv=false;aktiv_wieder=nr;_aufraeumen(true);if Spiel.in_gespraech:_gespraech_ende()
 func scheitere(grund:String)->void:
+	if not neben_akt.is_empty():gescheitert_still();Spiel.hud.titel("Nicht geschafft",grund+" Du kannst es jederzeit noch einmal versuchen.",4.0);Ton.spiele("scheitern",-4.0);Ton.musik("");vorbereiten();return
 	gescheitert_still();Spiel.hud.titel("Nicht geschafft",grund,3.2);Ton.spiele("scheitern",-4.0);Spiel.laeuft=false;await get_tree().create_timer(2.4).timeout;await Spiel.hud.blende(1.0,.6);Spiel.laeuft=true;await neu_starten()
 func neu_starten(_nach_ko:=false)->void:
 	var i:=aktiv_wieder if aktiv_wieder>=0 else nr;if i<0:return
@@ -48,7 +65,7 @@ func neu_starten(_nach_ko:=false)->void:
 	_fehl[i]=int(_fehl.get(i,0))+1
 	if _fehl[i]==2 and Einstellungen.schwer>0:Spiel.hud.hinweis("Zu knifflig? Im Pausenmenü unter Einstellungen gibt es die Schwierigkeit „Leicht“.",8.0)
 func abbruch()->void:
-	_tok+=1;aktiv=false;aktiv_wieder=-1;cpd={};_aufraeumen(true);start_weg();if Spiel.in_gespraech:_gespraech_ende()
+	_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;cpd={};_aufraeumen(true);start_weg();if Spiel.in_gespraech:_gespraech_ende()
 	offen.clear();zu.clear()
 ## Zwischenstand: hier geht es nach einem Fehlschlag weiter
 func sicher(n:int,ort:=Vector3.INF,blick:=99.0)->void:
@@ -61,7 +78,7 @@ func _aufraeumen(sofort:bool)->void:
 		for x in rest:_frei(x)
 		rest.clear()
 	else:rest.append_array(dinge)
-	dinge.clear();var h:=Spiel.hud;h.ziele=[];h.auftrag("","");h.messer=[];h.zeit_bis=-1.0;h.fortschritt_=-1.0;h.still();Spiel.auto_gesperrt=false;Zeit.laeuft=true;offen.clear();zu.clear();bahn_zu=false
+	dinge.clear();var h:=Spiel.hud;h.ziele=[];h.auftrag("","");h.messer=[];h.zeit_bis=-1.0;h.fortschritt_=-1.0;h.still();Spiel.auto_gesperrt=false;Zeit.laeuft=true;offen.clear();zu.clear();bahn_zu=false;rad_zu=false
 	Spiel.leute.immer.clear();Spiel.leute.gesperrt.clear();Spiel.leute.sperren_auf();Spiel.fahndung_aus=false;Zeit.sturm=0.0;_balken(0.0)
 # ---- Startpunkt des naechsten Auftrags -------------------------------------
 var _sp:Array=[]
@@ -89,7 +106,7 @@ func person(n:String,ort:Vector3,blick:float,anim:="stehen1",innen:=false)->Pass
 		for x in rest:if is_instance_valid(x) and x is Passant and x.name_anzeige==n:a=x;rest.erase(x);break
 	Spiel.leute.sperre(n)
 	if a==null:
-		a=Passant.neu(MODELL.get(n,"Male_Adult_08"));Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
+		a=Passant.neu(MODELL.get(n,Nebenakte.MODELL.get(n,"Male_Adult_08")));Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
 	elif a.global_position.distance_to(ort)>9.0:a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,.2)
 	a.t=Passant.T.ROLLE;a.ruhe=anim;a.pfad=[];rollen[n]=a;if not a in dinge:dinge.append(a)
 	return a
@@ -259,7 +276,7 @@ func zettel(titel:String,text:String)->bool:
 # ---- Ziele -------------------------------------------------------------------
 func _ort(o:Variant)->Vector3:return (o as Node3D).global_position if o is Node3D else o
 func _ziel(text:String,o:Variant,opt:Dictionary)->void:
-	Spiel.hud.auftrag(LISTE[nr],text);var z:={"farbe":opt.get("farbe",Hud.GOLD),"text":opt.get("name","")};if o is Node3D:z["node"]=o
+	Spiel.hud.auftrag(titel_akt,text);var z:={"farbe":opt.get("farbe",Hud.GOLD),"text":opt.get("name","")};if o is Node3D:z["node"]=o
 	else:z["ort"]=o
 	for x in opt:z[x]=opt[x]
 	Spiel.hud.ziele=[z]
@@ -298,7 +315,7 @@ func besiege(text:String,l:Array,opt:={})->bool:
 		var n:=0;var z:=[]
 		for e in l:if is_instance_valid(e) and not e.ko:n+=1;z.append({"node":e,"farbe":Hud.ROT,"nah":4.0})
 		if n==0:break
-		Spiel.hud.auftrag(LISTE[nr],text+("" if l.size()==1 else "  (%d übrig)"%n));Spiel.hud.ziele=z
+		Spiel.hud.auftrag(titel_akt,text+("" if l.size()==1 else "  (%d übrig)"%n));Spiel.hud.ziele=z
 		for i in 8:
 			await takt
 			if k!=_tok:return false
