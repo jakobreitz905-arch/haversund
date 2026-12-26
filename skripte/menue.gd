@@ -47,21 +47,25 @@ func _seite(s:String)->void:
 				if not Spiel.auftraege.aktiv:Spiel.speichern(false)
 				_verlassen(aus)),_k("Verlassen ohne Speichern",func():_verlassen(aus))]
 		"einstellungen":
-			titel="Einstellungen";liste=[_w("Grafik","stufe",[0,1,2],Einstellungen.STUFEN,"Niedrig: kühler und flüssiger. Hoch: mehr Schatten, Spiegelungen, Passanten."),
+			titel="Einstellungen";liste=[_w("Schwierigkeit","schwer",[0,1,2],["Leicht","Normal","Schwer"],"Leicht: halber Schaden, und Wachen werden langsamer aufmerksam. Jederzeit änderbar."),
+				_w("Große Untertitel","untertitel_gross",[true,false],["An","Aus"]),_k("Grafik und Bild",func():auf("e_bild")),_k("Ton",func():auf("e_ton")),_k("Kamera und Controller",func():auf("e_bedienung")),_k("Zurück",zurueck)]
+		"e_bild":
+			titel="Grafik und Bild";liste=[_w("Grafik","stufe",[0,1,2],Einstellungen.STUFEN,"Niedrig: kühler und flüssiger. Hoch: mehr Schatten, Spiegelungen, Passanten."),
 				_w("Ziel-Bildrate","ziel_fps",[30,60,0],["30 FPS","60 FPS","unbegrenzt"],"30 FPS hält das MacBook kühler und ist am Fernseher ruhig und gleichmäßig."),
 				_w("Automatische Auflösung","auto_skala",[true,false],["An","Aus"],"Senkt die 3D-Auflösung kurz, wenn es viel zu tun gibt. Schrift und Karte bleiben scharf."),
 				_w("Kantenglättung","glaettung",[0,1,2,3],["Aus","FXAA","SMAA","MSAA 2×"]),_w("FPS anzeigen","fps_anzeige",[true,false],["An","Aus"]),
-				_w("Sparsamer Renderer","mobil",[false,true],["Aus","An"],"Für mehr Tempo mit etwas weniger Effekten. Wirkt nach einem Neustart des Spiels."),
 				_w("Vollbild","vollbild",[true,false],["An","Aus"]),_w("Bildsynchronisation","vsync",[true,false],["An","Aus"]),
-				_w("Gesamtlautstärke","laut",_p(),_pn()),_w("Musik","musik",_p(),_pn()),_w("Geräusche","effekte",_p(),_pn()),
-				_w("Kamera (Controller)","kamera_tempo",[.5,.65,.8,1.0,1.2,1.45,1.7,2.0],["1","2","3","4","5","6","7","8"]),_w("Kamera (Maus)","maus_tempo",[.4,.6,.8,1.0,1.3,1.6,2.0,2.6],["1","2","3","4","5","6","7","8"]),
-				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),
-				_w("Knöpfe tauschen (A/B und X/Y)","knopf_tausch",[false,true],["Aus","An"],"Falls auf deinem Controller Bestätigen und Zurück vertauscht sind."),_w("Große Untertitel","untertitel_gross",[true,false],["An","Aus"]),_k("Zurück",zurueck)]
-			if OS.get_name()=="macOS" or OS.has_environment("ALLE_ZEILEN"):liste.insert(6,_w("Grafiktreiber","vulkan",[false,true],["Metal","Vulkan"],"Vulkan nur wählen, falls das Bild fehlerhaft ist. Wirkt nach einem Neustart des Spiels."))
+				_w("Sparsamer Renderer","mobil",[false,true],["Aus","An"],"Für mehr Tempo mit etwas weniger Effekten. Wirkt nach einem Neustart des Spiels."),_k("Zurück",zurueck)]
+			if OS.get_name()=="macOS" or OS.has_environment("ALLE_ZEILEN"):liste.insert(8,_w("Grafiktreiber","vulkan",[false,true],["Metal","Vulkan"],"Vulkan nur wählen, falls das Bild fehlerhaft ist. Wirkt nach einem Neustart des Spiels."))
 			var sn:=DisplayServer.get_screen_count() if not OS.has_environment("ALLE_ZEILEN") else 2
 			if sn>1:
 				var we:=[-1];var na:=["Automatisch"];for i in sn:var gr:=DisplayServer.screen_get_size(i);we.append(i);na.append("%d  (%d × %d)"%[i+1,gr.x,gr.y])
-				liste.insert(7,_w("Bildschirm","schirm",we,na,"Welcher Bildschirm das Spiel zeigt, zum Beispiel der Fernseher."))
+				liste.insert(5,_w("Bildschirm","schirm",we,na,"Welcher Bildschirm das Spiel zeigt, zum Beispiel der Fernseher."))
+		"e_ton":titel="Ton";liste=[_w("Gesamtlautstärke","laut",_p(),_pn()),_w("Musik","musik",_p(),_pn()),_w("Geräusche","effekte",_p(),_pn()),_k("Zurück",zurueck)]
+		"e_bedienung":
+			titel="Kamera und Controller";liste=[_w("Kamera-Tempo (Controller)","kamera_tempo",[.5,.65,.8,1.0,1.2,1.45,1.7,2.0],["1","2","3","4","5","6","7","8"]),_w("Kamera-Tempo (Maus)","maus_tempo",[.4,.6,.8,1.0,1.3,1.6,2.0,2.6],["1","2","3","4","5","6","7","8"]),
+				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),
+				_w("Knöpfe tauschen (A/B und X/Y)","knopf_tausch",[false,true],["Aus","An"],"Falls auf deinem Controller Bestätigen und Zurück vertauscht sind."),_k("Zurück",zurueck)]
 		"steuerung":titel="Steuerung";liste=[_k("Zurück",zurueck)]
 		"quellen":titel="Mitwirkende und Quellen";text_=FileAccess.get_file_as_string("res://daten/quellen.txt")+Engine.get_license_text()+"\nDie Engine enthält weitere freie Bibliotheken, darunter FreeType: Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved. Eine vollständige Liste liegt der App als LIZENZEN.txt bei.";_umbruch=[];liste=[_k("Zurück",zurueck)]
 		"statistik":
@@ -151,7 +155,7 @@ func _malen()->void:
 	if _lad>=0.0:_laden_malen(g);return
 	if not offen:return
 	if karte_an:_karte_malen(g);return
-	var breit:=760.0 if seite in ["einstellungen","quellen","steuerung","messung"] else 560.0
+	var breit:=760.0 if seite in ["einstellungen","e_bild","e_ton","e_bedienung","quellen","steuerung","messung"] else 560.0
 	if hauptmenue and seite in ["haupt"]:
 		for i in 24:bild.draw_rect(Rect2(i*36.0,0,36,g.y),Color(.02,.035,.045,.74*(1.0-i/24.0)))
 		h.bild=h.bild;var f:=h.f_titel;bild.draw_string(f,Vector2(113,263),"Haversund",HORIZONTAL_ALIGNMENT_LEFT,-1,132,Color(0,0,0,.45));bild.draw_string(f,Vector2(110,258),"Haversund",HORIZONTAL_ALIGNMENT_LEFT,-1,132,Hud.HELL);bild.draw_string(h.f_text,Vector2(118,312),"Eine Hafenstadt. Ein erloschener Leuchtturm. Acht Nächte.",HORIZONTAL_ALIGNMENT_LEFT,-1,29,Hud.GOLD);_liste_malen(Vector2(110,430),560.0,58.0);_fuss(g);return
@@ -173,7 +177,7 @@ func _malen()->void:
 			z+=gr*1.42
 		if seite=="quellen":scroll=minf(scroll,maxf(0.0,z+scroll-ende-0.0+40.0));y=g.y-170.0
 		else:y=z+20
-	var zh:=54.0 if seite!="einstellungen" else minf(46.0,(g.y-y-150.0)/liste.size());_liste_malen(Vector2(130,y),breit,zh);_fuss(g)
+	var zh:=minf(56.0,(g.y-y-170.0)/maxi(liste.size(),1));_liste_malen(Vector2(130,y),breit,zh);_fuss(g)
 func _liste_malen(p:Vector2,b:float,zh:float)->void:
 	for i in liste.size():
 		var e:Dictionary=liste[i];var r:=Rect2(p.x-22,p.y+i*zh,b+22,zh-6);_rects.append(r);var an:=i==wahl;var gr:=int(minf(34.0,zh*.62))

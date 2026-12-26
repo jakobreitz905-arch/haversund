@@ -13,7 +13,7 @@ var leiste:=0.0 # Kinobalken im Gespraech
 var messer:Array=[] # [[Knoten, Wert 0..1]]: Misstrauen beim Beschatten
 var wahl_:={};var zettel_:={};var _tafel:Label;var _foto:={};var f_hand:Font
 func _ready()->void:
-	layer=10;process_mode=Node.PROCESS_MODE_ALWAYS;f_text=load("res://schrift/Barlow-Medium.ttf");f_fett=load("res://schrift/Barlow-SemiBold.ttf");f_schmal=load("res://schrift/BarlowCondensed-SemiBold.ttf");f_titel=load("res://schrift/PlayfairDisplaySC-Bold.ttf")
+	layer=10;process_mode=Node.PROCESS_MODE_ALWAYS;f_text=load("res://schrift/Barlow-Medium.ttf");f_fett=load("res://schrift/Barlow-SemiBold.ttf");f_schmal=load("res://schrift/BarlowCondensed-SemiBold.ttf");var ft:=FontVariation.new();ft.base_font=load("res://schrift/PlayfairDisplaySC-Bold.ttf");ft.opentype_features={TextServerManager.get_primary_interface().name_to_tag("liga"):0};f_titel=ft
 	_schmerz=ColorRect.new();_schmerz.set_anchors_preset(Control.PRESET_FULL_RECT);_schmerz.mouse_filter=Control.MOUSE_FILTER_IGNORE;var s:=Shader.new();s.code="shader_type canvas_item;uniform float m=0.0;uniform vec3 f:source_color=vec3(.6,.05,.03);void fragment(){vec2 p=UV*2.0-1.0;float r=dot(p*vec2(.80,.86),p*vec2(.80,.86));COLOR=vec4(f,smoothstep(.42,1.35,r)*m);}";var m:=ShaderMaterial.new();m.shader=s;_schmerz.material=m;add_child(_schmerz)
 	mini=ColorRect.new();mini.size=Vector2(248,248);mini.mouse_filter=Control.MOUSE_FILTER_IGNORE;sm=ShaderMaterial.new();sm.shader=load("res://shader/minikarte.gdshader");sm.set_shader_parameter("karte",load("res://texturen/karte.webp"));mini.material=sm;add_child(mini)
 	bild=Control.new();bild.set_anchors_preset(Control.PRESET_FULL_RECT);bild.mouse_filter=Control.MOUSE_FILTER_IGNORE;bild.draw.connect(_malen);add_child(bild)

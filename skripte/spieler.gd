@@ -207,6 +207,7 @@ func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	_heil=0.0;kamera.ruck(clampf(m*.018,.12,.6));Eingabe.ruettle(.5,.9,.18)
 	if z==Z.AUTO:m*=.45
 	if z==Z.KLETTERN:m*=.5
+	m*=Einstellungen.haerte()
 	super.schaden(m,durch,art,ort);Spiel.hud.schmerz(m,durch)
 	if z==Z.AUTO:_taumel=0.0
 func umfallen(d:Node3D,a:String)->void:

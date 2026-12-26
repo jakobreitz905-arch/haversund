@@ -121,8 +121,8 @@ func _weste(ab:int)->bool:
 ## Misstrauen des Beschatteten; false = aufgeflogen
 func _beobachtet(dt:float,schaut:bool,st:Passant,mi:Array)->bool:
 	var sp:=s();var d:=sp.global_position-st.global_position;var l:=d.length();d.y=0;var f:=Vector3(-sin(st.rotation.y),0,-cos(st.rotation.y));var sieht:=_sicht(st,sp);var vorn:=d.normalized().dot(f)
-	if sieht and vorn>.30 and l<27.0:var w:=1.0-clampf((l-6.0)/21.0,0.0,1.0);mi[0]+=dt*(.15+1.8*w*w)*(1.0 if schaut else .7)*(.55 if sp.geduckt>.5 else 1.0)
-	elif l<4.6 and sieht:mi[0]+=dt*(.75 if sp.geduckt<.5 else .3)
+	if sieht and vorn>.30 and l<27.0:var w:=1.0-clampf((l-6.0)/21.0,0.0,1.0);mi[0]+=dt*(.15+1.8*w*w)*(1.0 if schaut else .7)*(.55 if sp.geduckt>.5 else 1.0)*Einstellungen.wachsam()
+	elif l<4.6 and sieht:mi[0]+=dt*(.75 if sp.geduckt<.5 else .3)*Einstellungen.wachsam()
 	else:mi[0]=maxf(0.0,mi[0]-dt*.22)
 	mi[1]=mi[1]+dt if l>46.0 else maxf(0.0,mi[1]-dt*2.0);Spiel.hud.messer=[[st,mi[0]]]
 	if mi[1]>2.0:Spiel.hud.hinweis("Du verlierst ihn!",.6)
@@ -166,7 +166,7 @@ func _kaikampf(ab:int)->bool:
 	var hk:=a.person("Hauke Tamms",b(-108,187.2),PI*.5,"hocken");var l:=[]
 	if ab<2:
 		for x in [["Male_Adult_09",-110.6,186.2,-1.4],["Construction_Male_07",-109.8,188.9,-.9],["Delivery_Male_01",-112.4,187.6,-1.57]]:var e:=a.gegner(x[0],x[1],x[2],x[3],"schlaeger",70.0);e.a=Gegner.A.FEST;l.append(e)
-		var z:=[85.0]
+		var z:=[85.0 if Einstellungen.schwer>0 else 120.0]
 		if not await a.gehe("Lauf zu Hauke an die Kaimauer, schnell!",hk,11.0,{"farbe":Hud.SIGNAL,"zu_fuss":true,"je":func()->bool:
 			z[0]-=a._dt;h.zeit_bis=z[0]
 			if z[0]<=0.0:a.scheitere("Du kamst zu spät zu Hauke.");return false

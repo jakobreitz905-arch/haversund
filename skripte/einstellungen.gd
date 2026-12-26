@@ -26,11 +26,16 @@ var invertiert:=false
 var vibration:=true
 var hilfe_zielen:=true
 var untertitel_gross:=true
+var schwer:=1                # Schwierigkeit: 0 leicht, 1 normal, 2 schwer
 var knopf_tausch:=false
 var skala:=.75
 var geraet_metall:=false
 var _zeit:=0.0;var _bilder:=0;var _ruhe:=3.0;var bild_ms:=16.0;var _gemessen:=0.0
-const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch"]
+const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch","schwer"]
+## Schaden an Spielfigur und Auto
+func haerte()->float:return [.5,1.0,1.4][clampi(schwer,0,2)]
+## wie schnell Wachen und Beschattete misstrauisch werden
+func wachsam()->float:return [.65,1.0,1.25][clampi(schwer,0,2)]
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	for b in ["Musik","Effekte","Umgebung","Stimmen"]:
@@ -135,7 +140,7 @@ func _process(dt:float)->void:
 	bild_ms=lerpf(bild_ms,dt*1000.0,.05)
 	if _lahm>=0.0 and Spiel.laeuft and not get_tree().paused and OS.has_feature("template"):
 		_lahm=_lahm+dt if bild_ms>40.0 else maxf(0.0,_lahm-dt)
-		if _lahm>15.0:_lahm=-1.0;Spiel.hud.hinweis("Es ruckelt? "+("Pause, Einstellungen, Grafik: Niedrig hilft." if stufe>0 else "Pause, Einstellungen, Sparsamer Renderer: An hilft."),8.0)
+		if _lahm>15.0:_lahm=-1.0;Spiel.hud.hinweis("Es ruckelt? "+("Pause, Einstellungen, Grafik und Bild: Grafik „Niedrig“ hilft." if stufe>0 else "Pause, Einstellungen, Grafik und Bild: „Sparsamer Renderer“ hilft."),8.0)
 	if not auto_skala or get_tree().paused or ziel_fps==0:return
 	_zeit+=dt;_bilder+=1;_ruhe-=dt
 	if _zeit<.5:return

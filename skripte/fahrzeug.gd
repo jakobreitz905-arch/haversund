@@ -152,5 +152,5 @@ func _beruehrt(o:Node)->void:
 		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*(.8 if fahrer is Spieler else 1.5));rammt.emit(o,rel)
 		if fahrer is Spieler:(fahrer as Spieler).kamera.ruck(clampf(rel*.035,.1,.7));Eingabe.ruettle(.5,.9,clampf(rel*.02,.08,.3))
 func schaden(m:float,durch:Node3D,_art:="",ort:=Vector3.ZERO)->void:
-	leben=maxf(0.0,leben-m*(.2 if fahrer is Spieler else .35));Ton.spiele3d("blech",ort if ort!=Vector3.ZERO else global_position,-2.0,randf_range(.9,1.1));Wirkung.funken(ort if ort!=Vector3.ZERO else global_position+Vector3.UP,Vector3.UP)
+	leben=maxf(0.0,leben-m*(.2*Einstellungen.haerte() if fahrer is Spieler else .35));Ton.spiele3d("blech",ort if ort!=Vector3.ZERO else global_position,-2.0,randf_range(.9,1.1));Wirkung.funken(ort if ort!=Vector3.ZERO else global_position+Vector3.UP,Vector3.UP)
 	if durch is Spieler and not gehoert_spieler and frei==false:befreien();verkehr={}

@@ -7,6 +7,7 @@ const MODELL:={"Hauke Tamms":"Gardener_Male_01","Birte Lönn":"Female_Adult_09",
 signal takt
 var aktiv:=false;var nr:=-1;var aktiv_wieder:=-1;var cp:=0;var _tok:=0;var cpd:={};var _dt:=.016
 var dinge:Array=[];var punkte:Array=[];var rest:Array=[];var rollen:={};var offen:Array=[];var zu:Array=[];var bahn_zu:=false
+var _fehl:={} # Fehlversuche je Auftrag
 var _wartet:="";var _wartet_l:Passant;var g:Geschichte;var ueberspringen:=false
 func _ready()->void:g=Geschichte.new();g.a=self
 func _physics_process(dt:float)->void:
@@ -44,6 +45,8 @@ func neu_starten(_nach_ko:=false)->void:
 	Zeit.setze(float(c.stunde));s.aufstehen((c.ort as Vector3)+Vector3.UP*.06,c.blick)
 	if c.has("magazin"):s.magazin=maxi(int(c.magazin),6);s.munition=maxi(int(c.munition),24 if i>=6 else 0);s.kaffee=maxi(int(c.kaffee),1)
 	Spiel.laeuft=true;starte(i,cp);if not Spiel.in_gespraech:Spiel.hud.blende(0.0,.8)
+	_fehl[i]=int(_fehl.get(i,0))+1
+	if _fehl[i]==2 and Einstellungen.schwer>0:Spiel.hud.hinweis("Zu knifflig? Im Pausenmenü unter Einstellungen gibt es die Schwierigkeit „Leicht“.",8.0)
 func abbruch()->void:
 	_tok+=1;aktiv=false;aktiv_wieder=-1;cpd={};_aufraeumen(true);start_weg();if Spiel.in_gespraech:_gespraech_ende()
 	offen.clear();zu.clear()
