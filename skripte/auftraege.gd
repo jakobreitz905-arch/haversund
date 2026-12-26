@@ -60,7 +60,7 @@ func neu_starten(_nach_ko:=false)->void:
 	_tok+=1;_aufraeumen(true);Spiel.fahndung_leeren();var s:=Spiel.spieler;Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();var c:=cpd
 	if c.is_empty():c={"ort":s.letzter_boden,"blick":s.rotation.y,"stunde":Zeit.stunde}
 	Zeit.setze(float(c.stunde));s.aufstehen((c.ort as Vector3)+Vector3.UP*.06,c.blick)
-	if c.has("magazin"):s.magazin=maxi(int(c.magazin),6);s.munition=maxi(int(c.munition),24 if i>=6 else 0);s.kaffee=maxi(int(c.kaffee),1)
+	if c.has("magazin"):s.magazin=maxi(int(c.magazin),6);s.munition=maxi(int(c.munition),24 if i>=6 else 0);s.rucksack.lies(c.rucksack);s.kaffee=maxi(s.kaffee,1)
 	Spiel.laeuft=true;starte(i,cp);if not Spiel.in_gespraech:Spiel.hud.blende(0.0,.8)
 	_fehl[i]=int(_fehl.get(i,0))+1
 	if _fehl[i]==2 and Einstellungen.schwer>0:Spiel.hud.hinweis("Zu knifflig? Im Pausenmenü unter Einstellungen gibt es die Schwierigkeit „Leicht“.",8.0)
@@ -69,7 +69,7 @@ func abbruch()->void:
 	offen.clear();zu.clear()
 ## Zwischenstand: hier geht es nach einem Fehlschlag weiter
 func sicher(n:int,ort:=Vector3.INF,blick:=99.0)->void:
-	var s:=Spiel.spieler;cp=n;cpd={"nr":nr,"ort":ort if ort!=Vector3.INF else (s.global_position if s.z!=Spieler.Z.AUTO else s.letzter_boden),"blick":blick if blick<90.0 else s.rotation.y,"stunde":Zeit.stunde,"magazin":s.magazin,"munition":s.munition,"kaffee":s.kaffee}
+	var s:=Spiel.spieler;cp=n;cpd={"nr":nr,"ort":ort if ort!=Vector3.INF else (s.global_position if s.z!=Spieler.Z.AUTO else s.letzter_boden),"blick":blick if blick<90.0 else s.rotation.y,"stunde":Zeit.stunde,"magazin":s.magazin,"munition":s.munition,"rucksack":s.rucksack.daten()}
 func _aufraeumen(sofort:bool)->void:
 	for p in punkte:Spiel.punkt_weg(p)
 	punkte.clear();rollen.clear();_wartet=""
@@ -252,18 +252,18 @@ func rede(z:Array)->bool:
 	return true
 ## Auswahl; liefert die Nummer der Antwort
 func wahl(titel:String,l:Array)->int:
-	_rede_nr+=1;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;s.fest(true);h.angebot({});h.wahl_={"t":titel,"l":l,"i":0};var k:=_tok;var halt:=.2;var alt:=0
+	_rede_nr+=1;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;s.fest(true);h.angebot({});h.wahl_={"t":titel,"l":l,"i":0};var k:=_tok;var halt:=.2;var alt:=0;var sperre:=.2 # so lange zaehlt der Knopf, der die Auswahl geoeffnet hat, nicht als Antwort
 	while true:
 		await takt
 		if k!=_tok:h.wahl_={};return -1
-		halt-=_dt;var r:=0
+		halt-=_dt;sperre-=_dt;var r:=0
 		if Input.is_action_pressed("ui_down") or Input.is_action_pressed("zurueck"):r=1
 		elif Input.is_action_pressed("ui_up") or Input.is_action_pressed("vor"):r=-1
 		if r!=0 and (r!=alt or halt<=0.0):h.wahl_.i=wrapi(h.wahl_.i+r,0,l.size());halt=.32 if r!=alt else .16;Ton.spiele("m_wahl",-10.0)
 		alt=r
-		if halt<.0 or r==0:
-			if halt<=0.0 and Input.is_action_just_pressed("weiter"):break
-			if halt<=0.0 and Input.is_action_just_pressed("abbruch") and not Input.is_action_just_pressed("weiter"):h.wahl_.i=l.size()-1;break
+		if sperre<=0.0:
+			if Input.is_action_just_pressed("weiter"):break
+			if Input.is_action_just_pressed("abbruch") and not Input.is_action_just_pressed("weiter"):h.wahl_.i=l.size()-1;break
 	var i:int=h.wahl_.i;h.wahl_={};Ton.spiele("m_ok",-8.0);Spiel.in_gespraech=false;Eingabe.gesperrt=false;s.fest(false);return i
 ## Schriftstueck in der Hand lesen
 func zettel(titel:String,text:String)->bool:

@@ -23,4 +23,5 @@ func lauf(_n:Node)->void:
 	roh(PFAD,"kaputt");roh(PFAD+".alt","[]");ok(Ablage.lies(PFAD).fehler=="kaputt","Beide unlesbar: wird gemeldet")
 	roh(PFAD,JSON.stringify({"version":Ablage.VERSION+1,"geld":5}));ok(Ablage.lies(PFAD).fehler=="neuer","Stand aus neuerer Version: wird abgelehnt")
 	weg();roh(PFAD,JSON.stringify({"geld":3}));a=Ablage.lies(PFAD);ok(a.fehler=="" and int(a.stand.geld)==3 and int(a.stand.version)==Ablage.VERSION,"Stand ohne Version (0.2) wird uebernommen")
+	roh(PFAD,JSON.stringify({"version":1,"kaffee":4,"geld":3}));a=Ablage.lies(PFAD);ok(a.stand.get("rucksack",{})=={"kaffee":4} and not a.stand.has("kaffee"),"Kaffee aus Version 1 liegt im Rucksack: %s"%str(a.stand))
 	weg();print("ERGEBNIS: ",gut," gut, ",schlecht," schlecht")

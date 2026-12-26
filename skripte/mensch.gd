@@ -25,7 +25,7 @@ func kopf()->Vector3:return global_position+Vector3.UP*lerpf(1.62,1.02,geduckt)
 func vorn()->Vector3:return -global_basis.z
 func waffe_nehmen(n:String)->void:
 	if n==waffe:return
-	waffe=n;if _mesh:_mesh.queue_free();_mesh=null
+	waffe=n;lade_t=0.0;if _mesh:_mesh.queue_free();_mesh=null
 	if n=="faust" or fig==null:return
 	var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/%s.res"%n);m.visibility_range_end=45.0;_mesh=m;fig.hand("R").add_child(m)
 	if n=="pistole":m.transform=Transform3D(Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,.23),Vector3(0,.035,-.005))

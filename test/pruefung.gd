@@ -529,3 +529,54 @@ func t_blockade_log()->void:
 		if is_instance_valid(b):Spiel.verkehr.autos.erase(b);b.queue_free()
 	s.versetze(Spiel.boden(60,-20)+Vector3.UP*.1,0.0)
 	for k in 4:await w(9.0);print("  weg? ",is_instance_valid(a)," steht ",a.get_meta("steht",0) if is_instance_valid(a) else "-"," art ",Spiel.welt.bodenart(a.global_position.x,a.global_position.z) if is_instance_valid(a) else "-"," gehoert ",a.gehoert_spieler if is_instance_valid(a) else "-")
+## Bereits geloeschte Leute stehen noch kurz in der Liste: Neue Passanten muessen trotzdem entstehen koennen
+func t_geloescht()->void:
+	var L:=Spiel.leute;L.aus=true;L.alle_weg();await w(.5);var a:=Passant.neu(L.modelle[0]);L.add_child(a);L.leute.append(a);a.free()
+	var m:="";for i in 30:m=L._modell(Vector3(0,0,60));if m=="":break
+	ok(m!="","Aussehen waehlen trotz geloeschtem Eintrag: '%s'"%m);L.leute.clear();L.aus=false
+func _puppe(p:Vector3)->Gegner:
+	var g:=Gegner.neu("Business_Male_04","schlaeger",500.0);Spiel.welt.add_child(g);g.setze(p,PI);g.a=Gegner.A.KAMPF;g.set_physics_process(false);return g
+func t_nahkampf()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_aus=true;var q:=Spiel.boden(26,-14);s.versetze(q+Vector3.UP*.1,0.0);Spiel.kamera.gier=0.0;s.waffe_nehmen("faust");await w(.6)
+	var g:=_puppe(q+Vector3(0,.05,-1.1));await w(.3);tipp("schlagen");await w(.2);tipp("schlagen");var tief:=1.0
+	for i in 130:await get_tree().process_frame;tief=minf(tief,Engine.time_scale)
+	ok(absf(g.leben-456.0)<1.0,"Zweiter Schlag kurz vor Ende des ersten zaehlt: Leben %.0f statt 456"%g.leben)
+	ok(tief<.3 and is_equal_approx(Engine.time_scale,1.0),"Treffer haelt kurz an (%.2f) und laeuft normal weiter (%.2f)"%[tief,Engine.time_scale])
+	await w(1.0);var l0:=g.leben;tipp("schlagen");await w(1.2);ok(absf(l0-g.leben-22.0)<1.0,"Einmal druecken ist ein Schlag: %.0f Schaden"%(l0-g.leben))
+	Spiel.zeitlupe(.35,.28);Spiel.anhalten(.05);for i in 8:await get_tree().process_frame   # Bilder statt Takte zaehlen: In der Zeitlupe laufen weniger Takte
+	var mitte:=Engine.time_scale;for i in 40:await get_tree().process_frame
+	ok(absf(mitte-.35)<.01 and is_equal_approx(Engine.time_scale,1.0),"Anhalten beendet die Zeitlupe nicht: %.2f, danach %.2f"%[mitte,Engine.time_scale])
+	l0=g.leben;tipp("schlagen");await w(.05);s.fest(true);await w(.3);tipp("schlagen");await w(.1);s.fest(false);var l1:=g.leben;await w(.8);ok(is_equal_approx(l1,g.leben),"Im Gespraech gedrueckt: danach kein Schlag")
+	g.queue_free();s.waffe_nehmen("pistole");s.magazin=5;s.munition=20;await w(.3);tipp("laden");await w(.2);var lief:=s.lade_t>0.0;s.waffe_nehmen("faust");await w(3.0);ok(lief and s.magazin==5 and s.munition==20,"Waffe weggesteckt: Nachladen abgebrochen (%d/%d)"%[s.magazin,s.munition])
+	Spiel.leute.aus=false;Spiel.fahndung_aus=false
+func t_rucksack()->void:
+	var s:=Spiel.spieler;s.versetze(Spiel.boden(4.0,60.0)+Vector3.UP*.1,0.0);s.rucksack.lies({"kaffee":1,"broetchen":2,"verband":1});await w(.5)
+	s.leben=30.0;tipp("kaffee");await w(.4);ok(absf(s.leben-75.0)<2.0 and s.kaffee==0,"Schnellknopf nimmt zuerst Kaffee: Leben %.0f"%s.leben)
+	tipp("kaffee");await w(.4);ok(s.rucksack.zahl("broetchen")==1 and s.leben>99.0,"Dann Fischbroetchen: noch %d, Leben %.0f"%[s.rucksack.zahl("broetchen"),s.leben])
+	tipp("kaffee");await w(.4);ok(s.rucksack.zahl("broetchen")==1,"Bei vollem Leben wird nichts verbraucht")
+	await taste(KEY_I);await w(.5);var m:=Spiel.menue;ok(m.offen and m.seite=="rucksack" and get_tree().paused,"I oeffnet den Rucksack: '%s'"%m.seite);print("   ",m.liste.map(func(e):return e.t))
+	var i:=0;for k in m.liste.size():if String(m.liste[k].t).begins_with("Brecheisen"):i=k
+	m.wahl=i;m._ok();ok(s.waffe=="brecheisen" and m.seite=="rucksack" and m.wahl==i,"Brecheisen in die Hand genommen, Auswahl bleibt stehen")
+	s.leben=20.0;m._seite("rucksack");for k in m.liste.size():if String(m.liste[k].t).begins_with("Verbandszeug"):i=k
+	m.wahl=i;m._ok();ok(s.leben>99.0 and s.rucksack.zahl("verband")==0 and m.wahl<m.liste.size(),"Verbandszeug im Rucksack benutzt: Leben %.0f"%s.leben)
+	await taste(KEY_I);await w(.4);ok(not m.offen and not get_tree().paused,"I schliesst den Rucksack")
+	s.rucksack.lies({"kaffee":2,"broetchen":3,"verband":1});Spiel.speichern(false);s.rucksack.lies({});Spiel.neuer_stand();Spiel.laden_stand();Spiel.anwenden_stand();await w(.3);ok(s.kaffee==2 and s.rucksack.zahl("broetchen")==3 and s.rucksack.zahl("verband")==1,"Rucksack gespeichert und geladen: %s"%str(s.rucksack.daten()))
+	Zeit.setze(12.0);s.geld=50;s.versetze(Spiel.marke("fisch")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("fisch","theke")+Vector3(-2.2,0,0),.5,14.0);await w(.6);s.rucksack.lies({"broetchen":1});tipp("aktion");await w(.8);var o:Array=Spiel.hud.wahl_.get("l",[]);print("   Fischladen: ",o);tipp("zurueck");await w(.3);tipp("weiter");await w(.8);ok(s.rucksack.zahl("broetchen")==2 and s.geld==47,"Broetchen zum Mitnehmen gekauft: %d Stueck, %d Taler"%[s.rucksack.zahl("broetchen"),s.geld])
+## Am Rand der Welt: Boden bis weit hinaus, und wer zu weit geht, faehrt oder schwimmt, kommt zurueck
+func t_rand()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_aus=true;Spiel.verkehr.aus=true;Spiel.verkehr.neu_ordnen();var sp:=s.get_world_3d().direct_space_state;var loch:=[]
+	for i in range(-500,501,20):
+		for a:Vector2 in [Vector2(i,-512.5),Vector2(i,-530),Vector2(-512.5,i),Vector2(-530,i),Vector2(512.5,i),Vector2(530,i)]:
+			if a.y>200.0:continue
+			if sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(a.x,120,a.y),Vector3(a.x,-20,a.y),1)).is_empty():loch.append(a)
+	ok(loch.is_empty(),"Fester Boden hinter dem Rand, Loecher: %d %s"%[loch.size(),str(loch.slice(0,4))])
+	for x in [["Norden",Vector3(0,0,-488),0.0],["Westen",Vector3(-488,0,40),PI*.5],["Osten",Vector3(488,0,30),-PI*.5]]:
+		s.versetze(Spiel.boden(x[1].x,x[1].z)+Vector3.UP*.1,x[2]);Spiel.kamera.gier=x[2];await w(.8);var tief:=0.0;var raus:=0.0;druck("vor");druck("rennen")
+		for i in 60*14:await get_tree().physics_frame;var p:=s.global_position;tief=minf(tief,p.y-Spiel.welt.hoehe(p.x,p.z));raus=maxf(raus,maxf(absf(p.x),absf(p.z)));if raus>500.0 and maxf(absf(p.x),absf(p.z))<485.0:break
+		alle_los();await w(1.2);var q:=s.global_position;ok(maxf(absf(q.x),absf(q.z))<490.0 and raus<514.0 and tief>-3.0 and s.z==Spieler.Z.FREI and Spiel.hud._schwarz.color.a<.1,"%s: hoechstens %.0f m weit, zurueck bei %s"%[x[0],raus,q.snapped(Vector3.ONE)]);ok(q.distance_to(x[1])<60.0,"   und nicht irgendwo")
+	var f:=Fahrzeug.neu("kombi");Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_position=Spiel.boden(440,186)+Vector3.UP*.4;f.rotation.y=PI*.5;f.reset_physics_interpolation();s.versetze(f.global_position+Vector3(0,0,3),0.0);await w(.5);s.einsteigen(f);await w(.5);f.linear_velocity=Vector3(33,0,-1.5);var weit:=0.0
+	for i in 60*8:await get_tree().physics_frame;weit=maxf(weit,f.global_position.x);if i<70:f.linear_velocity=Vector3(33,f.linear_velocity.y,-1.5)
+	ok(s.auto==f and f.global_position.x<490.0 and f.global_position.y>.5 and weit>495.0 and f.global_basis.y.y>.8,"Mit 120 km/h ueber die Hafenstrasse: bis %.0f m, zurueck bei %s, aufrecht %.2f"%[weit,f.global_position.snapped(Vector3.ONE),f.global_basis.y.y]);s.aussteigen(true);f.queue_free()
+	s.versetze(Spiel.boden(-300,300)+Vector3.UP*.1,PI);await w(1.0);var land:=s.letzter_boden;s.z=Spieler.Z.SCHWIMMEN;s.global_position=Vector3(-300,-1,455);s.reset_physics_interpolation();Spiel.kamera.gier=PI;await w(.5);druck("vor");druck("rennen");await w(6.5);alle_los();await w(1.0)
+	ok(s.global_position.distance_to(land)<4.0 and s.z==Spieler.Z.FREI,"Aus dem Meer geholt: %s, eingestiegen bei %s"%[s.global_position.snapped(Vector3.ONE),land.snapped(Vector3.ONE)])
+	Spiel.leute.aus=false;Spiel.fahndung_aus=false;Spiel.verkehr.aus=false

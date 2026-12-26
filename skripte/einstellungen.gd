@@ -25,6 +25,7 @@ var kamera_tempo:=1.0
 var maus_tempo:=1.0
 var invertiert:=false
 var vibration:=true
+var wackeln:=1.0             # Kamerawackeln bei Treffern, 0 bis 1
 var hilfe_zielen:=true
 var untertitel_gross:=true
 var gemurmel:=true             # leises Gemurmel, wenn jemand spricht
@@ -34,7 +35,7 @@ var knopf_tausch:=false
 var skala:=.75
 var geraet_metall:=false
 var _zeit:=0.0;var _bilder:=0;var _ruhe:=3.0;var bild_ms:=16.0;var _gemessen:=0.0
-const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch","schwer","gemurmel","haften"]
+const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch","schwer","gemurmel","haften","wackeln"]
 ## Schaden an Spielfigur und Auto
 func haerte()->float:return [.5,1.0,1.4][clampi(schwer,0,2)]
 ## wie schnell Wachen und Beschattete misstrauisch werden

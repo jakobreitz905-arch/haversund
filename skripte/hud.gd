@@ -177,7 +177,8 @@ func _waffe(g:Vector2,s:Spieler)->void:
 		var t:=str(s.magazin);var u:="/ "+str(s.munition);x-=_w(f_schmal,u,32);_s(f_schmal,Vector2(x,y),u,32,Color(HELL,.65));x-=_w(f_schmal,t,64)+12;_s(f_schmal,Vector2(x,y),t,64,HELL if s.magazin>3 else SIGNAL)
 		if s.lade_t>0.0:_s(f_fett,Vector2(x-6,y-62),"Lädt nach",22,GOLD)
 	elif s.waffe!="faust" or s.besitz.size()>1:var t:String=Mensch.WAFFEN[s.waffe].name;_s(f_fett,Vector2(x-_w(f_fett,t,28),y),t,28,Color(HELL,.85))
-	if s.leben<s.leben_max*.65 and s.kaffee>0:var t:="["+Eingabe.taste("kaffee")+"] Kaffee ×"+str(s.kaffee);var w:=tastentext(Vector2.ZERO,t,26,HELL,true);tastentext(Vector2(g.x-64-w,y-92),t,26,HELL)
+	var st:=s.rucksack.schnell()
+	if s.leben<s.leben_max*.65 and st!="":var t:="[%s] %s ×%d"%[Eingabe.taste("kaffee"),Rucksack.DINGE[st].name,s.rucksack.zahl(st)];var w:=tastentext(Vector2.ZERO,t,26,HELL,true);tastentext(Vector2(g.x-64-w,y-92),t,26,HELL)
 func _auftrag(_g:Vector2)->void:
 	if _auf<=.01 or auftrag_text=="":return
 	var t:=Eingabe.text(auftrag_text);var zl:=umbruch(f_fett,t,30,620);var bw:=_w(f_schmal,auftrag_name.to_upper(),22);for z in zl:bw=maxf(bw,tastentext(Vector2.ZERO,z,30,HELL,true,f_fett))

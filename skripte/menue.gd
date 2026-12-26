@@ -21,6 +21,7 @@ func zurueck()->void:
 func zu()->void:
 	offen=false;seite="";stapel.clear();karte_an=false;get_tree().paused=false;_maus(false);Eingabe.gesperrt=Spiel.in_gespraech;Eingabe.still()
 func pause()->void:stapel.clear();seite="";hauptmenue=false;get_tree().paused=true;_maus(true);Ton.spiele("m_auf",-8.0);auf("pause")
+func rucksack()->void:pause();stapel.clear();seite="";auf("rucksack")
 func karte_zeigen()->void:
 	if not offen:get_tree().paused=true;stapel.clear();offen=true;_maus(true)
 	else:stapel.append([seite,wahl])
@@ -40,7 +41,7 @@ func _seite(s:String)->void:
 			titel="Spielstand nicht lesbar";text_="Dieser Spielstand stammt aus einer neueren Version von Haversund. Mit der neuesten Version kannst du weiterspielen." if Spiel.lade_fehler=="neuer" else "Die Datei mit deinem Spielstand ist beschädigt, die Sicherung auch. Es wurde nichts überschrieben."
 			liste=[_k("Zurück",zurueck)]
 		"pause":
-			titel="Pause";liste=[_k("Fortsetzen",zu),_k("Karte",karte_zeigen)]
+			titel="Pause";liste=[_k("Fortsetzen",zu),_k("Karte",karte_zeigen),_k("Rucksack",func():auf("rucksack"))]
 			if Spiel.auftraege and Spiel.auftraege.aktiv and not Spiel.auftraege.neben_akt.is_empty():liste.append(_k("Nebenauftrag abbrechen",func():zu();Spiel.auftraege.neben_ende(false),"Du kannst jederzeit neu damit anfangen."))
 			elif Spiel.auftraege and Spiel.auftraege.aktiv:liste.append(_k("Auftrag neu starten",func():zu();Spiel.auftraege.neu_starten(),"Zurück zum Beginn des laufenden Auftrags."))
 			liste.append_array([_k("Speichern",func():
@@ -68,20 +69,36 @@ func _seite(s:String)->void:
 		"e_ton":titel="Ton";liste=[_w("Gesamtlautstärke","laut",_p(),_pn()),_w("Musik","musik",_p(),_pn()),_w("Geräusche","effekte",_p(),_pn()),_w("Gemurmel beim Reden","gemurmel",[true,false],["An","Aus"],"Leises Murmeln ohne Worte, wenn jemand spricht."),_k("Zurück",zurueck)]
 		"e_bedienung":
 			titel="Kamera und Controller";liste=[_w("Kamera-Tempo (Controller)","kamera_tempo",[.5,.65,.8,1.0,1.2,1.45,1.7,2.0],["1","2","3","4","5","6","7","8"]),_w("Kamera-Tempo (Maus)","maus_tempo",[.4,.6,.8,1.0,1.3,1.6,2.0,2.6],["1","2","3","4","5","6","7","8"]),
-				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),_w("Am Ziel haften","haften",[true,false],["An","Aus"],"Nach dem ersten Treffer folgt das Fadenkreuz weich dem Gegner. Ein kräftiger Schwenk löst es."),
+				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Kamerawackeln","wackeln",[0.0,.5,1.0],["Aus","Schwach","Voll"],"Wie stark das Bild bei Treffern und Stößen wackelt."),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),_w("Am Ziel haften","haften",[true,false],["An","Aus"],"Nach dem ersten Treffer folgt das Fadenkreuz weich dem Gegner. Ein kräftiger Schwenk löst es."),
 				_w("Knöpfe tauschen (A/B und X/Y)","knopf_tausch",[false,true],["Aus","An"],"Falls auf deinem Controller Bestätigen und Zurück vertauscht sind."),_k("Zurück",zurueck)]
 		"steuerung":titel="Steuerung";liste=[_k("Zurück",zurueck)]
 		"quellen":titel="Mitwirkende und Quellen";text_=FileAccess.get_file_as_string("res://daten/quellen.txt")+Engine.get_license_text()+"\nDie Engine enthält weitere freie Bibliotheken, darunter FreeType: Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved. Eine vollständige Liste liegt der App als LIZENZEN.txt bei.";_umbruch_von="";liste=[_k("Zurück",zurueck)]
 		"statistik":
 			titel="Spielstand";var s2:=Spiel.stand;var z:=int(s2.zeit);text_="Aufträge abgeschlossen: %d von 8\nFlaschenpost gefunden: %d von 12\nAussichtspunkte entdeckt: %d von %d\nGeld: %d Taler\nTag %d in Haversund\nSpielzeit: %d Std. %d Min."%[mini(int(s2.auftrag),8),(s2.flaschen as Array).size(),(s2.orte as Array).size(),Geheimnisse.AUSSICHT.size(),Spiel.spieler.geld,Zeit.tag,z/3600,(z/60)%60];liste=[_k("Zurück",zurueck)]
+		"rucksack":
+			var sp:=Spiel.spieler;titel="Rucksack";text_="Leben: %d von %d\nGeld: %d Taler"%[ceili(sp.leben),int(sp.leben_max),sp.geld];liste=[]
+			for id:String in sp.besitz:
+				var n:String=Mensch.WAFFEN[id].name;if id=="pistole":n+="  %d / %d Schuss"%[sp.magazin,sp.munition]
+				liste.append(_k(n+("  (in der Hand)" if sp.waffe==id else ""),_nimm_waffe.bind(id),"In die Hand nehmen." if sp.waffe!=id else ""))
+			for id:String in Rucksack.DINGE:if sp.rucksack.zahl(id)>0:liste.append(_k("%s ×%d"%[Rucksack.DINGE[id].name,sp.rucksack.zahl(id)],_benutze.bind(id),Rucksack.DINGE[id].info))
+			liste.append(_k("Zurück",zurueck))
 		"neben":titel="Nebenaufträge";text_=Spiel.neben.uebersicht();_umbruch_von="";liste=[_k("Zurück",zurueck)]
 		"figur":titel="Wer kehrt nach Haversund zurück?";text_="";liste=[{"t":"Figur","figur":true},_k("So beginnen",func():gewaehlt.emit("figur"))]
 		"messung":titel="Leistungstest: Ergebnis";liste=[_k("Zurück",func():gewaehlt.emit("messung_zu"))]
+func _rucksack_neu()->void:var i:=wahl;_seite("rucksack");wahl=mini(i,liste.size()-1);_auf=1.0
+func _nimm_waffe(id:String)->void:
+	if not Spiel.spieler.z in [Spieler.Z.FREI,Spieler.Z.LUFT,Spieler.Z.DECKUNG]:unten="Dafür brauchst du freie Hände.";return
+	Spiel.spieler.waffe_nehmen(id);_rucksack_neu()
+func _benutze(id:String)->void:
+	var s:=Spiel.spieler
+	if s.leben>=s.leben_max:unten="Dir geht es gut. Heb es dir auf."
+	elif s.benutze(id):_rucksack_neu()
+	else:unten="Das geht gerade nicht."
 func _p()->Array:return [0.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1.0]
 func _pn()->Array:return ["Aus","10 %","20 %","30 %","40 %","50 %","60 %","70 %","80 %","90 %","100 %"]
 func _verlassen(aus:bool)->void:
 	if aus:get_tree().quit()
-	else:get_tree().paused=false;Engine.time_scale=1.0;gewaehlt.emit("haupt")
+	else:get_tree().paused=false;Spiel.normales_tempo();gewaehlt.emit("haupt")
 func _index(e:Dictionary)->int:
 	var v=Einstellungen.get(e.feld);var b:=0;var bd:=1e9
 	for i in e.werte.size():
@@ -126,7 +143,7 @@ func _input(ev:InputEvent)->void:
 		elif ev.button_index==MOUSE_BUTTON_RIGHT:zurueck()
 		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("ui_accept"):_ok();get_viewport().set_input_as_handled()
-	elif ev.is_action_pressed("ui_cancel") or (ev.is_action_pressed("pause") and seite=="pause"):zurueck();get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("ui_cancel") or (ev.is_action_pressed("pause") and seite=="pause") or (ev.is_action_pressed("inventar") and seite=="rucksack"):zurueck();get_viewport().set_input_as_handled()
 func _process(dt:float)->void:
 	_t+=dt;_auf=minf(1.0,_auf+dt*5.0)
 	if offen:
@@ -201,7 +218,7 @@ func _fuss(g:Vector2)->void:
 	if i!="":var y:=g.y-92.0;var z:=h.umbruch(h.f_text,i,23,760.0);for k in range(z.size()-1,-1,-1):h._s(h.f_text,Vector2(130,y),z[k],23,Hud.GOLD);y-=30
 	h.bild=b
 func _steuerung_malen(y:float)->float:
-	var b:=h.bild;h.bild=bild;var l:=[["bewegen","Laufen"],["blick","Kamera"],["rennen","Rennen"],["springen","Springen, klettern"],["aktion","Reden, nehmen, öffnen, einsteigen"],["ducken","Schleichen"],["schlagen","Zuschlagen (im letzten Moment: Konter)"],["rolle","Ausweichrolle"],["deckung","In Deckung gehen"],["zielen","Pistole anlegen"],["schiessen","Schießen"],["laden","Nachladen"],["waffe","Waffe wechseln"],["kaffee","Kaffee trinken (heilt)"],["licht","Taschenlampe / Scheinwerfer"],["gas","Auto: Gas"],["bremse","Auto: Bremse, rückwärts"],["handbremse","Auto: Handbremse"],["hupe","Auto: Hupe"],["rennen","Fahrrad: schneller treten"],["springen","Fahrrad: bremsen"],["laden","Auto: auf die Straße setzen, wenn es feststeckt"],["karte","Karte"],["pause","Pause"]];var zh:=minf(36.0,(bild.size.y-y-210)/l.size())
+	var b:=h.bild;h.bild=bild;var l:=[["bewegen","Laufen"],["blick","Kamera"],["rennen","Rennen"],["springen","Springen, klettern"],["aktion","Reden, nehmen, öffnen, einsteigen"],["ducken","Schleichen"],["schlagen","Zuschlagen (im letzten Moment: Konter)"],["rolle","Ausweichrolle"],["deckung","In Deckung gehen"],["zielen","Pistole anlegen"],["schiessen","Schießen"],["laden","Nachladen"],["waffe","Waffe wechseln"],["kaffee","Stärkung aus dem Rucksack (heilt)"],["inventar","Rucksack öffnen"],["licht","Taschenlampe / Scheinwerfer"],["gas","Auto: Gas"],["bremse","Auto: Bremse, rückwärts"],["handbremse","Auto: Handbremse"],["hupe","Auto: Hupe"],["rennen","Fahrrad: schneller treten"],["springen","Fahrrad: bremsen"],["laden","Auto: auf die Straße setzen, wenn es feststeckt"],["karte","Karte"],["pause","Pause"]];var zh:=minf(36.0,(bild.size.y-y-210)/l.size())
 	for e in l:h.tastentext(Vector2(130,y+22),"["+Eingabe.taste(e[0])+"]",22,Hud.HELL);bild.draw_string(h.f_text,Vector2(400,y+22),e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(Hud.HELL,.9));y+=zh
 	h.bild=b;return y+16
 func _messung_malen(y:float)->float:

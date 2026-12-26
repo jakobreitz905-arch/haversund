@@ -27,7 +27,7 @@ func _modell(p:Vector3)->String:
 	# moeglichst niemanden doppelt zeigen
 	for i in 6:
 		var m:=modelle[randi()%modelle.size()];var da:=false
-		for l in leute:if l.fig.modell==m:da=true
+		for l in leute:if is_instance_valid(l) and l.fig.modell==m:da=true
 		if not da:return m
 	return modelle[randi()%modelle.size()]
 func _sichtbar(p:Vector3)->bool:
@@ -69,7 +69,7 @@ func _physics_process(dt:float)->void:
 		if _fuell>0.0:for k in 2:if n+k+1<soll:_erzeuge(p,true)
 	elif n>soll+3:
 		for l in leute:
-			if l.rolle=="passant" and not l.ko and not _sichtbar(l.global_position) and l.global_position.distance_to(p)>35.0:leute.erase(l);_raus(l);break
+			if is_instance_valid(l) and l.rolle=="passant" and not l.ko and not _sichtbar(l.global_position) and l.global_position.distance_to(p)>35.0:leute.erase(l);_raus(l);break
 var _nah:PackedInt32Array=[];var _nah_ort:=Vector3.INF
 func _erzeuge(p:Vector3,sofort:=false)->void:
 	if _nah_ort.distance_to(p)>12.0:
@@ -88,7 +88,7 @@ func _erzeuge(p:Vector3,sofort:=false)->void:
 			# mitten auf dem Weg beginnen, nicht nur an den Ecken
 			var w:PackedVector3Array=netz.gehk[i][randi()%netz.gehk[i].size()][1];if w.size()>1:var u:=randi()%(w.size()-1);k=w[u].lerp(w[u+1],randf())
 		var zu:=false
-		for l in leute:if l.global_position.distance_to(k)<4.0:zu=true
+		for l in leute:if is_instance_valid(l) and l.global_position.distance_to(k)<4.0:zu=true
 		if zu:continue
 		var a:=Passant.neu(_modell(k));add_child(a);a.setze(k+Vector3(randf_range(-.6,.6),0,randf_range(-.6,.6)));a.knoten=i;leute.append(a);a.t=Passant.T.WEG;_ausstatten(a,p);neuer_weg(a)
 		return

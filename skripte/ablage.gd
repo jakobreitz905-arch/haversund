@@ -1,7 +1,7 @@
 class_name Ablage extends RefCounted
 ## Schreibt und liest Spielstaende so, dass ein Absturz den letzten guten Stand nicht zerstoert.
 ## Neben der Datei liegt die Sicherung (.alt); geschrieben wird erst in eine Zwischendatei (.neu).
-const VERSION:=1   # hochzaehlen, wenn sich der Aufbau aendert, und in _heben einen Schritt ergaenzen
+const VERSION:=2   # hochzaehlen, wenn sich der Aufbau aendert, und in _heben einen Schritt ergaenzen
 static func da(pfad:String)->bool:return FileAccess.file_exists(pfad) or FileAccess.file_exists(pfad+".alt")
 static func schreibe(pfad:String,stand:Dictionary)->Error:
 	var d:=stand.duplicate();d["version"]=VERSION;var f:=FileAccess.open(pfad+".neu",FileAccess.WRITE)
@@ -25,4 +25,7 @@ static func _roh(pfad:String)->Dictionary:
 	return j.data
 ## Hebt alte Staende Schritt fuer Schritt auf den heutigen Aufbau. Staende bis 0.2 tragen keine Version und gelten als 1.
 static func _heben(d:Dictionary)->Dictionary:
+	if int(d.get("version",1))<2:   # Kaffee wandert in den Rucksack
+		if not d.has("rucksack"):d["rucksack"]={"kaffee":int(d.get("kaffee",1))}
+		d.erase("kaffee")
 	d["version"]=VERSION;return d

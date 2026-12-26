@@ -12,10 +12,10 @@ var tueren:Array[Tuer]=[]
 var stand:={}
 # Fahndung
 var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _melde_wert:=0.0;var letzter_ort:=Vector3.ZERO;var _wt:=2.0;var streifen:Array=[];var wachen:Array[Gegner]=[];var fahndung_aus:=false;var _gesehen:=false;var _parkt:=0.0
-var _zl:=0.0
+const ANHALTEN:=.06;var _zl:=0.0;var _zl_f:=1.0;var _an:=0.0;var _frisch:=false # der Zeitschritt des laufenden Bildes stammt noch vom alten Tempo
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);schuss_gefallen.connect(_geschossen);neuer_stand()
-func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"kaffee":1,"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[],"ansehen":0,"unfug":0,"neben":{},"meldungen":[]}
+func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"rucksack":{"kaffee":1},"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[],"ansehen":0,"unfug":0,"neben":{},"meldungen":[]}
 func hat_stand()->bool:return Ablage.da(DATEI)
 var lade_fehler:="";var aus_sicherung:=false # Ergebnis des letzten Ladens, siehe Ablage.lies
 func laden_stand()->bool:
@@ -23,7 +23,7 @@ func laden_stand()->bool:
 	neuer_stand();stand.merge(a.stand,true);return true
 func speichern(zeigen:=true)->bool:
 	if spieler==null:return false
-	stand.geld=spieler.geld;stand.kaffee=spieler.kaffee;stand.munition=spieler.munition;stand.magazin=spieler.magazin;stand.besitz=spieler.besitz.duplicate();stand.stunde=Zeit.stunde;stand.tag=Zeit.tag;var p:=spieler.global_position if spieler.z!=Spieler.Z.AUTO else spieler.letzter_boden;stand.ort=[p.x,p.y,p.z];stand.blick=spieler.rotation.y;stand.modell=spieler.fig.modell
+	stand.geld=spieler.geld;stand.rucksack=spieler.rucksack.daten();stand.munition=spieler.munition;stand.magazin=spieler.magazin;stand.besitz=spieler.besitz.duplicate();stand.stunde=Zeit.stunde;stand.tag=Zeit.tag;var p:=spieler.global_position if spieler.z!=Spieler.Z.AUTO else spieler.letzter_boden;stand.ort=[p.x,p.y,p.z];stand.blick=spieler.rotation.y;stand.modell=spieler.fig.modell
 	stand["wolken"]=Zeit.ziel_wolken;stand["regen"]=Zeit.ziel_regen;stand["nass"]=Zeit.nass
 	var e:=Ablage.schreibe(DATEI,stand)
 	if e!=OK:
@@ -32,7 +32,7 @@ func speichern(zeigen:=true)->bool:
 	if zeigen and hud:hud.gespeichert()
 	return true
 func anwenden_stand()->void:
-	spieler.geld=int(stand.geld);spieler.kaffee=int(stand.kaffee);spieler.munition=int(stand.munition);spieler.magazin=int(stand.magazin);spieler.besitz.clear();for b in stand.besitz:spieler.besitz.append(String(b))
+	spieler.geld=int(stand.geld);spieler.rucksack.lies(stand.rucksack);spieler.munition=int(stand.munition);spieler.magazin=int(stand.magazin);spieler.besitz.clear();for b in stand.besitz:spieler.besitz.append(String(b))
 	Zeit.tag=int(stand.tag);Zeit.setze(float(stand.stunde),float(stand.get("nass",.5)),float(stand.get("wolken",.46)),float(stand.get("regen",0.0)))
 	if spieler.fig.modell!=stand.modell and stand.modell in MODELLE:spieler.modell_wechseln(stand.modell)
 	if (stand.ort as Array).size()==3:spieler.versetze(Vector3(stand.ort[0],stand.ort[1]+.1,stand.ort[2]),float(stand.blick))
@@ -126,7 +126,11 @@ func ansprechen(l:Passant)->void:
 	else:t=Gerede.satz(l)
 	ruf(l,t,maxf(2.6,t.length()*.065))
 	if l.t==Passant.T.STEHT and l.rolle in ["bewohner","passant"]:l.fig.spiele("reden1",.3);get_tree().create_timer(3.4,false).timeout.connect(l.ausgeredet)
-func zeitlupe(f:float,dauer:float)->void:Engine.time_scale=f;_zl=dauer
+## Zeitlupe und kurzes Anhalten bei Treffern duerfen sich ueberlappen: Es gilt immer das langsamere, danach wieder normales Tempo
+func zeitlupe(f:float,dauer:float)->void:_zl_f=f;_zl=dauer;_frisch=true;_tempo()
+func anhalten(dauer:float)->void:_an=maxf(_an,dauer);_frisch=true;_tempo()
+func normales_tempo()->void:_zl=0.0;_an=0.0;_tempo()
+func _tempo()->void:Engine.time_scale=minf(_zl_f if _zl>0.0 else 1.0,ANHALTEN if _an>0.0 else 1.0)
 func fallen_lassen(art:String,p:Vector3)->void:
 	if spieler.hat_waffe("pistole") or art!="munition":
 		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/paket.res");m.scale=Vector3.ONE*.5;welt.add_child(m);m.global_position=p+Vector3(.5,.02,.2);var d:=punkt(m,"Munition nehmen",func():pass,1.6);d.tu=func():punkt_weg(d);m.queue_free();spieler.munition+=9;Ton.spiele("nehmen",-4.0);hud.hinweis("+9 Schuss",1.8)
@@ -246,8 +250,9 @@ func spieler_ko(_art:String)->void:
 		if auftraege.aktiv:auftraege.gescheitert_still();auftraege.vorbereiten()
 		Zeit.vorstellen(2.0);var p:=Vector3(-128.5,0,188.0);p.y=welt.boden_y(p.x,p.z)+.1;spieler.aufstehen(p,-1.57);leute.alle_weg();verkehr.neu_ordnen();laeuft=true;await hud.blende(0.0,1.0);hud.hinweis("Hauke hat dich zum Bootshaus gebracht. Ruh dich aus.",4.0)
 func _process(dt:float)->void:
-	if _zl>0.0:
-		_zl-=dt/maxf(Engine.time_scale,.05);if _zl<=0.0:Engine.time_scale=1.0
+	if _frisch:_frisch=false
+	elif _zl>0.0 or _an>0.0:
+		var echt:=dt/maxf(Engine.time_scale,.05);_zl=maxf(0.0,_zl-echt);_an=maxf(0.0,_an-echt);_tempo()
 	if laeuft and spieler and not get_tree().paused:stand.zeit=float(stand.zeit)+dt
 func _physics_process(dt:float)->void:
 	if laeuft and spieler and not get_tree().paused:_fahndung_takt(dt)
@@ -256,5 +261,6 @@ func _input(e:InputEvent)->void:
 	if laeuft and not menue.offen:
 		if e.is_action_pressed("pause") and not in_gespraech:menue.pause();get_viewport().set_input_as_handled()
 		elif e.is_action_pressed("karte") and not in_gespraech:menue.karte_zeigen();get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("inventar") and not in_gespraech:menue.rucksack();get_viewport().set_input_as_handled()
 func _notification(w:int)->void:
 	if w==NOTIFICATION_WM_WINDOW_FOCUS_OUT and laeuft and menue and not menue.offen and OS.has_feature("template"):menue.pause()

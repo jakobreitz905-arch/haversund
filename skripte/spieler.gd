@@ -6,8 +6,12 @@ var kamera:Kamera
 var rennt:=false;var zielt:=false;var auto:Fahrzeug
 var _v:=Vector3.ZERO;var _luft:=0.0;var _fall_v:=0.0;var _koyote:=0.0;var _duck_toggle:=false
 var _kl:={};var _deck:={};var _deck_weg:=0.0;var _rolle_t:=0.0;var _rolle_ri:=Vector3.ZERO;var unverwundbar:=0.0
-var _kombi:=0;var _kombi_t:=0.0;var _ziel_menge:=0.0;var ziel_punkt:=Vector3.ZERO;var ziel_objekt:Object=null;var streuung:=.02
-var besitz:Array[String]=["faust"];var kaffee:=1;var geld:=40;var hat_pistole:=false
+const SCHLAG_PUFFER:=.25;var _schlag_wunsch:=0.0;var _kombi:=0;var _kombi_t:=0.0;var _ziel_menge:=0.0;var ziel_punkt:=Vector3.ZERO;var ziel_objekt:Object=null;var streuung:=.02
+var besitz:Array[String]=["faust"];var geld:=40;var hat_pistole:=false
+var rucksack:=Rucksack.new()
+var kaffee:int: # Kurzform, liegt im Rucksack
+	get:return rucksack.zahl("kaffee")
+	set(v):rucksack.setze("kaffee",v)
 var _heil:=0.0;var _ruhe_t:=0.0;var _unten:=0.0;var _interakt_t:=0.0;var naechstes:Dictionary={}
 var folge_ziel:=Vector3.INF;var folge_tempo:=1.5;var folge_fertig:=true
 var _sauf:=0.0;var letzter_boden:=Vector3.ZERO;var _boden_t:=0.0;var lampe:=false;var _lampe:SpotLight3D
@@ -28,7 +32,7 @@ func fest(ja:bool)->void:
 		if z==Z.DECKUNG:_deck_ende()
 		if z==Z.RAD:absitzen()
 		if z!=Z.AUTO and z!=Z.KO:z=Z.FEST
-		zielt=false;kamera.zielen=false;velocity=Vector3(0,velocity.y,0)
+		zielt=false;_schlag_wunsch=0.0;kamera.zielen=false;velocity=Vector3(0,velocity.y,0)
 	elif z==Z.FEST:z=Z.FREI
 	folge_ziel=Vector3.INF
 ## Fuer Zwischenszenen: zu einem Punkt gehen
@@ -38,7 +42,7 @@ func _richtung()->Vector3:
 	var g:=kamera.gier;return Basis(Vector3.UP,g)*Vector3(e.x,0,e.y)
 func _physics_process(dt:float)->void:
 	if fig==null:return
-	unverwundbar=maxf(0.0,unverwundbar-dt);_heil+=dt;_abzug-=dt;lade_takt(dt);schlag_takt(dt,2|4);_kombi_t-=dt
+	unverwundbar=maxf(0.0,unverwundbar-dt);_heil+=dt;_abzug-=dt;_schlag_wunsch-=dt;lade_takt(dt);schlag_takt(dt,2|4);_kombi_t-=dt
 	if _kombi_t<=0.0:_kombi=0
 	match z:
 		Z.FREI,Z.LUFT:_frei(dt)
@@ -60,7 +64,7 @@ func _frei(dt:float)->void:
 	var ri:=_richtung();var st:=minf(ri.length(),1.0);var boden:=is_on_floor()
 	if boden:_koyote=.12;_boden_t+=dt
 	else:_koyote-=dt;_boden_t=0.0
-	if boden and _boden_t>.5:letzter_boden=global_position
+	if boden and _boden_t>.5 and global_position.y>-.4:letzter_boden=global_position
 	_zielen_pruefen(dt)
 	# Ducken und Rennen
 	if Eingabe.eben("ducken"):_duck_toggle=not _duck_toggle
@@ -111,7 +115,7 @@ func _frei(dt:float)->void:
 	_kaempfen();_anim(dt,h);schritte(dt,h.length())
 	if h.length()>4.6:laerm_schritt(dt,14.0)
 	elif h.length()>2.2 and geduckt<.5:laerm_schritt(dt,7.0)
-	if Eingabe.eben("kaffee"):trinke()
+	if Eingabe.eben("kaffee"):staerken()
 	if Eingabe.eben("licht"):lampe=not lampe;_lampe.visible=lampe;Ton.spiele("klick",-8.0)
 	if lampe:_lampe.light_energy=.05*Zeit.vor
 var _lt:=0.0
@@ -174,8 +178,10 @@ func _kaempfen()->void:
 	if Eingabe.eben("waffe"):waffe_weiter()
 	for i in 3:if Eingabe.eben("waffe%d"%(i+1)) and i<besitz.size():waffe_nehmen(besitz[i])
 	if Eingabe.eben("laden"):lade()
-	var an:=Eingabe.eben("schlagen") or (Eingabe.eben("schiessen") and not zielt)
+	# Etwas zu frueh gedrueckt zaehlt auch: Der Schlag folgt, sobald der vorige zu Ende ist
+	if Eingabe.eben("schlagen") or (Eingabe.eben("schiessen") and not zielt):_schlag_wunsch=SCHLAG_PUFFER
 	if zielt:
+		_schlag_wunsch=0.0
 		if Eingabe.eben("schiessen"):_abzug=.2
 		if _abzug>0.0 and _schuss_t<=0.0 and lade_t<=0.0:
 			_abzug=0.0
@@ -184,7 +190,8 @@ func _kaempfen()->void:
 			_zielpunkt();var h:=schuss(ziel_punkt,streuung,1|2|4|8);streuung=minf(streuung+.022,.07);kamera.neig+=.012;kamera.gier+=randf_range(-.006,.006);kamera.ruck(.12);Eingabe.ruettle(.3,.5,.10);Spiel.schuss_gefallen.emit(global_position)
 			if h.get("mensch",false):Spiel.hud.treffer(h.get("kopf",false))
 		return
-	if an and _schlag_t<=.14 and _taumel<=.1:
+	if _schlag_wunsch>0.0 and _schlag_t<=.14 and _taumel<=.1:
+		_schlag_wunsch=0.0
 		var g:=_gegner_vorn(3.1);var s:=1.0
 		if g:
 			schau(g.global_position);rotation.y=lerp_angle(rotation.y,ziel_blick,.75);var d:=g.global_position-global_position;d.y=0
@@ -195,15 +202,20 @@ func _kaempfen()->void:
 		else:
 			_kombi+=1;schlage("schlag2" if _kombi%2==0 else "schlag1",WAFFEN.faust.schaden*s*(1.5 if _kombi%3==0 else 1.0),WAFFEN.faust.weite)
 		_kombi_t=1.1;laerm(6.0)
-func schlag_traf()->void:kamera.ruck(.16);Eingabe.ruettle(.4,.7,.12);Spiel.hud.treffer(false)
+## Je schwerer der Treffer, desto laenger haelt das Bild an
+func schlag_traf()->void:
+	var schwer:=waffe=="brecheisen" or _kombi%3==0
+	kamera.ruck(.3 if schwer else .16);Eingabe.ruettle(.4,.9 if schwer else .7,.16 if schwer else .12);Spiel.anhalten(.07 if schwer else .045);Spiel.hud.treffer(false)
 func waffe_weiter()->void:var i:=besitz.find(waffe);waffe_nehmen(besitz[(i+1)%besitz.size()]);Ton.spiele("klick",-10.0)
 func gib(n:String,mun:=0)->void:
 	if not n in besitz:besitz.append(n)
 	if n=="pistole":munition+=mun
 func hat_waffe(n:String)->bool:return n in besitz
-func trinke()->void:
-	if kaffee<=0 or leben>=leben_max or z==Z.AUTO:return
-	kaffee-=1;leben=minf(leben_max,leben+45.0);Ton.spiele("trinken",-4.0);fig.tu("aufheben",1.1);Spiel.hud.hinweis("Heißer Kaffee: Das tut gut.",2.5)
+func staerken()->void:benutze(rucksack.schnell())
+## Etwas aus dem Rucksack verbrauchen. Bei vollem Leben bleibt es, wo es ist.
+func benutze(id:String)->bool:
+	if ko or z==Z.AUTO or leben>=leben_max or not rucksack.verbrauche(id):return false
+	var d:Dictionary=Rucksack.DINGE[id];leben=minf(leben_max,leben+float(d.heilt));Ton.spiele(d.ton,-4.0);fig.tu("aufheben",1.1);Spiel.hud.hinweis(d.satz,2.5);return true
 func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if ko or unverwundbar>0.0 or z==Z.FEST or z==Z.ROLLE:return
 	_heil=0.0;kamera.ruck(clampf(m*.018,.12,.6));Eingabe.ruettle(.5,.9,.18)
@@ -323,7 +335,7 @@ func _deckung(dt:float)->void:
 		if Input.is_action_just_pressed("springen") and _klettern_pruefen(false):_deck={};return
 		_deck_ende();return
 	if Eingabe.eben("rolle"):_deck={};_rolle_start(ri);return
-	_kaempfen();_anim(dt,Vector3(velocity.x,0,velocity.z));schritte(dt,Vector2(velocity.x,velocity.z).length());if Eingabe.eben("kaffee"):trinke()
+	_kaempfen();_anim(dt,Vector3(velocity.x,0,velocity.z));schritte(dt,Vector2(velocity.x,velocity.z).length());if Eingabe.eben("kaffee"):staerken()
 # ---- Fahrzeug ------------------------------------------------------------
 func einsteigen(f:Fahrzeug)->void:
 	if z==Z.AUTO or f==null:return

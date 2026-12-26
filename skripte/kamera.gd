@@ -44,7 +44,7 @@ func _process(dt:float)->void:
 	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.85 if zielen else 1.5)
 	if nw!=_nw:_nw=nw;RenderingServer.global_shader_parameter_set("nah_weg",nw)
 	if _ruck>.001:
-		var k:=_ruck*_ruck;c.rotate_object_local(Vector3.RIGHT,sin(_t*47.0)*.022*k);c.rotate_object_local(Vector3.UP,sin(_t*39.0+1.3)*.022*k);c.rotate_object_local(Vector3.BACK,sin(_t*31.0+2.1)*.03*k);_ruck=maxf(0.0,_ruck-dt*1.9)
+		var k:=_ruck*_ruck*Einstellungen.wackeln;c.rotate_object_local(Vector3.RIGHT,sin(_t*47.0)*.022*k);c.rotate_object_local(Vector3.UP,sin(_t*39.0+1.3)*.022*k);c.rotate_object_local(Vector3.BACK,sin(_t*31.0+2.1)*.03*k);_ruck=maxf(0.0,_ruck-dt*1.9)
 	_auge(dt)
 func _eingabe(dt:float)->void:
 	var b:=Eingabe.blick(dt)*(.55 if zielen else 1.0)

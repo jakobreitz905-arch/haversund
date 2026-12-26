@@ -132,21 +132,27 @@ func laden(l:Passant,raum:String)->void:
 				else:s.geld-=6;s.leben=s.leben_max;Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Mit Spiegelei. Frag nicht, was drin ist.",3.0)
 			elif i==1:Spiel.ruf(l,_geruecht(),6.0)
 		"fisch":
-			var i:=await a.wahl(l.name_anzeige+": „Frisch von heute früh!“",["Fischbrötchen (3 Taler, heilt etwas)","Nur schauen"])
+			var i:=await a.wahl(l.name_anzeige+": „Frisch von heute früh!“",["Fischbrötchen auf die Hand (3 Taler, heilt etwas)","Eins zum Mitnehmen (3 Taler)","Nur schauen"])
 			if i==0:
 				if s.geld<3:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
 				else:s.geld-=3;s.leben=minf(s.leben_max,s.leben+40.0);Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Vorsicht vor den Möwen. Die kennen meine Tüten.",3.0)
+			elif i==1:
+				if s.rucksack.voll("broetchen"):Spiel.ruf(l,"Drei Stück im Rucksack? Das riecht man bis Dänemark.",3.0)
+				elif s.geld<3:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
+				else:s.geld-=3;s.rucksack.nimm("broetchen");Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Eingepackt. Heute noch essen, nicht morgen.",3.0);Spiel.hud.hinweis("Fischbrötchen ×%d im Rucksack."%s.rucksack.zahl("broetchen"),3.0)
 		"schiff":
 			var o:=[];var c:=[]
 			if not s.hat_waffe("brecheisen"):o.append("Brecheisen (35 Taler)");c.append("eisen")
 			if s.hat_waffe("pistole"):o.append("12 Schuss Munition (15 Taler)");c.append("mun")
+			if not s.rucksack.voll("verband"):o.append("Verbandszeug (12 Taler, heilt vollständig)");c.append("verband")
 			o.append("Taschenlampe? Hast du. Was noch?" if o.is_empty() else "Nichts, danke");var i:=await a.wahl("Herr Quast: „Alles, was schwimmt oder schwimmen soll.“",o)
 			if i<c.size() and i>=0:
-				var preis:int=35 if c[i]=="eisen" else 15
+				var preis:int={"eisen":35,"mun":15,"verband":12}[c[i]]
 				if s.geld<preis:Spiel.ruf(l,"Das reicht nicht. Anfassen ist auch schon halb gekauft.",3.0)
 				else:
 					s.geld-=preis;Ton.spiele("kasse",-6.0)
 					if c[i]=="eisen":s.gib("brecheisen");Spiel.hud.hinweis("Brecheisen erhalten. {waffe} wechselt die Waffe.",3.5)
+					elif c[i]=="verband":s.rucksack.nimm("verband");Spiel.hud.hinweis("Verbandszeug ×%d im Rucksack."%s.rucksack.zahl("verband"),3.0)
 					else:s.gib("pistole",12);Spiel.hud.hinweis("+12 Schuss",2.0)
 		"bote":
 			if not laeufer.is_empty():Spiel.ruf(l,"Du bist ja noch da! Die Zeitung wird nicht frischer.",3.0);return
