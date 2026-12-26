@@ -148,6 +148,7 @@ func _fahre(dt:float)->void:
 	var s:=Spiel.spieler;var h:=Spiel.hud;druck("vor",false);druck("rennen",false);var a:=s.auto
 	var zp:=h._zp(h.ziele[0]) if h.ziele.size()>0 else Vector3.INF
 	if _ki==null or not is_instance_valid(_ki) or _ki.auto!=a:
+		if not a.has_meta("mess"):a.set_meta("mess",true);a.rammt.connect(_stoss.bind(a))
 		_ki=Streifenwagen.new();_ki.auto=a;_ki.modus="ziel";_ki.tempo=20.0;add_child(_ki);_ki.set_physics_process(false);_au_t=0.0
 	if zp==Vector3.INF:
 		# Flucht vor der Wache: weite Ziele anfahren
@@ -162,3 +163,7 @@ func _fahre(dt:float)->void:
 		if dz<clampf(vv*vv/13.0+5.0,8.0,26.0) and (dz<8.0 or a.linear_velocity.normalized().dot((zp-a.global_position).normalized())>.6):a.gas=-1.0 if vv>1.5 else 0.0;a.hand=vv<=1.5
 	if a and is_instance_valid(a):
 		druck("gas",a.gas>.05,clampf(a.gas,0,1));druck("bremse",a.gas<-.05,clampf(-a.gas,0,1));druck("links",a.lenk<-.03,clampf(-a.lenk,0,1));druck("rechts",a.lenk>.03,clampf(a.lenk,0,1));druck("handbremse",a.hand);a.verkehr={}
+## Protokoll der Zusammenstoesse (nur Aufprall, der Schaden macht)
+func _stoss(o:Node,rel:float,a:Fahrzeug)->void:
+	if rel<=5.0:return
+	var was:="Streife" if o is Fahrzeug and o.sirene else ("Auto" if o is Fahrzeug else ("Person" if o.has_method("schaden") else str(o.name)));print("     STOSS %s %.0f m/s bei (%.0f, %.0f), Wagen %d"%[was,rel,a.global_position.x,a.global_position.z,int(a.leben)])

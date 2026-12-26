@@ -61,6 +61,26 @@ func lauf()->void:
 					if "ssao" in q[10]:um.ssao_enabled=false
 					if "glow" in q[10]:um.glow_enabled=false
 				await warte(.6)
+			"nah":   # Nahaufnahme: nah hund|radler|ich|tier
+				var zi:Node3D=null;var ab:=3.4;var ho:=1.0;Einstellungen.set_meta("keine_ereignisse",true)
+				if q[9]=="ich":
+					var rad:=Fahrrad.neu(1,s.global_position+s.vorn()*.9,s.rotation.y,false);await warte(.4);s.aufsitzen(rad);Input.action_press("vor");await warte(2.6);Input.action_release("vor");zi=s
+				else:
+					var bd:=1e9
+					if q[9]=="hund":
+						for l in Spiel.leute.leute:
+							var dd:float=l.global_position.distance_to(s.global_position)
+							if not l is Radler and l.rolle=="passant" and l.t==Passant.T.WEG and l.partner==null and dd<bd:bd=dd;zi=l
+						if zi:Spiel.leute._hund(zi);await warte(4.0);zi=(zi as Passant).hund;ab=2.3;ho=.45
+					elif q[9]=="tier":
+						for t in get_tree().root.find_children("*","Tier",true,false):var dd:float=t.global_position.distance_to(s.global_position);if dd<bd:bd=dd;zi=t
+						ab=3.2;ho=.7
+					else:
+						for l in Spiel.leute.leute:var dd:float=l.global_position.distance_to(s.global_position);if l is Radler and dd<bd:bd=dd;zi=l
+				if zi:
+					var vz:=zi.global_basis.z;var qz:=vz.cross(Vector3.UP);var mz:=zi.global_position+Vector3.UP*ho
+					Spiel.kamera.zeige(mz+qz*ab*.92+vz*ab*.62+Vector3.UP*(.35+ho*.2),mz-Vector3.UP*ho*.12,46.0);await warte(.05)
+				else:print("SCRIPT Nahaufnahme: nichts gefunden")
 			"bahn":
 				var ba:Node3D=Spiel.verkehr.bahn;var bv:=ba.global_basis.z;var bq:=bv.cross(Vector3.UP);Spiel.kamera.zeige(ba.global_position+bv*11.0+bq*5.5+Vector3.UP*2.2,ba.global_position+Vector3.UP*1.4,55.0,false);await warte(.3)
 			"neben":   # Nebenauftrag <id> starten und <sek> Sekunden zum jeweils naechsten Ziel springen

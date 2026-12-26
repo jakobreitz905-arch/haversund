@@ -211,7 +211,8 @@ func _fracht(ab:int)->bool:
 		for i in 6:if not await a.warte(.05) or not heil.call():return false
 	Ton.musik("");a.sicher(2,b(213,238),0.0);var fr:=a.person("Frauke",b(-316,83.6),PI*.5,"stehen1");var ik:=a.person("Inken Sörgel",b(-317.4,84.6),PI*.4,"stehen1");ik.fest_y=-999.0
 	while true:
-		if s().auto==v:a._ziel("Bring den Lieferwagen zu Frauke in den Möwenweg",b(-310,80.5),{"r":7.0})
+		if s().auto==v and Spiel.fahndung>0:a._ziel("Häng erst die Stadtwache ab",Vector3.INF,{})
+		elif s().auto==v:a._ziel("Bring den Lieferwagen zu Frauke in den Möwenweg",b(-310,80.5),{"r":7.0})
 		else:a._ziel("Steig wieder in den Lieferwagen",v,{})
 		for i in 6:if not await a.warte(.05) or not heil.call():return false
 		if v.global_position.distance_to(b(-310,80.5))<9.0 and v.linear_velocity.length()<2.5 and Spiel.fahndung==0:break

@@ -414,3 +414,28 @@ func t_gehwege()->void:
 		if not da:gr.append([p,1])
 	for g in gr:print("     WEG ZU (%.1f, %.1f) %d Punkte"%[g[0].x,g[0].z,g[1]])
 	ok(gr.size()<=4,"%d Wegpunkte geprueft, %d Stellen verstellt"%[n,gr.size()])
+## Schaden am Auto: Frontal gegen die Mauer zaehlt voll, Streifen kaum
+func t_aufprall()->void:
+	Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.verkehr.aus=true;for x in get_tree().get_nodes_in_group("autos"):if x is Fahrzeug and x.global_position.distance_to(Vector3(-430,6,-300))<40.0:x.queue_free()
+	for f in [["frontal 15 m/s",0.0,15.0,5.0,60.0],["frontal 28 m/s",0.0,28.0,12.0,90.0],["gestreift 15 m/s",1.9,15.0,0.0,2.5],["Laterne an der Ecke 14 m/s",1.05,14.0,0.0,8.0]]:
+		var p:=Spiel.boden(150,-172);var v:=Fahrzeug.neu("limousine",2);Spiel.welt.add_child(v);v.global_transform=Transform3D(Basis(Vector3.UP,PI*.5),p+Vector3.UP*.15);v.reset_physics_interpolation();if not v.frei:v.befreien();await w(.8)
+		var k:=kiste(v.global_position+Vector3(-14,0,f[1]),Vector3(.3,2.4,.3) if f[1]==1.05 else Vector3(40.0 if f[1]>0.0 else .6,2.4,.8 if f[1]>0.0 else 6.0));v.linear_velocity=Vector3(-f[2],0,1.8 if f[1]>1.5 else 0.0);v.angular_velocity=Vector3.ZERO;v.sleeping=false;v.verkehr={"test":1};var t0:=v.leben;var a0:=v.global_position;var vm:=99.0;for i in 85:v.steuern(.35,0,false);await get_tree().physics_frame;vm=minf(vm,Vector2(v.linear_velocity.x,v.linear_velocity.z).length())
+		var m:=t0-v.leben
+		ok(m>=f[3] and m<=f[4] and (f[1]==0.0 or vm>7.0),"%s: Schaden %.1f, langsamstes Tempo %.1f, Weg %.1f m, quer %.1f"%[f[0],m,vm,a0.x-v.global_position.x,v.global_position.z-a0.z]);k.queue_free();v.queue_free();await w(.2)
+	Spiel.leute.aus=false;Spiel.verkehr.aus=false
+## Alle Fahrspuren abfahren: Steht irgendwo etwas auf der Fahrbahn?
+func t_fahrbahn()->void:
+	var r:=Spiel.welt.get_world_3d().direct_space_state;var k:=BoxShape3D.new();k.size=Vector3(1.84,.8,1.0);var q:=PhysicsShapeQueryParameters3D.new();q.shape=k;q.collision_mask=1;var n:=0;var gr:=[]
+	for s in Spiel.netz.spuren:
+		var l:PackedVector3Array=s.p
+		for i in range(1,l.size()):
+			var L:=l[i-1].distance_to(l[i]);if L<.05:continue
+			var m:=int(ceil(L/.8))
+			for j in m:
+				var p:=l[i-1].lerp(l[i],float(j)/m);n+=1;q.transform=Transform3D(Basis.looking_at((l[i]-l[i-1]).normalized(),Vector3.UP),Vector3(p.x,Spiel.welt.boden_y(p.x,p.z)+.95,p.z));var h:=r.intersect_shape(q,1)
+				if h.is_empty():continue
+				var da:=false
+				for g in gr:if g[0].distance_to(p)<4.0:g[1]+=1;da=true;break
+				if not da:gr.append([p,1,h[0].collider.name,h[0].shape])
+	for g in gr:print("     SPUR ZU (%.1f, %.1f) %d Punkte, %s Form %d"%[g[0].x,g[0].z,g[1],g[2],g[3]])
+	ok(gr.size()==0,"%d Spurpunkte geprueft, %d Stellen verstellt"%[n,gr.size()])

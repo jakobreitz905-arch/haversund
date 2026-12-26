@@ -16,7 +16,7 @@ static func neu(a:String,farbe:=-1)->Fahrzeug:
 func _bauen(farbe:int)->void:
 	name="Auto_"+art;mass=1650.0 if art in ["lieferwagen","rolvering","rettung","feuerwehr"] else 1200.0;collision_layer=4;collision_mask=1|2|4|8;center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM;center_of_mass=Vector3(0,.42,0);gravity_scale=1.35;linear_damp=.03;angular_damp=.9;contact_monitor=true;max_contacts_reported=4;can_sleep=true
 	var pm:=PhysicsMaterial.new();pm.friction=.25;pm.bounce=.12;physics_material_override=pm
-	var W:=float(d.W);var L:=float(d.L);var h:=float(d.h);var k:=CollisionShape3D.new();var b:=BoxShape3D.new();b.size=Vector3(W*2.0,.62,L);k.shape=b;k.position=Vector3(0,.62,0);add_child(k)
+	var W:=float(d.W);var L:=float(d.L);var h:=float(d.h);var k:=CollisionShape3D.new();k.shape=_huelle(W,L);k.position=Vector3(0,.62,0);add_child(k)
 	var k2:=CollisionShape3D.new();var b2:=BoxShape3D.new();b2.size=Vector3(W*1.6,h-.9,L*(.86 if h>1.8 else .52));k2.shape=b2;k2.position=Vector3(0,.9+(h-.9)*.5,(.0 if h>1.8 else .22));add_child(k2)
 	modell=Node3D.new();modell.name="Modell";modell.rotation.y=PI;add_child(modell);karosse=MeshInstance3D.new();karosse.mesh=load("res://stadt/vorlagen/auto_%s.res"%art);karosse.visibility_range_end=320.0;modell.add_child(karosse)
 	var c:Color=LACK[(farbe if farbe>=0 else randi())%LACK.size()]
@@ -44,6 +44,13 @@ func ausstieg()->Vector3:
 		var q:=PhysicsShapeQueryParameters3D.new();var c:=CapsuleShape3D.new();c.radius=.26;c.height=1.6;q.shape=c;q.transform=Transform3D(Basis(),h.position+Vector3.UP*.92);q.collision_mask=1|4;q.exclude=[get_rid()]
 		if sp.intersect_shape(q,1).is_empty():return h.position+Vector3.UP*.03
 	return global_position+Vector3.UP*(float(d.h)+.1)
+## Unterteil mit abgeschraegten Ecken: das Auto gleitet an Laternen und Mauerkanten ab, statt haengenzubleiben
+static func _huelle(W:float,L:float)->ConvexPolygonShape3D:
+	var pk:PackedVector3Array=[]
+	for y in [-.31,.31]:
+		for z in [-1.0,1.0]:
+			for x in [-1.0,1.0]:pk.append(Vector3(x*(W-.42),y,z*L*.5));pk.append(Vector3(x*(W-.14),y,z*(L*.5-.30)));pk.append(Vector3(x*W,y,z*(L*.5-.85)))
+	var c:=ConvexPolygonShape3D.new();c.points=pk;return c
 func befreien()->void:
 	if frei:return
 	frei=true;freeze=false;verkehr={};var v:=_alt_v;linear_velocity=v;sleeping=false
@@ -159,6 +166,10 @@ func _beruehrt(o:Node)->void:
 	if o.has_method("schaden") and not (o is Fahrzeug):
 		var v:=_alt_v.length();if v>2.6:o.schaden(v*7.5,self,"auto",global_position);rammt.emit(o,v);if fahrer is Spieler and not (o.is_in_group("gegner") and not o.is_in_group("wache")):Spiel.vergehen("ueberfahren",global_position)
 		return
+	# Gegen feste Dinge zaehlt nur, was der Aufprall wirklich abbremst: Streifen an Laterne oder Hauswand ist kein Frontalaufprall
+	if not o is Fahrzeug:
+		var ganz:=rel;rel=minf(rel,(_alt_v-linear_velocity).length()*1.25)
+		if rel<=3.5 and ganz>6.0 and _krach<=0.0:_krach=.35;Ton.spiele3d("blech",global_position,-9.0,randf_range(.7,.85),50.0);Wirkung.funken(global_position+Vector3.UP*.7,Vector3.UP)
 	if rel>3.5 and _krach<=0.0:
 		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*(.8 if fahrer is Spieler else 1.5)/robust);rammt.emit(o,rel)
 		if fahrer is Spieler:(fahrer as Spieler).kamera.ruck(clampf(rel*.035,.1,.7));Eingabe.ruettle(.5,.9,clampf(rel*.02,.08,.3))
