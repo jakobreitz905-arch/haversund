@@ -126,6 +126,9 @@ func _lage(a:Fahrzeug,dt:float)->void:
 func _fahrer(a:Fahrzeug,modell:="")->void:
 	var l:=Spiel.leute.modelle if a.art!="rolvering" else (Spiel.leute.hafen if Spiel.leute.hafen.size()>0 else Spiel.leute.modelle);if a.art=="wache":l=["Police_Male_03"]
 	var f:=Figur.neu(modell if modell!="" else l[randi()%l.size()]);var s:Array=a.d.sitz;f.position=Vector3(-float(s[0]),float(s[1])-.24,-float(s[2])+.08);a.add_child(f);f.spiele("fahren",0.0,1.0,randf());f.netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;a.insasse=f
+## Das Auto, das auf Parkplatz i steht (l: x, y, z, Drehung)
+static func parkauto(i:int,l:Array)->Fahrzeug:
+	var a:=Fahrzeug.neu(["kombi","klein","limousine","klein","kombi","lieferwagen"][hash(i*31)%6],hash(i*17)%10);a.transform=Transform3D(Basis(Vector3.UP,l[3]+PI),Vector3(l[0],l[1]+.12,l[2]));return a
 func _parken(p:Vector3)->void:
 	var n:=0
 	for i in geparkt.keys():
@@ -145,7 +148,7 @@ func _parken(p:Vector3)->void:
 		var i:int=k[1];var zu:=false
 		for a in autos:if is_instance_valid(a) and a.global_position.distance_to(k[2])<4.6:zu=true
 		if zu:continue
-		var art:String=["kombi","klein","limousine","klein","kombi","lieferwagen"][hash(i*31)%6];var a:=Fahrzeug.neu(art,hash(i*17)%10);add_child(a);a.global_transform=Transform3D(Basis(Vector3.UP,L[i][3]+PI),k[2]+Vector3.UP*.12);a.reset_physics_interpolation();a.set_meta("park",i);autos.append(a);geparkt[i]=a;n+=1
+		var a:=parkauto(i,L[i]);add_child(a);a.reset_physics_interpolation();a.set_meta("park",i);autos.append(a);geparkt[i]=a;n+=1
 		if not _erst:break
 	_erst=false
 var _erst:=true

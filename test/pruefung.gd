@@ -92,7 +92,7 @@ func t_bahn()->void:
 func t_speichern()->void:
 	var s:=Spiel.spieler;s.geld=123;s.kaffee=3;s.munition=17;s.magazin=5;Spiel.stand.flaschen=[2,5];Zeit.setze(20.5,.6,.7,.3);var p:=Spiel.boden(4.0,60.0);s.versetze(p+Vector3.UP*.1,1.0);await w(.6);Spiel.speichern();var pp:=s.global_position;s.geld=0;s.kaffee=0;s.munition=0;Zeit.setze(8.0);s.versetze(Spiel.boden(100,80),0.0);await w(.3);Spiel.neuer_stand();ok(Spiel.laden_stand(),"Datei gelesen");Spiel.anwenden_stand();await w(.6);ok(s.geld==123 and s.kaffee==3 and s.munition==17 and s.magazin==5,"Geld %d Kaffee %d Munition %d/%d"%[s.geld,s.kaffee,s.munition,s.magazin]);ok(absf(Zeit.stunde-20.5)<.1 and s.global_position.distance_to(pp)<.6,"Uhr %s, Ort %.2f m daneben"%[Zeit.uhr(),s.global_position.distance_to(pp)]);ok(Spiel.stand.flaschen.size()==2 and int(Spiel.stand.auftrag)==8 and s.hat_waffe("pistole"),"Flaschen %s, Auftrag %d, Besitz %s"%[Spiel.stand.flaschen,int(Spiel.stand.auftrag),s.besitz])
 func t_fahndung()->void:
-	var s:=Spiel.spieler;Zeit.setze(12.0);s.versetze(Spiel.boden(20,-10)+Vector3.UP*.1,0.0);await w(1.5);s.waffe_nehmen("pistole");druck("zielen");await w(.5);tipp("schiessen");await w(.5);tipp("schiessen");await w(6.0);alle_los();ok(Spiel.fahndung>=1,"Schuesse auf dem Markt: Fahndung %d"%Spiel.fahndung);var z:=0.0;var autos:=0;var wach:=0;var sch:=s.leben
+	var s:=Spiel.spieler;Spiel.fahndung_aus=false;Zeit.setze(12.0);s.versetze(Spiel.boden(20,-10)+Vector3.UP*.1,0.0);await w(1.5);s.waffe_nehmen("pistole");druck("zielen");await w(.5);tipp("schiessen");await w(.5);tipp("schiessen");await w(6.0);alle_los();ok(Spiel.fahndung>=1,"Schuesse auf dem Markt: Fahndung %d"%Spiel.fahndung);var z:=0.0;var autos:=0;var wach:=0;var sch:=s.leben
 	while z<50.0:
 		await w(1.0);z+=1.0;var nah:=0;for x in Spiel.streifen:if is_instance_valid(x) and x.auto.global_position.distance_to(s.global_position)<35.0:nah+=1
 		autos=maxi(autos,nah);nah=0;for g in Spiel.wachen:if is_instance_valid(g) and g.global_position.distance_to(s.global_position)<30.0:nah+=1
@@ -101,6 +101,47 @@ func t_fahndung()->void:
 	Spiel.fahndung_leeren();Spiel.fahndung_setzen(2);s.versetze(Spiel.boden(-243,-60)+Vector3.UP*.1,0.0);z=0.0
 	while Spiel.fahndung>0 and z<150.0:await w(1.0);z+=1.0
 	ok(Spiel.fahndung==0,"Weit weg versteckt: Fahndung nach %.0f s beendet"%z)
+## Stellt an jedem Parkplatz ein Auto ab (mit dem Abstand, den auch das Spiel einhaelt): Steht es gerade und frei?
+func t_parken()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;Spiel.verkehr.aus=true;var L:Array=Spiel.welt.daten.parken;var rest:=range(L.size());var schlecht:=0;var gut:=0;var sp:=s.get_world_3d().direct_space_state
+	while not rest.is_empty():
+		var o0:=Vector3(L[rest[0]][0],L[rest[0]][1],L[rest[0]][2]);var teil:=[];var orte:=[]
+		for i:int in rest:
+			var p:=Vector3(L[i][0],L[i][1],L[i][2])
+			if p.distance_to(o0)<70.0 and orte.all(func(q):return q.distance_to(p)>=5.6):teil.append(i);orte.append(p)
+		rest=rest.filter(func(i):return not i in teil)
+		Spiel.verkehr.neu_ordnen();s.versetze(Vector3(o0.x,o0.y+60.0,o0.z),0.0);s.z=Spieler.Z.FEST;s.set_physics_process(false);await w(.35);var a:={}   # hoch oben, damit niemand im Weg steht
+		for i:int in teil:
+			var f:=Verkehr.parkauto(i,L[i]);Spiel.verkehr.add_child(f);f.reset_physics_interpolation();a[i]=f
+			var sq:=PhysicsShapeQueryParameters3D.new();var bx:=BoxShape3D.new();bx.size=Vector3(float(f.d.W)*2.0-.1,1.0,float(f.d.L)-.1);sq.shape=bx;sq.transform=f.global_transform.translated_local(Vector3(0,.95,0));sq.collision_mask=1;f.set_meta("eng",not sp.intersect_shape(sq,1).is_empty());f.befreien()
+		await w(1.2)
+		for i:int in a:
+			var f:Fahrzeug=a[i];var p:=Vector3(L[i][0],L[i][1],L[i][2]);var weg:=Vector2(f.global_position.x-p.x,f.global_position.z-p.z).length();var h:=f.global_position.y-Spiel.welt.boden_y(f.global_position.x,f.global_position.z)
+			if f.global_basis.y.y<.965 or weg>.35 or absf(h)>.35 or f.get_meta("eng"):schlecht+=1;print("   Platz %d %s bei %s: aufrecht %.2f, verrutscht %.2f m, ueber Boden %.2f, eng %s"%[i,f.art,p.snapped(Vector3.ONE*.1),f.global_basis.y.y,weg,h,f.get_meta("eng")])
+			else:gut+=1
+			f.queue_free()
+		await w(.05)
+	Spiel.verkehr.aus=false;s.set_physics_process(true);s.z=Spieler.Z.FREI;s.versetze(Spiel.boden(20,-10)+Vector3.UP*.1,0.0);await w(.5);ok(schlecht==0,"Parkplaetze: %d gut, %d schlecht"%[gut,schlecht])
+## Ein Knopfdruck darf nicht zugleich aussteigen und wieder einsteigen, egal wann die Umgebung zuletzt abgesucht wurde
+func t_aussteigen()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;s.versetze(Spiel.boden(240,-20)+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
+	for a in Spiel.verkehr.autos:if is_instance_valid(a) and a.has_meta("park") and a.global_position.distance_to(s.global_position)<bd:bd=a.global_position.distance_to(s.global_position);best=a
+	if best==null:ok(false,"kein Auto zum Pruefen gefunden");return
+	var raus:=0;var rein:=0
+	for k in 14:
+		if s.z!=Spieler.Z.AUTO:s.einsteigen(best)
+		await w(.4);s._interakt_t=float(k)*.008-.004;tipp("aktion");await w(.25);raus+=int(s.z==Spieler.Z.FREI);await w(.6)
+		if s.z==Spieler.Z.FREI:tipp("aktion");await w(.4);rein+=int(s.z==Spieler.Z.AUTO)
+	ok(raus==14,"Aussteigen klappt in %d von 14 Faellen"%raus);ok(rein==14,"danach wieder einsteigen in %d von 14 Faellen"%rein)
+## Ein Passant direkt vor der Stossstange darf das Auto nicht aufhalten
+func t_wegda()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;s.versetze(Spiel.boden(240,-20)+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
+	for a in Spiel.verkehr.autos:if is_instance_valid(a) and a.has_meta("park") and a.global_position.distance_to(s.global_position)<bd:bd=a.global_position.distance_to(s.global_position);best=a
+	s.einsteigen(best);await w(.5);var gut:=0;var heil:=0
+	for k in 3:
+		var vor:=-best.global_basis.z;var o:Vector3=best.global_position+vor*(float(best.d.L)*.5+.45)+best.global_basis.x*(float(k)*.35-.35);var l:=Passant.neu("Male_Adult_02");Spiel.leute.add_child(l);l.setze(Vector3(o.x,Spiel.welt.boden_y(o.x,o.z),o.z),0.0);l.steh("stehen1");Spiel.leute.leute.append(l);await w(.2)
+		var p0:=best.global_position;druck("gas");await w(1.6);druck("gas",false);gut+=int(best.global_position.distance_to(p0)>3.0);heil+=int(not l.ko);druck("handbremse");await w(1.2);druck("handbremse",false);l.queue_free()
+	alle_los();ok(gut==3 and heil==3,"Passant macht Platz: %d von 3 Mal frei gefahren, %d von 3 unverletzt"%[gut,heil])
 func t_auto()->void:
 	var s:=Spiel.spieler;Spiel.fahndung_aus=true;Spiel.fahndung_leeren();var n:=0
 	for v in 40:
@@ -113,6 +154,10 @@ func t_auto()->void:
 			var qq:=PhysicsRayQueryParameters3D.create(p0+Vector3.UP*.7,p0+Vector3.UP*.7-s.auto.global_basis.z*20.0,5,[s.auto.get_rid()]);var tr:=s.get_world_3d().direct_space_state.intersect_ray(qq);fr=99.0 if tr.is_empty() else tr.position.distance_to(p0)-float(s.auto.d.L)*.5
 		druck("gas");druck("links");await w(.9);druck("links",false);druck("rechts");await w(.8);druck("rechts",false);
 		for i in 150:await get_tree().physics_frame;v1=maxf(v1,s.auto.linear_velocity.length())
+		if v1<4.0 and fr>6.0:   # was steht im Weg?
+			print("   Auto ",s.auto.name," bei ",s.auto.global_position.snapped(Vector3.ONE*.1)," aufrecht %.2f Bodenhoehe %.2f"%[s.auto.global_basis.y.y,Spiel.welt.boden_y(s.auto.global_position.x,s.auto.global_position.z)])
+			var sq:=PhysicsShapeQueryParameters3D.new();var bx:=BoxShape3D.new();bx.size=Vector3(float(s.auto.d.W)*2.0+1.2,2.0,float(s.auto.d.L)+1.6);sq.shape=bx;sq.transform=s.auto.global_transform.translated_local(Vector3(0,1.1,0));sq.collision_mask=0xffff;sq.exclude=[s.auto.get_rid()]
+			for h:Dictionary in s.get_world_3d().direct_space_state.intersect_shape(sq,12):var c:Node3D=h.collider;print("   im Weg: ",c.name," ",c.get_class()," Ebene ",c.collision_layer," bei ",(s.auto.to_local(c.global_position)).snapped(Vector3.ONE*.1)," ",c.get("art")," ",c.get_script().get_global_name() if c.get_script() else "")
 		var weit:=s.auto.global_position.distance_to(p0);druck("gas",false);druck("bremse");await w(3.5);druck("bremse",false);var v2:=s.auto.linear_velocity.length();druck("handbremse");await w(1.5);alle_los();tipp("aktion");await w(1.0);ok((v1>4.0 or fr<6.0) and s.z==Spieler.Z.FREI,"%s (%.1f m Platz nach vorn): %.0f m gefahren, %.0f km/h, dann %.0f km/h, ausgestiegen: %s"%[best.art,fr,weit,v1*3.6,v2*3.6,Spieler.Z.keys()[s.z]]);n+=1;if n>=4:break
 	ok(n>=4,"%d Autos gefahren"%n);Spiel.fahndung_aus=false
 func t_orte()->void:

@@ -109,10 +109,19 @@ func _physics_process(dt:float)->void:
 		apply_central_force(-up*absf(vf)*22.0)
 		if up.y<.5 and v.length()<1.0:_umdrehen(dt)
 	if global_position.y<-.2:_im_wasser(dt)
+	if fahrer is Spieler and absf(gas)>.1 and absf(vf)<3.0:_weg_da(vor*signf(gas))
 	_rad_dreh+=vf*dt/rr;_rad_bilder(dt);_ton(dt,vf);_alt_v=v
 	if leben<45.0:
 		_rauch_t-=dt
 		if _rauch_t<=0.0:_rauch_t=.25+leben*.012;Wirkung.rauch(global_position+vor*(float(d.L)*.40)+up*.95)
+var _weg_t:=0.0
+## Leute dicht vor dem anfahrenden Auto bitten, zur Seite zu gehen (sonst stuenden sie wie eine Wand)
+func _weg_da(vor:Vector3)->void:
+	_weg_t-=get_physics_process_delta_time()
+	if _weg_t>0.0:return
+	_weg_t=.1;var o:=global_position+vor*(float(d.L)*.5+.7)
+	for l in get_tree().get_nodes_in_group("leute"):
+		if l.has_method("weiche") and absf(l.global_position.y-global_position.y)<1.5 and Vector2(l.global_position.x-o.x,l.global_position.z-o.z).length()<float(d.W)+.9:l.weiche(self,vor)
 var _um:=0.0
 func _umdrehen(dt:float)->void:
 	_um+=dt

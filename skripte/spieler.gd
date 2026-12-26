@@ -327,6 +327,7 @@ func einsteigen(f:Fahrzeug)->void:
 func aussteigen(sofort:=false)->void:
 	if auto==null:return
 	var f:=auto;auto=null;f.fahrer_raus();fig.koerper.hand_menge=0.0;collision_layer=2;kaps.disabled=false
+	naechstes={};_interakt_t=.3   # sonst steigt derselbe Knopfdruck gleich wieder ein
 	var p:=f.ausstieg();global_position=p;var g:=atan2(f.global_basis.z.x,f.global_basis.z.z);rotation=Vector3(0,g,0);ziel_blick=g;z=Z.FREI;fig.zustand("",.25);velocity=f.linear_velocity*(.0 if sofort else .25);velocity.y=0;reset_physics_interpolation();kamera.ziel=self;kamera.modus=Kamera.M.FOLGEN
 var _klemmt:=0.0
 ## Setzt ein festgefahrenes Auto auf die naechste freie Stelle der Fahrbahn

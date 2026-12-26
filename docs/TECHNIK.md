@@ -70,9 +70,12 @@ werkzeuge/skripte/bots.sh "a ab=0 bis=2"           # Testspieler spielt die Auft
 werkzeuge/skripte/pruefung.sh "bewegung" "auto"    # einzelne Prüfungen
 werkzeuge/skripte/zeichenzeit.sh                   # Zeichenzeit an zehn Orten vergleichen
 werkzeuge/skripte/ausgabe.sh Haversund-Mac.zip     # Mac-App erzeugen
+werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
 Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt`
+
+**Selbstprüfung der Stadt:** Beim Bauen meldet das Programm Löcher im Boden, schwebende Gegenstände und ungültige Ecken. Erst wenn dort „alle Ecken gueltig“ steht, ist die Stadt in Ordnung.
 
 **Grenzen dieser Tests:** Sie laufen ohne Grafikkarte. Sie zeigen, dass alles durchspielbar ist und wie es aussieht, aber nicht, wie schnell es auf dem Mac läuft.
 

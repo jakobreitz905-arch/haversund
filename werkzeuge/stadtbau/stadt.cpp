@@ -8,6 +8,7 @@ struct Parkplatz{V3 p;float dreh;int typ;};vector<Parkplatz> PARK;
 struct Fleck{string name;V3 p;string art;};vector<Fleck> ORTSMARKEN;
 static Welt W;static Plan P;static PathsD BELEGT,SCHIFFE;static vector<PathD> HAUSGRUND;static FILE*fPlan=nullptr;static vector<array<float,7>> VERDECKER;
 struct Kreis{V2 c;float r;};static vector<Kreis> KREISE;static PathsD SPERRE;
+struct Garten{Xf f;float W,D,gw,zaun,tuer;Rng z;};static vector<Garten> GAERTEN;static PathsD EINFAHRT;   // Vorort: Gaerten, dazu Einfahrten und Wege zur Haustuer
 inline float hg(float x,float z){return H(x,z)+.12f;}
 Teil&neu(const string&n,V3 o,float reich=0){Teil t;t.name=n;t.org=o;t.zelle=zelleVon(o.x,o.z);t.reichweite=reich;W.teile.push_back(t);return W.teile.back();}
 void umrissMerken(const Xf&f,float w,float d,char art,float h=0){PathD p;for(auto q:{f.p(0,0,0),f.p(w,0,0),f.p(w,0,-d),f.p(0,0,-d)})p.push_back(PointD(q.x,q.z));HAUSGRUND.push_back(p);(art=='S'?SCHIFFE:BELEGT).push_back(C2::Area(p)<0?PathD(p.rbegin(),p.rend()):p);fprintf(fPlan,"haus %c",art);for(auto&q:p)fprintf(fPlan," %.2f %.2f",q.x,q.y);fprintf(fPlan,"\n");V3 m=f.p(w/2,0,-d/2);KREISE.push_back({V2(m.x,m.z),.5f*hypotf(w,d)*.93f});(void)h;}

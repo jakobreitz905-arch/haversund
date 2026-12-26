@@ -32,6 +32,8 @@ func _physics_process(dt:float)->void:
 	if _n%10==0:
 		var c:=get_viewport().get_camera_3d();if c:fern=c.global_position.distance_to(global_position);fig.fern=fern
 	if ko:return
+	if _weich_t>0.0:
+		_weich_t-=dt;var u:=clampf(1.0-_weich_t/.55,0.0,1.0);global_position=_weich_von.lerp(_weich_nach,u*u*(3.0-2.0*u));_y=global_position.y
 	if dreht:rotation.y=lerp_angle(rotation.y,ziel_blick,1.0-exp(-dt*6.0));if absf(angle_difference(rotation.y,ziel_blick))<.03:dreht=false
 	if t==T.STEHT:return
 	if t==T.FLIEHT:
@@ -85,6 +87,15 @@ func _umsehen(f:Vector3)->void:
 	# Blick zum Spieler, wenn er nah vorbeigeht
 	if fern<9.0 and sp and sp.global_position.distance_to(global_position)<4.5:fig.koerper.blick_ziel=sp.kopf()
 	else:fig.koerper.blick_ziel=Vector3.INF
+## Einem anrollenden Auto aus dem Weg gehen: zur naeheren Seite, bis die Bahn frei ist
+func weiche(f:Fahrzeug,vor:Vector3)->void:
+	if ko or _weich_t>0.0:return
+	var d:=global_position-f.global_position;d.y=0;var re:=vor.cross(Vector3.UP).normalized();var s:=signf(d.dot(re)) if absf(d.dot(re))>.02 else 1.0;var weit:=float(f.d.W)+.62-absf(d.dot(re))
+	if weit<=0.0:return
+	_weich_t=.55;f.add_collision_exception_with(self);get_tree().create_timer(1.6,false).timeout.connect(func():if is_instance_valid(f) and is_instance_valid(self):f.remove_collision_exception_with(self))
+	_weich_von=global_position;_weich_nach=global_position+re*s*weit;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z);schau(f.global_position)
+	if _gruss<=0.0:_gruss=7.0;Spiel.ruf(self,["Ist ja gut, ich geh ja schon!","He, ich stehe hier!","Langsam! Ich habe Füße.","Moment, Moment!","Fahr doch nicht so dicht auf!"][randi()%5])
+var _weich_t:=0.0;var _weich_von:=Vector3.ZERO;var _weich_nach:=Vector3.ZERO
 func fliehe(vor:Vector3)->void:
 	if ko or unverletzlich or t==T.ROLLE:return
 	_aufbrechen()
