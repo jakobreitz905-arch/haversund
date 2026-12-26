@@ -387,3 +387,10 @@ func t_steg()->void:
 			var x:=-337.0+i*.5;var e:=r.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,6.0,z),Vector3(x,-3.0,z),1));t+=" %.1f:%s"%[x,"%.1f"%e.position.y if not e.is_empty() else "-"]
 		print("     z %.0f"%z,t)
 	ok(true,"Steg")
+## Spielstand mit Nebenauftraegen, und ein alter Stand aus Version 0.1 ohne die neuen Felder
+func t_altstand()->void:
+	var s:=Spiel.spieler;s.versetze(Spiel.boden(4.0,60.0)+Vector3.UP*.1,0.0);await w(.4);Spiel.stand.neben={"rennen":2,"post":1};Spiel.stand["rad_eigen"]=true;Spiel.stand["ansehen"]=7;Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand()
+	ok(Spiel.neben.stand("rennen")==2 and Spiel.neben.stand("post")==1 and Spiel.stand.get("rad_eigen",false) and int(Spiel.stand.ansehen)==7,"Nebenauftraege, eigenes Rad und Ansehen gespeichert und geladen")
+	var j:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Spiel.DATEI));for k in ["neben","rad_eigen","ansehen","unfug","meldungen","hilfen"]:j.erase(k)
+	j["auftrag"]=3;var f:=FileAccess.open(Spiel.DATEI,FileAccess.WRITE);f.store_string(JSON.stringify(j));f.close();Spiel.neuer_stand();ok(Spiel.laden_stand() and int(Spiel.stand.auftrag)==3,"Alter Stand gelesen, Auftrag 3");Spiel.anwenden_stand();Spiel.neben.alle_weg();await w(3.0)
+	ok(Spiel.neben.stand("rennen")==0 and Spiel.neben.uebersicht()!="" and Gerede.schlagzeilen().size()>2,"Alter Stand: Nebenauftraege beginnen von vorn, Zeitung in Ordnung")
