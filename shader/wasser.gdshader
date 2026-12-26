@@ -22,6 +22,6 @@ void fragment(){
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.0)).xyz);vec3 rf=reflect(-v,n);rf.y=abs(rf.y);IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(ort_spiegel(o,rf,ROUGHNESS),1.0);
 	EMISSION=tages.z>.001?lampen_glanz(wpos,n,v,.17)*tages.z*(1.0-sch):vec3(0.0);
 	ALPHA=clamp(max(1.0-exp(-tiefe*1.5),f)+sch,0.0,1.0)*smoothstep(0.0,.05,tiefe);
-	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,dist));FOG=nebel(wpos,CAMERA_POSITION_WORLD);
+	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,dist));FOG=nebel(wpos,CAMERA_POSITION_WORLD);VORBELICHTET
 }
 #include "res://shader/licht.gdshaderinc"

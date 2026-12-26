@@ -13,5 +13,5 @@ void fragment(){
 #else
 	vec3 e=c*30.0*tages.z*(art>254.0?1.0:(art==220.0?.12:0.0));
 #endif
-	vec4 f=nebel(wpos,CAMERA_POSITION_WORLD);ALBEDO=mix(aus+e,f.rgb,f.a);
+	vec4 f=nebel(wpos,CAMERA_POSITION_WORLD);ALBEDO=mix(aus+e,f.rgb,f.a);VORBELICHTET_FLACH
 }

@@ -14,5 +14,5 @@ void vertex(){
 }
 void fragment(){
 	float l=length(q);float ring=smoothstep(.62,.84,l)*smoothstep(1.0,.90,l);float kern=smoothstep(.45,.0,l)*smoothstep(.22,.0,alter)*1.6;
-	ALBEDO=farbe;ALPHA=clamp((ring*(1.0-alter)+kern)*.55,0.0,1.0);
+	ALBEDO=farbe;VORBELICHTET_FLACH ALPHA=clamp((ring*(1.0-alter)+kern)*.55,0.0,1.0);
 }

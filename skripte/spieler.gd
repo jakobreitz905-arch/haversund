@@ -111,6 +111,7 @@ func _frei(dt:float)->void:
 	elif h.length()>2.2 and geduckt<.5:laerm_schritt(dt,7.0)
 	if Eingabe.eben("kaffee"):trinke()
 	if Eingabe.eben("licht"):lampe=not lampe;_lampe.visible=lampe;Ton.spiele("klick",-8.0)
+	if lampe:_lampe.light_energy=.05*Zeit.vor
 var _lt:=0.0
 func laerm_schritt(dt:float,w:float)->void:
 	_lt-=dt

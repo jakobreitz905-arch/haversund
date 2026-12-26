@@ -21,4 +21,4 @@ func _ready()->void:
 	_l=SpotLight3D.new();_l.spot_range=170.0;_l.spot_angle=7.0;_l.spot_attenuation=.7;_l.light_color=Color(1,.92,.74);_l.rotation.x=-.12;_l.shadow_enabled=false;add_child(_l)
 func _process(dt:float)->void:
 	var nacht:=smoothstep(.02,.09,Zeit.lampen);staerke=move_toward(staerke,nacht,dt*.35);visible=staerke>.01;if not visible:return
-	rotation.y=wrapf(rotation.y+dt*.42,-PI,PI);var b:=1.0/maxf(Zeit.belichtung*Zeit.anpassung,1.0);_mat.set_shader_parameter("s",staerke*b*1.5);(_k.material_override as StandardMaterial3D).albedo_color=Color(1,.93,.76)*(b*9.0*staerke);_l.light_energy=staerke*b*26.0
+	rotation.y=wrapf(rotation.y+dt*.42,-PI,PI);var b:=Zeit.vor/maxf(Zeit.belichtung*Zeit.anpassung,1.0);_mat.set_shader_parameter("s",staerke*b*1.5);(_k.material_override as StandardMaterial3D).albedo_color=Color(1,.93,.76)*(b*9.0*staerke);_l.light_energy=staerke*b*26.0

@@ -154,6 +154,10 @@ nah_weg={
 "type": "float",
 "value": 1.35
 }
+vorbelichtung={
+"type": "float",
+"value": 1.0
+}
 wind_wert={
 "type": "vec4",
 "value": Vector4(0.6, 0.3, 0, 0.3)

@@ -74,13 +74,13 @@ void fragment(){
 	if(nass>.05&&oben>.5&&tages.z>.001)EMISSION=lampen_glanz(wpos,wn,wv,max(rau,.09))*tages.z*mix(.5,1.0,pf);
 	else if(met>.5||werte.w>.5)EMISSION=lampen_glanz(wpos,wn,wv,max(rau,.16))*tages.z;
 #endif
-	ALBEDO=clamp(alb,vec3(0.0),vec3(.92));ROUGHNESS=rau;METALLIC=met;SPECULAR=.5;AO=ao;AO_LIGHT_AFFECT=.35;
+	alb/=1.0+max(max(alb.r,max(alb.g,alb.b))-.42,0.0)*.62;ALBEDO=clamp(alb,vec3(0.0),vec3(.92));ROUGHNESS=rau;METALLIC=met;SPECULAR=.5;AO=ao;AO_LIGHT_AFFECT=.35;
 	IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(L*mix(1.0,ao,.7),1.0);
 	float dist=length(VERTEX);sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,dist));
 #ifdef RAUM
 	sonne_sicht=1.0;
 #else
-	vec4 f=nebel(wpos,CAMERA_POSITION_WORLD);FOG=f;
+	vec4 f=nebel(wpos,CAMERA_POSITION_WORLD);FOG=f;VORBELICHTET
 #endif
 }
 #include "res://shader/licht.gdshaderinc"

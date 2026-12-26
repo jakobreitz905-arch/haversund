@@ -129,7 +129,7 @@ func _rad_bilder(_dt:float)->void:
 		var b:=Basis(Vector3.UP,(-_lw if i<2 else 0.0))*Basis(Vector3.RIGHT,_rad_dreh);if i%2==1:b=b*Basis(Vector3.UP,PI)
 		m.basis=b.scaled_local(Vector3.ONE*(rr/.32))
 	var blink:=1.0 if blinker!=0 and fmod(_t,.8)<.42 else 0.0;karosse.set_instance_shader_parameter("lichter",Vector4(1.0 if licht_an else 0.0,1.0 if _brems else 0.0,blink,1.0 if blaulicht else 0.0))
-	for l in _strahl:l.visible=licht_an and fahrer!=null
+	for l in _strahl:l.visible=licht_an and fahrer!=null;l.light_energy=.07*Zeit.vor
 	modell.position=Vector3(0,0,0)
 func _ton(dt:float,vf:float)->void:
 	if _motor==null or not _motor.playing:return

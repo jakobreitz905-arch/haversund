@@ -14,5 +14,5 @@ void vertex(){
 	q=vec2(VERTEX.x*2.0,VERTEX.y);float br=da>.01?.0010+.0015*d:0.0;VERTEX=p+ax*(VERTEX.y*(.30+.24*r.z))+sei*(VERTEX.x*br*2.0);
 }
 void fragment(){
-	ALBEDO=farbe;ALPHA=(1.0-q.x*q.x)*smoothstep(0.0,.3,q.y)*smoothstep(1.0,.55,q.y)*.5;
+	ALBEDO=farbe;VORBELICHTET_FLACH ALPHA=(1.0-q.x*q.x)*smoothstep(0.0,.3,q.y)*smoothstep(1.0,.55,q.y)*.5;
 }

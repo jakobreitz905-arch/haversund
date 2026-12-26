@@ -18,6 +18,6 @@ void fragment(){
 	vec3 alb=c.rgb*pow(COLOR.rgb,vec3(2.2))*2.0;alb*=mix(1.0,.72,tages.x*.6);
 	ALBEDO=clamp(alb,vec3(0.0),vec3(.9));ROUGHNESS=.7;SPECULAR=.2;vec3 Eu=ort_diffus(o,n)*.85+umgebung(-n)*o.sicht*.22;
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.0)).xyz);IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(ort_spiegel(o,reflect(-v,n),.6)*.6,1.0);
-	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,length(VERTEX)));FOG=nebel(wpos,CAMERA_POSITION_WORLD);
+	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,length(VERTEX)));FOG=nebel(wpos,CAMERA_POSITION_WORLD);VORBELICHTET
 }
 #include "res://shader/licht.gdshaderinc"

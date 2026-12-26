@@ -26,7 +26,7 @@ void fragment(){
 	METALLIC=0.0;vec3 Eu=ort_diffus(o,n);float rand=pow(1.0-clamp(dot(n,v),0.0,1.0),3.0);Eu+=umgebung(n)*o.sicht*rand*.35;
 	Eu=mix(Eu,raumlicht.rgb*(.62+.38*n.y)+Eu*.25,raumlicht.a);
 	vec3 L=ort_spiegel(o,reflect(-v,n),ROUGHNESS)*.8;L=mix(L,raumlicht.rgb*.35,raumlicht.a);
-	IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(L,1.0);EMISSION=vec3(1.0,.12,.05)*treffer*(.03+amb_oben.g*.25);
-	AO=mix(.74,1.0,clamp(o.y*.7+.30,0.0,1.0));sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,length(VERTEX)));FOG=nebel(wpos,CAMERA_POSITION_WORLD);
+	IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(L,1.0);EMISSION=vec3(1.0,.12,.05)*treffer;
+	AO=mix(.74,1.0,clamp(o.y*.7+.30,0.0,1.0));sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,length(VERTEX)));FOG=nebel(wpos,CAMERA_POSITION_WORLD);VORBELICHTET
 }
 #include "res://shader/licht.gdshaderinc"

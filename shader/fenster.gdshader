@@ -63,6 +63,6 @@ void fragment(){
 	ALBEDO=mix(rahmen*(.72+.28*fase),vec3(0.0),glas);ROUGHNESS=mix(.42,.05,glas);METALLIC=0.0;SPECULAR=mix(.5,.62,glas);
 	AO=mix(1.0,.9,glas);vec3 L=ort_spiegel(o,rf,mix(.4,.03,glas));EMISSION=innen*glas*(1.0-fres);
 	NORMAL=normalize(mix(N,(VIEW_MATRIX*vec4(gn,0.0)).xyz,glas));IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(L,1.0);
-	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,length(VERTEX)));FOG=nebel(wpos,CAMERA_POSITION_WORLD);
+	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,length(VERTEX)));FOG=nebel(wpos,CAMERA_POSITION_WORLD);VORBELICHTET
 }
 #include "res://shader/licht.gdshaderinc"

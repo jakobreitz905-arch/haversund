@@ -34,7 +34,7 @@ func _licht_einrichten()->void:
 	himmel=Environment.new();var sk:=Sky.new();var sm:=ShaderMaterial.new();sm.shader=load("res://shader/himmel.gdshader");sk.sky_material=sm;sk.process_mode=Sky.PROCESS_MODE_INCREMENTAL;sk.radiance_size=Sky.RADIANCE_SIZE_32
 	himmel.background_mode=Environment.BG_SKY;himmel.sky=sk;himmel.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED;himmel.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	himmel.tonemap_mode=Environment.TONE_MAPPER_AGX;himmel.tonemap_white=9.0
-	himmel.glow_enabled=true;himmel.glow_intensity=.55;himmel.glow_strength=1.0;himmel.glow_bloom=.02;himmel.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN;himmel.glow_hdr_threshold=1.0;himmel.glow_hdr_scale=1.6
+	himmel.glow_enabled=true;himmel.glow_intensity=.55;himmel.glow_strength=1.0;himmel.glow_bloom=.02;himmel.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN;himmel.glow_hdr_threshold=2.1;himmel.glow_hdr_scale=2.2
 	himmel.adjustment_enabled=true;himmel.adjustment_contrast=1.06;himmel.adjustment_saturation=1.14
 	var we:=WorldEnvironment.new();we.environment=himmel;add_child(we)
 	sonne=DirectionalLight3D.new();sonne.shadow_enabled=true;sonne.directional_shadow_max_distance=95.0;sonne.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS;sonne.directional_shadow_split_1=.07;sonne.directional_shadow_split_2=.2;sonne.directional_shadow_split_3=.46;sonne.directional_shadow_blend_splits=true
