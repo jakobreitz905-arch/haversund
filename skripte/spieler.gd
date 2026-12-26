@@ -326,11 +326,24 @@ func aussteigen(sofort:=false)->void:
 	if auto==null:return
 	var f:=auto;auto=null;f.fahrer_raus();fig.koerper.hand_menge=0.0;collision_layer=2;kaps.disabled=false
 	var p:=f.ausstieg();global_position=p;var g:=atan2(f.global_basis.z.x,f.global_basis.z.z);rotation=Vector3(0,g,0);ziel_blick=g;z=Z.FREI;fig.zustand("",.25);velocity=f.linear_velocity*(.0 if sofort else .25);velocity.y=0;reset_physics_interpolation();kamera.ziel=self;kamera.modus=Kamera.M.FOLGEN
+var _klemmt:=0.0
+## Setzt ein festgefahrenes Auto auf die naechste freie Stelle der Fahrbahn
+func _auto_richten()->void:
+	var e:=Spiel.netz.naechste_spur(auto.global_position,-auto.global_basis.z);var q:PackedVector3Array=Spiel.netz.spuren[e[0]].p;var l:=0.0;for i in range(1,q.size()):l+=q[i].distance_to(q[i-1])
+	for d in [0.0,7.0,-7.0,14.0,-14.0,21.0,-21.0]:
+		var o:=clampf(float(e[1])+d,1.0,maxf(l-2.0,1.0));var p:=Verkehr.punkt(q,o);var frei:=true
+		for a in Spiel.verkehr.autos:if is_instance_valid(a) and a!=auto and a.global_position.distance_to(p)<5.5:frei=false
+		if not frei:continue
+		var r:=Verkehr.punkt(q,o+1.5)-p;auto.global_transform=Transform3D(Basis(Vector3.UP,atan2(-r.x,-r.z)),p+Vector3.UP*.35);auto.linear_velocity=Vector3.ZERO;auto.angular_velocity=Vector3.ZERO;auto.reset_physics_interpolation();_klemmt=0.0;return
 func _im_auto(dt:float)->void:
 	if not is_instance_valid(auto):aussteigen(true);return
 	var t:=auto.sitz();global_transform=t;fig.koerper.hand_l=auto.lenkrad(-1.0);fig.koerper.hand_r=auto.lenkrad(1.0);fig.koerper.hand_menge=1.0;fig.fern=1.0;kamera.auto_v=auto.linear_velocity.length()
 	auto.steuern(Eingabe.staerke("gas")-Eingabe.staerke("bremse"),Eingabe.lauf().x,Eingabe.gedrueckt("handbremse"))
 	if Eingabe.eben("hupe"):auto.hupen()
+	_klemmt=_klemmt+dt if maxf(Eingabe.staerke("gas"),Eingabe.staerke("bremse"))>.5 and auto.linear_velocity.length()<.7 else maxf(0.0,_klemmt-dt*1.5)
+	if _klemmt>2.6:
+		_klemmt=minf(_klemmt,4.0);Spiel.hud.hinweis(Eingabe.text("Festgefahren? {laden} setzt das Auto auf die Straße."),1.0)
+		if Eingabe.eben("laden"):_auto_richten()
 	if Eingabe.eben("licht"):auto.licht_an=not auto.licht_an
 	if Eingabe.eben("aktion") and auto.linear_velocity.length()<6.0 and not Spiel.auto_gesperrt:aussteigen()
 	_ruhe_t=0.0;fig.koerper.blick_ziel=Vector3.INF

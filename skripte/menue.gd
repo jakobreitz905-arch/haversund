@@ -155,7 +155,7 @@ func _malen()->void:
 		var t:=titel;bild.draw_string(h.f_titel,Vector2((g.x-h.f_titel.get_string_size(t,0,-1,62).x)*.5,120),t,HORIZONTAL_ALIGNMENT_LEFT,-1,62,Hud.HELL);_liste_malen(Vector2(g.x*.5-280,g.y-260),560.0,62.0);_fuss(g);return
 	bild.draw_rect(Rect2(0,0,g.x,g.y),Color(.02,.035,.045,.50))
 	var y:=110.0;bild.draw_rect(Rect2(80,0,breit+100,g.y),Color(.035,.055,.07,.86));bild.draw_rect(Rect2(80,0,5,g.y),Hud.SIGNAL)
-	bild.draw_string(h.f_titel,Vector2(130,y+40),titel,HORIZONTAL_ALIGNMENT_LEFT,-1,64,Hud.HELL);y+=110
+	bild.draw_string(h.f_titel,Vector2(130,y+40),titel,HORIZONTAL_ALIGNMENT_LEFT,-1,int(minf(64.0,64.0*(breit-10.0)/maxf(h.f_titel.get_string_size(titel,0,-1,64).x,1.0))),Hud.HELL);y+=110
 	if seite=="steuerung":y=_steuerung_malen(y)
 	elif seite=="messung":y=_messung_malen(y)
 	elif text_!="":
@@ -181,12 +181,13 @@ func _liste_malen(p:Vector2,b:float,zh:float)->void:
 			if an:
 				for q in [[re-6,1.0],[re-38-bw,-1.0]]:var m:=Vector2(q[0],r.position.y+r.size.y*.5);bild.draw_colored_polygon(PackedVector2Array([m+Vector2(7*q[1],0),m+Vector2(-4*q[1],-7),m+Vector2(-4*q[1],7)]),Hud.GOLD)
 func _fuss(g:Vector2)->void:
-	var t:="[%s] Auswählen   [%s] Zurück"%[Eingabe.taste("weiter") if Eingabe.controller else "Enter",Eingabe.taste("abbruch")];var b:=h.bild;h.bild=bild;h.tastentext(Vector2(130 if not seite in ["figur"] else g.x*.5-250,g.y-44),t,24,Color(Hud.HELL,.8))
+	var t:="[%s] Auswählen   [%s] Zurück"%[Eingabe.taste("weiter") if Eingabe.controller else "Enter",Eingabe.taste("abbruch")];if seite=="quellen":t="[%s] Blättern   [%s] Zurück"%["R-Stick" if Eingabe.controller else "Mausrad",Eingabe.taste("abbruch")]
+	var b:=h.bild;h.bild=bild;h.tastentext(Vector2(130 if not seite in ["figur"] else g.x*.5-250,g.y-44),t,24,Color(Hud.HELL,.8))
 	var i:=unten;if i=="" and not liste.is_empty():i=liste[wahl].get("info","")
 	if i!="":var y:=g.y-92.0;var z:=h.umbruch(h.f_text,i,23,760.0);for k in range(z.size()-1,-1,-1):h._s(h.f_text,Vector2(130,y),z[k],23,Hud.GOLD);y-=30
 	h.bild=b
 func _steuerung_malen(y:float)->float:
-	var b:=h.bild;h.bild=bild;var l:=[["bewegen","Laufen"],["blick","Kamera"],["rennen","Rennen"],["springen","Springen, klettern"],["aktion","Reden, nehmen, öffnen, einsteigen"],["ducken","Schleichen"],["schlagen","Zuschlagen (im letzten Moment: Konter)"],["rolle","Ausweichrolle"],["deckung","In Deckung gehen"],["zielen","Pistole anlegen"],["schiessen","Schießen"],["laden","Nachladen"],["waffe","Waffe wechseln"],["kaffee","Kaffee trinken (heilt)"],["licht","Taschenlampe / Scheinwerfer"],["gas","Auto: Gas"],["bremse","Auto: Bremse, rückwärts"],["handbremse","Auto: Handbremse"],["hupe","Auto: Hupe"],["karte","Karte"],["pause","Pause"]];var zh:=minf(36.0,(bild.size.y-y-210)/l.size())
+	var b:=h.bild;h.bild=bild;var l:=[["bewegen","Laufen"],["blick","Kamera"],["rennen","Rennen"],["springen","Springen, klettern"],["aktion","Reden, nehmen, öffnen, einsteigen"],["ducken","Schleichen"],["schlagen","Zuschlagen (im letzten Moment: Konter)"],["rolle","Ausweichrolle"],["deckung","In Deckung gehen"],["zielen","Pistole anlegen"],["schiessen","Schießen"],["laden","Nachladen"],["waffe","Waffe wechseln"],["kaffee","Kaffee trinken (heilt)"],["licht","Taschenlampe / Scheinwerfer"],["gas","Auto: Gas"],["bremse","Auto: Bremse, rückwärts"],["handbremse","Auto: Handbremse"],["hupe","Auto: Hupe"],["laden","Auto: auf die Straße setzen, wenn es feststeckt"],["karte","Karte"],["pause","Pause"]];var zh:=minf(36.0,(bild.size.y-y-210)/l.size())
 	for e in l:h.tastentext(Vector2(130,y+22),"["+Eingabe.taste(e[0])+"]",22,Hud.HELL);bild.draw_string(h.f_text,Vector2(400,y+22),e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(Hud.HELL,.9));y+=zh
 	h.bild=b;return y+16
 func _messung_malen(y:float)->float:

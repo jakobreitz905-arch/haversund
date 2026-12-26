@@ -47,6 +47,7 @@ func lauf()->void:
 			"fahndung":Spiel.fahndung_setzen(3);await warte(9.0)
 			"schwimmen":Input.action_press("vor");await warte(2.0)
 			"deckung":s.waffe_nehmen("pistole");Input.action_press("deckung");await warte(.1);Input.action_release("deckung");await warte(.8)
+			"laden":Spiel.menue._lad=.62;await warte(.2)
 			"karte":Spiel.menue.karte_zeigen();await warte(.4)
 			"pause":Spiel.menue.pause();await warte(.4)
 			"seite":Spiel.menue.pause();await warte(.2);Spiel.menue.auf(q[9]);await warte(.4)
@@ -70,6 +71,7 @@ func lauf()->void:
 		if s.z==Spieler.Z.AUTO:s.aussteigen(true)
 		if bef in ["gespraech","zettel","wahl"]:Spiel.auftraege.abbruch();Spiel.hud.zettel_={};Spiel.hud.wahl_={};Spiel.in_gespraech=false;Eingabe.gesperrt=false;s.fest(false)
 		if bef in ["sturm","blitz"]:Zeit.sturm=0.0;Zeit.blitz=0.0
+		if bef=="laden":Spiel.menue._lad=-1.0
 		if bef=="fahndung":Spiel.fahndung_leeren()
 		s.waffe_nehmen("faust")
 		for g in e:

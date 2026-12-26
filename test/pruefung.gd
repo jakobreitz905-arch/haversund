@@ -168,18 +168,6 @@ func t_flaschen()->void:
 	ok(Spiel.stand.flaschen.size()==12,"%d von 12 gefunden, Geld %d"%[Spiel.stand.flaschen.size(),s.geld])
 
 func t_klemmt()->void:
-	var s:=Spiel.spieler;Spiel.fahndung_aus=true;var o:=Spiel.boden(240.0,-20.0);s.versetze(o+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
-	for a in Spiel.verkehr.autos:if is_instance_valid(a) and a.has_meta("park") and a.global_position.distance_to(o)<bd:bd=a.global_position.distance_to(o);best=a
-	var f:=best;print("Auto ",f.art," ",f.global_position," Drehung ",rad_to_deg(f.rotation.y)," vorn ",-f.global_basis.z," leben ",f.leben," masse ",f.mass)
-	for a in Spiel.verkehr.autos:if is_instance_valid(a) and a!=f and a.global_position.distance_to(f.global_position)<14.0:print("  Nachbar ",a.art," ",f.global_transform.affine_inverse()*a.global_position)
-	var se:=f.global_transform*Vector3(-float(f.d.W)-.7,0,.2);se.y=Spiel.welt.boden_y(se.x,se.z);s.versetze(se+Vector3.UP*.1,0.0);await w(.6);tipp("aktion");await w(1.4);print("Zustand ",Spieler.Z.keys()[s.z]," Auto ",s.auto.art if s.auto else "-"," dieses ",s.auto==f);if s.auto==null:return
-	f=s.auto;f.contact_monitor=true;f.max_contacts_reported=8;druck("gas")
-	for i in 14:
-		await w(.3);var na:=[];for b in f.get_colliding_bodies():na.append(str(b.name)+":"+b.get_class())
-		print("  %.1f s Ort %s v %.2f m/s kraft %.0f gas %.2f Kontakte %s"%[i*.3+.3,f.global_position.snapped(Vector3.ONE*.01),f.linear_velocity.length(),f.gas,Eingabe.staerke("gas"),na])
-	var sp:=f.get_world_3d().direct_space_state
-	for h in [.12,.3,.6,1.0]:
-		var l:="  Hoehe %.2f: "%h
-		for w_ in range(0,360,30):
-			var r:=Basis(Vector3.UP,deg_to_rad(float(w_)))*(-f.global_basis.z);var q:=PhysicsRayQueryParameters3D.create(f.global_position+Vector3.UP*h,f.global_position+Vector3.UP*h+r*6.0,0xffffffff,[f.get_rid()]);var t0:=sp.intersect_ray(q);l+="%d:%s "%[w_,"-" if t0.is_empty() else "%.1f %s"%[t0.position.distance_to(f.global_position),t0.collider.name]]
-		print(l)
+	# Auto gegen eine Hauswand setzen, festfahren, zuruecksetzen, weiterfahren
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;s.versetze(Spiel.boden(-30.0,184.0)+Vector3.UP*.1,0.0);await w(1.0);var f:=Fahrzeug.neu("kombi",1);Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_transform=Transform3D(Basis(),Spiel.boden(-30.0,172.5)+Vector3.UP*.2);await w(.5);s.einsteigen(f);await w(.3);druck("gas");await w(4.5);var p0:=f.global_position;ok(f.linear_velocity.length()<.7 and s._klemmt>2.0,"Auto steckt an der Wand fest bei %s, Uhr %.1f s"%[p0.snapped(Vector3.ONE*.1),s._klemmt])
+	tipp("laden");await w(.4);var p1:=f.global_position;var e:=Spiel.netz.naechste_spur(p1);ok(p1.distance_to(p0)>.8,"Zurueckgesetzt nach %s"%p1.snapped(Vector3.ONE*.1));await w(3.0);ok(f.global_position.distance_to(p1)>8.0,"Faehrt weiter: %.0f m, %.0f km/h"%[f.global_position.distance_to(p1),f.tacho()]);alle_los();s.aussteigen(true)
