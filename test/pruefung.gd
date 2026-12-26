@@ -166,7 +166,7 @@ func t_flaschen()->void:
 		var k:=Spiel.netz.gehknoten(p);var a:=Spiel.netz.gehn[k];if i==1:a=Vector3(-331,3.1,300)
 		s.versetze(a+Vector3.UP*.2,0.0);await w(1.5);var wn:=0
 		while Navi.aktuell.punkt(p).distance_to(p)>4.0 and wn<12:wn+=1;await w(.5) # nach dem Versetzen laedt das Wegenetz erst nach
-		var t0:=t;var da:=await hin(p,1.0,45.0);await w(.3);var tx:=str(s.naechstes.get("text","-"));var g:=s.geld;var wo:=s.global_position;await taste(KEY_E);await w(1.4);var auf:=not Spiel.hud.zettel_.is_empty();await taste(KEY_E);await w(1.2);ok(da and auf and s.geld==g+15,"%s: in %.0f s, Abstand %.1f m, '%s', Zettel %s, +%d Taler"%[f[2],t-t0,Vector2(wo.x-p.x,wo.z-p.z).length(),tx,auf,s.geld-g])
+		var t0:=t;var da:=await hin(p,1.0,45.0);await w(.3);var tx:=str(s.naechstes.get("text","-"));var g:=s.geld;var wo:=s.global_position;await taste(KEY_E);await w(1.4);var auf:=not Spiel.hud.zettel_.is_empty();await taste(KEY_E);await w(1.2);ok(da and auf and s.geld==g+(265 if Spiel.stand.flaschen.size()==12 else 15),"%s: in %.0f s, Abstand %.1f m, '%s', Zettel %s, +%d Taler"%[f[2],t-t0,Vector2(wo.x-p.x,wo.z-p.z).length(),tx,auf,s.geld-g])
 	ok(Spiel.stand.flaschen.size()==12,"%d von 12 gefunden, Geld %d"%[Spiel.stand.flaschen.size(),s.geld])
 
 func t_klemmt()->void:

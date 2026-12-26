@@ -38,7 +38,11 @@ for(size_t i=0;i<zu.size();i++)if(zu[i])sicht[i]=.1f;
   Netz&Z=S.t.s[LAUBWERK];Netz&K=PROTO[pi].t.s[LAUBWERK];Netz&w=PROTO[pi].t.s[WELT];Rng r(pi+5);
   {map<uint32_t,uint32_t> um;for(int l=0;l<3;l++)for(uint32_t v:w.i[l]){auto it=um.find(v);if(it==um.end()){Ecke e=w.v[v];e.c0[0]=e.c0[1]=e.c0[2]=0;Z.v.push_back(e);it=um.insert({v,(uint32_t)Z.v.size()-1}).first;}Z.i[l].push_back(it->second);}}
   map<uint32_t,array<uint32_t,2>> fertig;for(int l=0;l<3;l++)for(size_t j=0;j+5<K.i[l].size();j+=6){uint32_t k=K.i[l][j];vorher+=l==0?2:0;auto it=fertig.find(k);if(it==fertig.end()){const Ecke E0=K.v[k],E1=K.v[k+1],E2=K.v[k+2],E3=K.v[k+3];int c=E0.c0[0];vector<V2> P;
-    if(c==4)P={V2(.5f,0),V2(.79f,.24f),V2(.5f,.96f),V2(.21f,.24f)};else if(c<=3||c==5||c==8||c==11||c==14){float R=(c==0||c==2||c==8||c==14)?.45f:.40f,a0=r.f()*6.28f;for(int i=0;i<6;i++){float a=a0+i*PI/3,q=R*r.r(.82f,1.14f);P.push_back(V2(.5f+cosf(a)*q,.5f+sinf(a)*q));}}else P={V2(.08f,0),V2(.92f,0),V2(.78f,.55f),V2(.22f,.55f)};
+    if(c==4)P={V2(.5f,0),V2(.80f,.13f),V2(.72f,.45f),V2(.5f,.97f),V2(.28f,.45f),V2(.20f,.13f)};else if(c==14)P={V2(.02f,1),V2(.05f,.42f),V2(.45f,.24f),V2(.86f,.70f),V2(.99f,1)};else if(c==15)P={V2(.10f,.02f),V2(.90f,.02f),V2(.5f,.98f)};
+    else if(c<=3||c==5||c==8||c==11){float R=(c==0||c==2||c==8)?.44f:(c==5?.36f:.39f),a0=r.f()*6.28f;for(int i=0;i<6;i++){float a=a0+i*PI/3,q=R*r.r(.82f,1.14f);P.push_back(V2(.5f+cosf(a)*q,.5f+sinf(a)*q));}}else P={V2(.08f,0),V2(.92f,0),V2(.78f,.55f),V2(.22f,.55f)};
+    // Karten, die nur einen Ausschnitt des Feldes zeigen: Vieleck auf v0..v1 beschneiden und auf die Karte umrechnen
+    {float v0=E0.uv.y,v1=E2.uv.y;if(v0>.001f||v1<.999f){for(int k2=0;k2<2;k2++){vector<V2> Q;float g=k2?v1:v0;auto in=[&](V2 q){return k2?q.y<=g:q.y>=g;};for(size_t i=0;i<P.size();i++){V2 A=P[i],C=P[(i+1)%P.size()];if(in(A))Q.push_back(A);if(in(A)!=in(C))Q.push_back(A+(C-A)*((g-A.y)/(C.y-A.y)));}P=Q;}for(auto&q:P)q.y=(q.y-v0)/(v1-v0);}}
+    if(P.size()<3){P={V2(.4f,0),V2(.6f,0),V2(.5f,.2f)};}
     uint32_t b=Z.v.size();for(V2 q:P){Ecke e=E0;e.p=E0.p+(E1.p-E0.p)*q.x+(E3.p-E0.p)*q.y;e.uv=q;e.c0[1]=(uint8_t)lroundf(E0.c0[1]+(E2.c0[1]-(float)E0.c0[1])*q.y);Z.v.push_back(e);}it=fertig.insert({k,{b,(uint32_t)P.size()}}).first;}
     for(uint32_t i=1;i+1<it->second[1];i++){Z.i[l].push_back(it->second[0]);Z.i[l].push_back(it->second[0]+i);Z.i[l].push_back(it->second[0]+i+1);if(l==0)nachher++;}}
   PROTO.push_back(S);nf++;}

@@ -44,7 +44,7 @@ def zweigwerk(F,n,form,L,B,farben,R=.40,ast=(74,58,40),gruppe=5,haengt=0):
                 c=farben[int(F.u(0,len(farben)-.01))];xx,yy=x+F.u(-.02,.02),y+F.u(-.02,.02)
                 if math.hypot(xx+math.cos(w)*l-.5,yy+math.sin(w)*l-.5)>.485:continue
                 blatt(F,xx,yy,w,l,B*F.u(.85,1.15),mal(c,F.u(.86,1.12)),form,True,hell)
-def laub0(F):zweigwerk(F,300,'oval',.072,.040,[(76,104,38),(88,118,44),(66,94,36),(104,128,50)])
+def laub0(F):zweigwerk(F,150,'oval',.072,.040,[(76,104,38),(88,118,44),(66,94,36),(104,128,50)])
 def bluete(F):
     zweigwerk(F,130,'oval',.068,.036,[(84,116,46),(98,128,54)])
     for i in range(330):
@@ -52,8 +52,8 @@ def bluete(F):
         for k in range(5):
             w=k*2*math.pi/5+a;F.poly([(x+math.cos(w)*r+math.cos(t)*r*.72,y+math.sin(w)*r+math.sin(t)*r*.72) for t in np.linspace(0,6.283,9)],mal((238,214,220),h*F.u(.94,1.04)))
         F.poly([(x+math.cos(t)*r*.35,y+math.sin(t)*r*.35) for t in np.linspace(0,6.283,7)],(206,164,92))
-def linde(F):zweigwerk(F,250,'herz',.064,.060,[(78,110,40),(92,124,46),(70,100,38),(112,136,56)],gruppe=4)
-def birke(F):zweigwerk(F,300,'raute',.046,.035,[(98,124,46),(114,138,54),(86,112,42),(132,146,60)],gruppe=5,haengt=.45)
+def linde(F):zweigwerk(F,118,'herz',.064,.060,[(78,110,40),(92,124,46),(70,100,38),(112,136,56)],gruppe=4)
+def birke(F):zweigwerk(F,185,'raute',.044,.034,[(98,124,46),(114,138,54),(86,112,42),(132,146,60)],gruppe=5,haengt=.45)
 def nadelast(F,x,y,w,L,n,nl,c,dick=.0032,ast=(70,50,34),spreiz=.95):
     dx,dy=math.cos(w),math.sin(w);F.lin([(x,y),(x+dx*L,y+dy*L)],.0060,ast)
     for i in range(n):
@@ -62,23 +62,53 @@ def nadelast(F,x,y,w,L,n,nl,c,dick=.0032,ast=(70,50,34),spreiz=.95):
             a=w+s*(spreiz-.35*t)+F.u(-.16,.16);l=nl*(1-.45*t)*F.u(.8,1.15);px,py=x+dx*L*t,y+dy*L*t
             F.lin([(px,py),(px+math.cos(a)*l,py+math.sin(a)*l)],dick,mal(c,F.u(.72,1.18)))
 def fichte(F):
-    # Zweig waechst von unten (y=1) nach oben
-    F.lin([(.5,1.0),(.5,.06)],.011,(72,52,36))
-    for lage,h in((0,.66),(1,1.0)):
-        for i in range(13):
-            t=i/13
+    # Zweig von oben gesehen, waechst von unten (y=1) nach oben. Zwischen den Seitentrieben bleiben echte Luecken, sonst wird er in der Ferne zur Platte
+    F.lin([(.5,1.0),(.5,.05)],.010,(66,48,34))
+    for lage,h in((0,.60),(1,1.0)):
+        n=10
+        for i in range(n):
+            t=(i+(.5 if lage==0 else 0))/n
             for s in(-1,1):
-                y=.99-.90*t+F.u(-.012,.012);L=(.36*(1-t)**.8+.05)*F.u(.62,1.12)*(1 if lage else 1.0);w=-math.pi/2+s*(.86-.22*t+F.u(-.10,.10))
-                nadelast(F,.5,y,w,L,int(30*L/.45)+6,.046,mal((56,82,46),h),.0040)
-                for q in(.34,.60):
-                    if L>.18:nadelast(F,.5+math.cos(w)*L*q,y+math.sin(w)*L*q,w-s*.62,L*.36,11,.036,mal((62,90,50),h),.0036);nadelast(F,.5+math.cos(w)*L*q,y+math.sin(w)*L*q,w+s*.62,L*.30,9,.034,mal((58,86,48),h),.0036)
-    nadelast(F,.5,.12,-math.pi/2,.09,14,.05,(70,98,54),.0038)
+                y=.965-.90*t+F.u(-.012,.012);L=(.43*(1-t)**.75+.045)*F.u(.80,1.10)*(.86 if lage==0 else 1);w=-math.pi/2+s*(.98-.30*t+F.u(-.08,.08));sp=mal((52,78,46),h)
+                nadelast(F,.5,y,w,L,int(34*L/.45)+5,.026,sp,.0046,spreiz=1.05)
+                for q,l2 in((.38,.36),(.66,.26)):
+                    if L>.16:
+                        for z in(-1,1):nadelast(F,.5+math.cos(w)*L*q,y+math.sin(w)*L*q,w+z*.72,L*l2*F.u(.8,1.1),int(20*L*l2/.16)+3,.022,mal((58,86,50),h),.0042)
+                nadelast(F,.5+math.cos(w)*L*.86,y+math.sin(w)*L*.86,w,L*.18,6,.022,mal((92,126,66),h),.0042) # helle Triebspitzen
+    nadelast(F,.5,.12,-math.pi/2,.08,10,.026,(92,126,66),.0044)
+def fichte_vorhang(F):
+    # Ast von der Seite: oben der Ast (links Stamm, rechts Spitze), daran haengen Triebe herab
+    F.lin([(0,.055),(.5,.045),(1,.075)],.012,(62,46,32))
+    for lage,h in((0,.55),(1,.80),(2,1.06)):
+        n=17
+        for i in range(n):
+            x=(i+F.u(.1,.9))/n;H=(.50+.42*math.sin(math.pi*min(1,x*.95+.12)))*(1-.62*max(0,x-.55)/.45)*F.u(.55,1.05)*(1,.88,.70)[lage];w=math.pi/2-.20+F.u(-.16,.16)
+            if x+math.cos(w)*H>.98:H=max(.10,(.98-x)/max(math.cos(w),.05))
+            H=min(H,.92);nadelast(F,x,.05,w,H,int(46*H)+4,.030,mal((50,76,45),h),.0048,spreiz=.80)
+            nadelast(F,x+math.cos(w)*H*.90,.05+math.sin(w)*H*.90,w,.05,5,.022,mal((88,120,64),h),.0044)
+        for i in range(12):x=(i+F.u(0,1))/12;nadelast(F,x,.05,-.30+F.u(-.3,.3),.085,8,.024,mal((60,90,52),h),.0046)
+def fichte_ganz(F):
+    # ganzer Baum fuer die Ferne: gestaffelte, haengende Aeste, innen dunkel, Spitzen heller
+    F.lin([(.5,1.0),(.5,.02)],.016,(58,44,32))
+    for lage,h in((0,.42),(1,.70),(2,1.0)):
+        n=27
+        for i in range(n):
+            for s in(-1,1):
+                t=min(1,max(0,(i+F.u(-.55,.55)+.3*lage)/n));y=.035+.90*t;R=(.028+.43*t**.88)*(1,.92,.80)[lage]
+                L=R*F.u(.62,1.10);steig=.16-.62*t+F.u(-.12,.12);p=[(.5+s*L*q,y-steig*L*q+.10*L*q*q*(1 if t>.3 else -.4)) for q in np.linspace(0,1,8)]
+                F.lin(p,.0056,mal((44,66,40),h))
+                for q in np.linspace(.02,1,max(5,int(L*60))):
+                    q=min(1,max(0,q+F.u(-.03,.03)));k=min(6,int(q*7));x=p[k][0]+(p[k+1][0]-p[k][0])*(q*7-k);yy=p[k][1]+(p[k+1][1]-p[k][1])*(q*7-k);H=F.u(.020,.058)*(1-.45*q)*(.6+.6*t);c=mal((50,76,45) if q<.80 else (80,110,60),h*F.u(.72,1.22))
+                    F.lin([(x,yy),(x+s*H*F.u(-.1,.6),yy+H)],.0058,c);F.lin([(x,yy),(x+s*H*F.u(.3,.8),yy-H*F.u(.0,.4))],.0046,c)
+    F.lin([(.5,.06),(.5,.004)],.006,(80,110,60))
 def kiefer(F):
-    for lage,h in((0,.62),(1,.85),(2,1.1)):
-        for i in range(26):
-            a=F.u(0,6.283);q=.33*math.sqrt(F.u(0,1));x,y=.5+math.cos(a)*q,.5+math.sin(a)*q
-            for k in range(62):
-                w=F.u(0,6.283);l=F.u(.07,.125);F.lin([(x,y),(x+math.cos(w)*l,y+math.sin(w)*l)],.0030,mal((70,96,62),h*F.u(.75,1.2)))
+    # lockere Nadelbueschel mit Himmel dazwischen
+    for lage,h in((0,.60),(1,.85),(2,1.12)):
+        for i in range((13,12,10)[lage]):
+            a=F.u(0,6.283);q=.35*math.sqrt(F.u(.02,1));x,y=.5+math.cos(a)*q,.5+math.sin(a)*q;w0=a+F.u(-.6,.6)
+            if lage<2:F.lin([(.5+math.cos(a)*q*.3,.5+math.sin(a)*q*.3),(x,y)],.0055,mal((92,62,40),h))
+            for k in range(46):
+                w=w0+F.u(-2.0,2.0);l=F.u(.065,.120);F.lin([(x,y),(x+math.cos(w)*l,y+math.sin(w)*l)],.0036,mal((66,94,60),h*F.u(.72,1.22)))
 def halme(F,n,hoehe,breite,farben,neig=.35,x0=.12,x1=.88,aehre=None):
     for i in range(n):
         x=F.u(x0,x1);h=hoehe*F.u(.45,1.0)*(1-.55*abs(x-.5));b=breite*F.u(.7,1.2);k=(x-.5)*neig+F.u(-.16,.16);c=mal(farben[int(F.u(0,len(farben)-.01))],F.u(.70,1.16));p=[];q=[]
@@ -108,7 +138,7 @@ def blumen(F,farben,n):
             w=j*2*math.pi/k;F.poly([(x+math.cos(w)*r*.62+math.cos(t)*r*.5,y+math.sin(w)*r*.45+math.sin(t)*r*.42) for t in np.linspace(0,6.283,9)],mal(c,F.u(.82,1.05)))
         F.poly([(x+math.cos(t)*r*.34,y+math.sin(t)*r*.27) for t in np.linspace(0,6.283,9)],(216,172,52) if k==11 else mal(c,.45))
 def welk(F):zweigwerk(F,190,'oval',.066,.036,[(150,98,42),(168,118,50),(128,80,38),(180,140,62)],gruppe=3)
-Z=[laub0,bluete,linde,birke,fichte,kiefer,gras,duene,efeu,farn,schilf,welk,lambda F:blumen(F,[(240,236,228),(226,190,60)],26),lambda F:blumen(F,[(188,44,34),(86,96,186),(204,60,44)],26),efeu,gras]
+Z=[laub0,bluete,linde,birke,fichte,kiefer,gras,duene,efeu,farn,schilf,welk,lambda F:blumen(F,[(240,236,228),(226,190,60)],26),lambda F:blumen(F,[(188,44,34),(86,96,186),(204,60,44)],26),fichte_vorhang,fichte_ganz]
 def main():
     A=np.zeros((C*4,C*4,4),np.float32)
     for n,f in enumerate(Z):
@@ -116,7 +146,8 @@ def main():
         al=a[...,3:4];rgb=a[...,:3]*al
         rgb=rgb.reshape(C,S,C,S,3).mean((1,3));al=al.reshape(C,S,C,S,1).mean((1,3));col=rgb/np.maximum(al,1e-4)
         # Rand der Zelle freihalten (unten duerfen Halme anstossen)
-        al[:3]=0;al[:,:3]=0;al[:,-3:]=0
+        al[:3]=0
+        if n!=14:al[:,:3]=0;al[:,-3:]=0
         if n not in(4,6,7,9,10,12,13,15):al[-3:]=0
         # Farbe unter durchsichtige Bereiche ziehen
         fest=al[...,0]>.35;idx=ndimage.distance_transform_edt(~fest,return_distances=False,return_indices=True);voll=col[idx[0],idx[1]];w=np.clip(ndimage.distance_transform_edt(~fest)/60,0,1)[...,None];voll=voll*(1-w)+col[fest].mean(0)*w
