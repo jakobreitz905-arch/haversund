@@ -1,0 +1,3 @@
+#include "haus.h"
+vector<Lampe> LAMPEN;map<string,Bild> BILDER;
+int main(){Rng r(3);long ges=0;for(int laden=0;laden<3;laden++)for(int roof=0;roof<3;roof++){Teil T;Bau B;B.T=&T;HP h;h.W=8.6f;h.bays=3;h.fl=2;h.roof=roof;h.laden=laden;h.schildN="kaffee";h.markise=laden>0;h.kaesten=true;h.gauben=roof==0?2:0;h.seed=5+roof;if(roof==2)h.wand=Mat(PUTZ,V3(.5f,.3f,.15f)),h.bogen=0;Xf f;haus(B,f,h);printf("laden %d dach %d:",laden,roof);for(int s=0;s<FLAECHEN;s++)printf(" [%zu E %zu/%zu/%zu D]",T.s[s].v.size(),T.s[s].i[0].size()/3,T.s[s].i[1].size()/3,T.s[s].i[2].size()/3);printf(" Lampen %zu\n",LAMPEN.size());LAMPEN.clear();}}

@@ -1,0 +1,7 @@
+.godot/
+*.tmp
+/build/
+/ausgabe/
+werkzeuge/stadtbau/stadtbau
+__pycache__/
+.DS_Store

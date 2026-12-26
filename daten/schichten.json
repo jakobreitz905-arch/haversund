@@ -1,0 +1,530 @@
+[
+{
+"name": "ZIEGEL_ROT",
+"quelle": "brick_wall_006",
+"meter": 3.0,
+"metall": 0,
+"mittel": [
+0.434,
+0.193,
+0.101
+]
+},
+{
+"name": "ZIEGEL_ALT",
+"quelle": "church_bricks_03",
+"meter": 1.2000000476837158,
+"metall": 0,
+"mittel": [
+0.294,
+0.193,
+0.138
+]
+},
+{
+"name": "ZIEGEL_DUNKEL",
+"quelle": "red_brick_03",
+"meter": 1.0,
+"metall": 0,
+"mittel": [
+0.155,
+0.1,
+0.083
+]
+},
+{
+"name": "ZIEGEL_SCHWARZ",
+"quelle": "brick_wall_10",
+"meter": 1.8999998569488525,
+"metall": 0,
+"mittel": [
+0.068,
+0.041,
+0.031
+]
+},
+{
+"name": "ZIEGEL_ROST",
+"quelle": "red_bricks_04",
+"meter": 2.5,
+"metall": 0,
+"mittel": [
+0.125,
+0.05,
+0.019
+]
+},
+{
+"name": "ZIEGEL_HELL",
+"quelle": "whitewashed_brick",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "ZIEGEL_GELB",
+"quelle": "yellow_bricks",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.331,
+0.276,
+0.169
+]
+},
+{
+"name": "PUTZ",
+"quelle": "painted_plaster_wall",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "PUTZ_ALT",
+"quelle": "worn_plaster_wall",
+"meter": 1.8000000715255737,
+"metall": 0,
+"mittel": [
+0.499,
+0.499,
+0.499
+]
+},
+{
+"name": "PUTZ_WEISS",
+"quelle": "white_rough_plaster",
+"meter": 1.0,
+"metall": 0,
+"mittel": [
+0.497,
+0.492,
+0.456
+]
+},
+{
+"name": "BRETT_V",
+"quelle": "white_planks_clean",
+"meter": 1.8000000715255737,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "BRETT_H",
+"quelle": "blue_painted_planks",
+"meter": 1.0,
+"metall": 0,
+"mittel": [
+0.477,
+0.479,
+0.479
+]
+},
+{
+"name": "BRETT_GRAU",
+"quelle": "wood_planks_grey",
+"meter": 1.5,
+"metall": 0,
+"mittel": [
+0.064,
+0.061,
+0.053
+]
+},
+{
+"name": "DIELE_DUNKEL",
+"quelle": "dark_wooden_planks",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.088,
+0.069,
+0.05
+]
+},
+{
+"name": "DIELE_WARM",
+"quelle": "wood_floor_worn",
+"meter": 1.9999996423721313,
+"metall": 0,
+"mittel": [
+0.254,
+0.1,
+0.029
+]
+},
+{
+"name": "PARKETT",
+"quelle": "herringbone_parquet",
+"meter": 3.4000000953674316,
+"metall": 0,
+"mittel": [
+0.295,
+0.164,
+0.076
+]
+},
+{
+"name": "HOLZ",
+"quelle": "wood_table_worn",
+"meter": 0.5499999523162842,
+"metall": 0,
+"mittel": [
+0.499,
+0.499,
+0.499
+]
+},
+{
+"name": "DACH_ROT",
+"quelle": "ceramic_roof_01",
+"meter": 3.500000238418579,
+"metall": 0,
+"mittel": [
+0.297,
+0.193,
+0.095
+]
+},
+{
+"name": "DACH_BRAUN",
+"quelle": "roof_tiles_14",
+"meter": 1.5,
+"metall": 0,
+"mittel": [
+0.498,
+0.498,
+0.497
+]
+},
+{
+"name": "DACH_SCHIEFER",
+"quelle": "grey_roof_tiles_02",
+"meter": 1.5,
+"metall": 0,
+"mittel": [
+0.194,
+0.201,
+0.199
+]
+},
+{
+"name": "DACH_GRAU",
+"quelle": "roof_slates_03",
+"meter": 3.0,
+"metall": 0,
+"mittel": [
+0.17,
+0.163,
+0.144
+]
+},
+{
+"name": "QUADER",
+"quelle": "medieval_blocks_03",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.189,
+0.149,
+0.101
+]
+},
+{
+"name": "GRANIT",
+"quelle": "granite_tile_03",
+"meter": 1.8020000457763672,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "FELDSTEIN",
+"quelle": "rough_block_wall",
+"meter": 3.0399999618530273,
+"metall": 0,
+"mittel": [
+0.247,
+0.207,
+0.141
+]
+},
+{
+"name": "FELS",
+"quelle": "rock_face_03",
+"meter": 2.6999995708465576,
+"metall": 0,
+"mittel": [
+0.499,
+0.499,
+0.499
+]
+},
+{
+"name": "PFLASTER",
+"quelle": "cobblestone_floor_08",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.302,
+0.275,
+0.231
+]
+},
+{
+"name": "PFLASTER_DUNKEL",
+"quelle": "cobblestone_pavement",
+"meter": 2.5,
+"metall": 0,
+"mittel": [
+0.151,
+0.126,
+0.099
+]
+},
+{
+"name": "PFLASTER_ALT",
+"quelle": "cobblestone_05",
+"meter": 2.4000000953674316,
+"metall": 0,
+"mittel": [
+0.202,
+0.17,
+0.114
+]
+},
+{
+"name": "GEHWEG",
+"quelle": "concrete_pavement_02",
+"meter": 1.8000000715255737,
+"metall": 0,
+"mittel": [
+0.244,
+0.203,
+0.163
+]
+},
+{
+"name": "GEHWEG_BRAUN",
+"quelle": "concrete_pavers_02",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.17,
+0.119,
+0.082
+]
+},
+{
+"name": "KLINKER",
+"quelle": "floor_klinkers_04",
+"meter": 1.2000000476837158,
+"metall": 0,
+"mittel": [
+0.217,
+0.157,
+0.09
+]
+},
+{
+"name": "ASPHALT",
+"quelle": "asphalt_04",
+"meter": 4.039999961853027,
+"metall": 0,
+"mittel": [
+0.499,
+0.499,
+0.499
+]
+},
+{
+"name": "KIES",
+"quelle": "gravel_ground_01",
+"meter": 3.0,
+"metall": 0,
+"mittel": [
+0.298,
+0.236,
+0.151
+]
+},
+{
+"name": "SAND",
+"quelle": "damp_beach_sand",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "SAND_HELL",
+"quelle": "sand_01",
+"meter": 1.5,
+"metall": 0,
+"mittel": [
+0.382,
+0.306,
+0.162
+]
+},
+{
+"name": "LAUB",
+"quelle": "leaves_forest_ground",
+"meter": 1.2599999904632568,
+"metall": 0,
+"mittel": [
+0.198,
+0.118,
+0.046
+]
+},
+{
+"name": "WIESE",
+"quelle": "forrest_ground_01",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.292,
+0.249,
+0.12
+]
+},
+{
+"name": "ERDE",
+"quelle": "park_dirt",
+"meter": 3.0,
+"metall": 0,
+"mittel": [
+0.198,
+0.134,
+0.051
+]
+},
+{
+"name": "BETON",
+"quelle": "concrete_wall_008",
+"meter": 2.7100000381469727,
+"metall": 0,
+"mittel": [
+0.498,
+0.498,
+0.499
+]
+},
+{
+"name": "BETON_FEIN",
+"quelle": "granular_concrete",
+"meter": 2.4000000953674316,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "WELLBLECH",
+"quelle": "corrugated_iron_02",
+"meter": 2.700000047683716,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+},
+{
+"name": "ROST",
+"quelle": "rusty_metal_02",
+"meter": 1.0,
+"metall": 0,
+"mittel": [
+0.413,
+0.289,
+0.137
+]
+},
+{
+"name": "RIFFELBLECH",
+"quelle": "metal_plate",
+"meter": 0.5,
+"metall": 1,
+"mittel": [
+0.499,
+0.499,
+0.498
+]
+},
+{
+"name": "ROLLADEN",
+"quelle": "painted_metal_shutter",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.499,
+0.499,
+0.499
+]
+},
+{
+"name": "LACKMETALL",
+"quelle": "green_metal_rust",
+"meter": 1.0,
+"metall": 0,
+"mittel": [
+0.498,
+0.498,
+0.499
+]
+},
+{
+"name": "FLIESEN",
+"quelle": "floor_tiles_06",
+"meter": 3.0,
+"metall": 0,
+"mittel": [
+0.204,
+0.17,
+0.155
+]
+},
+{
+"name": "SCHACHBRETT",
+"quelle": "checkered_pavement_tiles",
+"meter": 2.0,
+"metall": 0,
+"mittel": [
+0.105,
+0.077,
+0.053
+]
+},
+{
+"name": "GLATT",
+"quelle": null,
+"meter": 1.0,
+"metall": 0,
+"mittel": [
+0.5,
+0.5,
+0.5
+]
+}
+]
