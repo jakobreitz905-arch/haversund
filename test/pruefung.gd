@@ -439,3 +439,25 @@ func t_fahrbahn()->void:
 				if not da:gr.append([p,1,h[0].collider.name,h[0].shape])
 	for g in gr:print("     SPUR ZU (%.1f, %.1f) %d Punkte, %s Form %d"%[g[0].x,g[0].z,g[1],g[2],g[3]])
 	ok(gr.size()==0,"%d Spurpunkte geprueft, %d Stellen verstellt"%[n,gr.size()])
+## Fahren die Autos im Verkehr ruckfrei? Groesster Sprung je Bild gegenueber dem eigenen Tempo
+func t_ruck()->void:
+	Spiel.verkehr.aus=false;Zeit.setze(15.0);var alt:={};var gr:=0.0;var viele:=0;var n:=0;var wo:=Vector3.ZERO;var dreh:=0.0;var rr:=0.0;var nr:=0
+	for ort_ in [Vector2(110,90),Vector2(-120,-76),Vector2(-300,-60)]:
+		Spiel.spieler.versetze(Spiel.boden(ort_.x,ort_.y)+Vector3.UP*.1,0.0);Spiel.verkehr.neu_ordnen();await w(.5);alt.clear()
+		for i in 1100:
+			await get_tree().physics_frame
+			for a in Spiel.verkehr.autos:
+				if not is_instance_valid(a) or a.frei or not a.verkehr.has("v") or a.verkehr.is_empty():continue
+				var k:int=a.get_instance_id();var p:Vector3=a.global_position;var g:float=a.global_rotation.y
+				if alt.has(k) and alt[k][2]==i-1:
+					var s:float=alt[k][0].distance_to(p)*60.0-float(a.verkehr.v);n+=1;if s>4.0:viele+=1
+					if s>gr and s<4000.0:gr=s;wo=p
+					dreh=maxf(dreh,absf(angle_difference(g,alt[k][1])))
+				alt[k]=[p,g,i]
+			for l in Spiel.leute.leute:
+				if not l is Radler or not l.faehrt:continue
+				var k2:int=l.get_instance_id();var p2:Vector3=l.global_position
+				if alt.has(k2) and alt[k2][2]==i-1:var s2:float=alt[k2][0].distance_to(p2)*60.0-l.v;nr+=1;if s2<4000.0:rr=maxf(rr,s2)
+				alt[k2]=[p2,0.0,i]
+	ok(rr<4.0,"Radfahrer: %d Schritte, hoechstens %.1f m/s zu viel"%[nr,rr])
+	ok(gr<6.0,"%d Schritte, groesster Sprung %.2f m (%.0f m/s zu viel) bei %s, %d Spruenge, groesste Drehung %.1f Grad je Bild"%[n,gr/60.0,gr,wo.snapped(Vector3.ONE*.1),viele,rad_to_deg(dreh)])

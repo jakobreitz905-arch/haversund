@@ -204,7 +204,7 @@ func _fracht(ab:int)->bool:
 	else:v=a.auto("rolvering",b(213,234),PI*.5);v.kraft=6400.0;v.robust=1.8;s().versetze(b(213,237.5)+Vector3.UP*.05,0.0);s().einsteigen(v);v.licht_an=true
 	Spiel.fahndung_aus=false;Ton.musik("jagd");Spiel.letzter_ort=v.global_position
 	if not await a.warte(2.0):return false
-	Spiel.ruf(s(),"",.1);a.rede([["Funk der Stadtwache","An alle Streifen: Lieferwagen der Reederei gestohlen. Anhalten. Befehl von Wachführer Janssen."]]);Spiel.fahndung_setzen(3);var heil:=_heil.bind(v)
+	Spiel.ruf(s(),"",.1);a.rede([["Funk der Stadtwache","An alle Streifen: Lieferwagen der Reederei gestohlen. Anhalten. Befehl von Wachführer Janssen."]]);Spiel.fahndung_setzen(3);Spiel._wt=10.0;var heil:=_heil.bind(v)
 	while Spiel.fahndung>0:
 		if s().auto==v:a._ziel("Häng die Stadtwache ab. Fahr schnell, bieg oft ab",Vector3.INF,{})
 		else:a._ziel("Steig wieder in den Lieferwagen",v,{})

@@ -8,9 +8,15 @@ static func rad_bauen(farbe:int)->Node3D:
 	var k:=Node3D.new();k.name="Rad";k.add_child(Requisit.mesh("radl%d"%farbe,90.0));for x in [["V",-.54],["H",.54]]:var m:=Requisit.mesh("radl_rad",70.0);m.name=x[0];m.position=Vector3(0,RADIUS,x[1]);k.add_child(m)
 	var t:=Requisit.mesh("radl_kurbel",45.0);t.name="K";t.position=Vector3(0,.285,.11);k.add_child(t);return k
 func auf_spur(i:int,s0:float)->void:
-	spur=i;weg=Spiel.netz.spuren[i].p;s=s0;L=Spiel.netz.spuren[i].l;kreuzung=false;_versatz();_waehle();t=T.WEG;v=tempo_rad;fig.spiele("rad",0.0,1.0,randf());_lage(0.0);reset_physics_interpolation()
+	spur=i;weg=Spiel.netz.spuren[i].p;s=s0;L=Spiel.netz.spuren[i].l;kreuzung=false;_pn=[];_versatz();_off=_off_z;_waehle();t=T.WEG;v=tempo_rad;fig.spiele("rad",0.0,1.0,randf());_lage(0.0);reset_physics_interpolation()
+var _off_z:=0.0;var _pn:PackedVector3Array=[]
+## Punkt voraus, auch ueber die Naht zwischen Spur und Kurve hinweg
+func _auf(u:float)->Vector3:
+	if u<=L or naechste<0:return Verkehr.punkt(weg,u)
+	if _pn.is_empty():_pn=Spiel.netz.spuren[naechste].p if kreuzung else Spiel.verkehr._bogen(spur,naechste)
+	return Verkehr.punkt(_pn,u-L)
 func _versatz()->void:
-	var x:Dictionary=Spiel.netz.spuren[spur];var st:Dictionary=Spiel.welt.daten.strassen[x.s];_off=float(st.fahr)-.5-(2.12 if st.name=="Am Kai" else float(st.fahr)*.5)
+	var x:Dictionary=Spiel.netz.spuren[spur];var st:Dictionary=Spiel.welt.daten.strassen[x.s];_off_z=float(st.fahr)-.5-(2.12 if st.name=="Am Kai" else float(st.fahr)*.5)
 func _waehle()->void:var f:Array=Spiel.netz.spuren[spur].folge;naechste=f[randi()%f.size()] if f.size()>0 else -1
 func _physics_process(dt:float)->void:
 	if not faehrt:super(dt);return
@@ -25,13 +31,13 @@ func _physics_process(dt:float)->void:
 	elif v>2.0:_stand=0.0
 	v=move_toward(v,soll,dt*(3.4 if soll<v else 1.5));s+=v*dt
 	if s>=L:
-		s-=L
+		s-=L;_pn=[]
 		if kreuzung:kreuzung=false;spur=naechste;weg=Spiel.netz.spuren[spur].p;L=Spiel.netz.spuren[spur].l;_versatz();_waehle()
 		elif naechste<0:s=L
-		else:kreuzung=true;weg=Spiel.netz.bogen(spur,naechste);L=Netz.l3(weg)
+		else:kreuzung=true;weg=Spiel.verkehr._bogen(spur,naechste);L=Netz.l3(weg)
 	_lage(dt)
 func _lage(dt:float)->void:
-	var a:=Verkehr.punkt(weg,s);var b:=Verkehr.punkt(weg,s+1.1);var x:=(b-a);if x.length()<.05:return
+	_off=move_toward(_off,_off_z,dt*.9);var a:=_auf(s);var b:=_auf(s+1.1);var x:=(b-a);if x.length()<.05:return
 	x=x.normalized();var fl:=Vector3(x.x,0,x.z).normalized();var o:=(a+b)*.5+fl.cross(Vector3.UP)*_off;o.y=(a.y+b.y)*.5;var gier:=atan2(-fl.x,-fl.z)
 	if dt>0.0:
 		var alt:=rotation.y;rotation.y=lerp_angle(rotation.y,gier,1.0-exp(-dt*9.0));global_position=Vector3(lerpf(global_position.x,o.x,1.0-exp(-dt*12.0)),o.y,lerpf(global_position.z,o.z,1.0-exp(-dt*12.0)));fig.rotation.z=lerpf(fig.rotation.z,clampf(angle_difference(alt,rotation.y)/dt*v*.075,-.3,.3),1.0-exp(-dt*5.0));fig.rotation.x=atan2(x.y,Vector2(x.x,x.z).length())

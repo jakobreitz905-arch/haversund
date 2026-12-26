@@ -63,6 +63,16 @@ static func punkt(p:PackedVector3Array,s:float)->Vector3:
 		var d:=p[k].distance_to(p[k-1]);if s<=d:return p[k-1].lerp(p[k],s/maxf(d,.001))
 		s-=d
 	return p[p.size()-1]+(p[p.size()-1]-p[p.size()-2]).normalized()*s
+func _bogen(i:int,j:int)->PackedVector3Array:
+	var b:=netz.bogen(i,j);var a:PackedVector3Array=netz.spuren[i].p;b.insert(0,a[a.size()-1]);b.append(netz.spuren[j].p[0]);return b
+## Punkt auf dem Weg eines Autos, auch ueber die Naht zwischen Spur und Kurve hinweg: Vorder- und Hinterachse duerfen auf verschiedenen Stuecken stehen
+func _auf(v:Dictionary,s:float)->Vector3:
+	if s<0.0 and v.has("p0"):return punkt(v.p0,maxf(0.0,float(v.L0)+s))
+	var L:float=v.get("L",0.0);if L==0.0:L=Netz.l3(v.p);v["L"]=L
+	if s>L and v.naechste>=0:
+		if not v.has("pn") or v.get("pn_k",-1)!=v.naechste:v["pn"]=_bogen(v.spur,v.naechste) if v.knoten<0 else netz.spuren[v.naechste].p;v["pn_k"]=v.naechste
+		return punkt(v.pn,s-L)
+	return punkt(v.p,s)
 func _freigeben(a:Fahrzeug)->void:
 	for k in belegt.keys():if belegt[k]==a:belegt.erase(k)
 func _hindernis(a:Fahrzeug,f:Vector3,weit:float)->float:
@@ -107,8 +117,8 @@ func _fahre(a:Fahrzeug,dt:float)->void:
 	var ist:float=v.v;v.v=move_toward(ist,v.get("soll",5.0),dt*(3.6 if v.get("soll",5.0)<ist else 2.3));a._brems=v.v<ist-.02 or v.v<.3;v.s+=v.v*dt
 	if v.s>=L:
 		if v.naechste<0:v.s=L;return
-		v.s-=L
-		if v.knoten<0:v.knoten=netz.spuren[v.spur].b;v.p=netz.bogen(v.spur,v.naechste);v.L=0.0
+		v.s-=L;v["p0"]=v.p;v["L0"]=L;v.erase("pn")
+		if v.knoten<0:v.knoten=netz.spuren[v.spur].b;v.p=_bogen(v.spur,v.naechste);v.L=0.0
 		else:
 			if belegt.get(v.knoten)==a:belegt.erase(v.knoten)
 			v.knoten=-1;v.spur=v.naechste;v.p=netz.spuren[v.spur].p.duplicate();v.L=0.0;a.blinker=0;_waehle(a);a.blinker=0;v.warte=0.0
@@ -116,13 +126,13 @@ func _fahre(a:Fahrzeug,dt:float)->void:
 		var d1:=_ri_ende(netz.spuren[v.spur].p);var d2:Vector3=(netz.spuren[v.naechste].p[1]-netz.spuren[v.naechste].p[0]).normalized();var k:=d1.cross(d2).y;a.blinker=1 if k>.4 else (-1 if k<-.4 else 0)
 	_lage(a,dt)
 func _lage(a:Fahrzeug,dt:float)->void:
-	var v:=a.verkehr;var p:PackedVector3Array=v.p;var vo:=punkt(p,v.s+float(a.d.radV));var hi:=punkt(p,v.s+float(a.d.radH));var x:=(vo-hi).normalized();if x.length()<.5:return
+	var v:=a.verkehr;var vo:=_auf(v,v.s+float(a.d.radV));var hi:=_auf(v,v.s+float(a.d.radH));var nv:=_auf(v,v.s+float(a.d.radV)+1.2);var x:=(vo-hi).normalized();if x.length()<.5:return
 	var pl:float=v.get("platz",0.0);var qa:float=v.get("quer",0.0);var qh:float=v.get("quer_h",0.0)
 	if pl>0.0:v["platz"]=pl-dt
 	if pl>0.0 or absf(qa)>.001 or absf(qh)>.001:
 		qa=move_toward(qa,-.62 if pl>0.0 else 0.0,dt*minf(.75,float(v.v)*.12));qh=lerpf(qh,qa,1.0-exp(-dt*float(v.v)*.5));v["quer"]=qa;v["quer_h"]=qh;var rr:=x.cross(Vector3.UP);vo+=rr*qa;hi+=rr*qh;x=(vo-hi).normalized()
-	var alt:=a.global_position;var m:=hi-x*float(a.d.radH);var b:=Basis.looking_at(x,Vector3.UP);a._lw=lerpf(a._lw,clampf(angle_difference(atan2(-x.x,-x.z),atan2(-(punkt(p,v.s+float(a.d.radV)+1.2)-vo).x,-(punkt(p,v.s+float(a.d.radV)+1.2)-vo).z))*-1.6,-.55,.55),.2);a.global_transform=Transform3D(b,m)
-	if dt>0.0:a._alt_v=(m-alt)/dt;a._rad_dreh+=v.v*dt/float(a.d.rr);a._t+=dt
+	var alt:=a.global_position;var m:=hi-x*float(a.d.radH);var b:=Basis.looking_at(x,Vector3.UP);a._lw=lerpf(a._lw,clampf(angle_difference(atan2(-x.x,-x.z),atan2(-(nv-vo).x,-(nv-vo).z))*-1.6,-.55,.55),.2);a.global_transform=Transform3D(b,m)
+	if dt>0.0:a._alt_v=((m-alt)/dt).limit_length(float(v.v)*1.1+.6);a._rad_dreh+=v.v*dt/float(a.d.rr);a._t+=dt
 	var c:=get_viewport().get_camera_3d();var fern:=c.global_position.distance_to(m) if c else 99.0
 	if fern<70.0 or _n%6==0:a._rad_bilder(dt)
 	if _n%20==0:

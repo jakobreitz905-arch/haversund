@@ -35,6 +35,7 @@ Die wichtigsten Skripte:
 | `neben.gd`, `nebenakte.gd` | Auftraggeber und Ablauf der 14 Nebenaufträge |
 | `radler.gd`, `fahrrad.gd` | Radfahrer im Verkehr und das eigene Fahrrad |
 | `tier.gd`, `fauna.gd` | Tiere und Vögel |
+| `gras.gd` | Rasen aus einzelnen Halmen rund um die Kamera, gelesen aus `stadt/rasen.res` |
 | `geheimnisse.gd` | Flaschenposten, Läden, Botengänge |
 | `hud.gd`, `menue.gd` | Anzeigen und Menüs |
 | `einstellungen.gd` | Qualitätsstufen, automatische Auflösung, Startwache |
@@ -42,6 +43,7 @@ Die wichtigsten Skripte:
 ## Wie die Bildrate gehalten wird
 
 - **Drei Detailstufen** je Bauteil, dazu Fernansichten ganzer Häuserblöcke.
+- **Rasen nur in der Nähe:** Halme stehen bis 14 m (Mittel), 22 m (Hoch) oder 40 m (Sehr hoch) um die Kamera, auf „Niedrig“ gar nicht.
 - **Automatische Auflösung:** Das 3D-Bild wird je nach Last kleiner oder größer gerechnet, Schrift und Anzeigen bleiben scharf.
 - **Vorberechnetes Licht:** Umgebungslicht und Lampen stecken in einem Lichtraum, nur Sonne und wenige Lampen werfen echte Schatten.
 - **Schlichte Schattenformen** für Pflanzen: Auf dem Testrechner zeichnet der Wald dadurch mehr als zehnmal schneller.
