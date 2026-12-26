@@ -285,26 +285,28 @@ func _sturmnacht(ab:int)->bool:
 		if not await a.gespraech(ro,[["Eckhard Rolvering","Reents. Ihr seid wie Rost. Man streicht drüber, und im Frühjahr seid ihr wieder da."],[ICH,"Was ist mit meinem Onkel passiert?"],["Eckhard Rolvering","Er hat gewinkt. Mit der Lampe, wie ein Narr. Wir haben nur das Feuer ausgemacht. Den Rest hat die See erledigt."],["Kapitän Bohlen","Das stimmt nicht.",ICH],["Kapitän Bohlen","Ich habe ihn herausgezogen. Er lebt. Ich habe ihn versteckt, bevor Stang ihn finden konnte.",ICH],[ICH,"Er … lebt?"],["Eckhard Rolvering","Bohlen, Sie sind entlassen!","Kapitän Bohlen"],["Kapitän Bohlen","Mika, er haut ab! Halt ihn auf!",ICH]]):return false
 		if not await a.zeitsprung(22.0,"Rolvering flieht!",b(300,190.0),1.57):return false
 		a.sicher(4,b(300,190.0),1.57)
-	_sturm();au=a.auto("kombi",Vector3(300,Spiel.welt.hoehe(300,185.5),185.5),PI*.5,1);au.kraft=7200.0;au.v_max=36.0;sp.einsteigen(au);au.licht_an=true;Spiel.auto_gesperrt=true;Ton.musik("jagd")
-	var fl:=a.auto("limousine",Vector3(268,Spiel.welt.hoehe(268,185.2),185.2),PI*.5,4);fl.licht_an=true;Spiel.verkehr._fahrer(fl,"Male_Adult_03");var ki:=Streifenwagen.neu(fl,"flucht");ki.tempo=15.5;fl.linear_velocity=Vector3(-9,0,0);au.linear_velocity=Vector3(-6,0,0);var ro_i:=[0];var rund:=[14,13,12,17,16,11,6,1,2,7,8,13,18,17,12,11,10,5,0,1,2,3,8,9,14]
-	ki.route=_fluchtweg(19,rund);ki.ziel_ort=Vector3(0,0,0);h.fortschritt_name="Rolverings Wagen";fl.leben=70.0;var zeit:=0.0;a._ziel("Ramm Rolverings Wagen, bis er stehen bleibt",fl,{"farbe":Hud.SIGNAL,"hoch":2.4,"nah":0.0})
-	while fl.leben>0.0:
-		if not await a.warte(.05):return false
-		zeit+=.05;h.fortschritt_=fl.leben/70.0;var e:=fl.global_position.distance_to(sp.global_position);ki.tempo=lerpf(17.5,9.5,clampf((e-12.0)/60.0,0,1));if e<7.0:fl.leben-=.05*2.2
-		if zeit>75.0:fl.leben-=.05*1.2
-		if ki.fertig or ki.ri>=ki.route.size()-1:ki.fertig=false;ki.route=_fluchtweg(14,rund);ki.ri=0
-		if au.leben<=5.0:au.leben=5.0
-		if e>190.0:a.scheitere("Rolvering ist entkommen.");return false
-	h.fortschritt_=-1.0;ki.queue_free();fl.steuern(0,0,true);fl.verkehr={};fl.linear_velocity*=.2;Wirkung.rauch(fl.global_position+Vector3.UP);Ton.spiele3d("krach",fl.global_position,2.0,.9,90.0);Ton.musik("");Zeit.ziel_regen=.25
-	if not await a.warte(1.6):return false
-	await h.blende(1.0,.6);Spiel.auto_gesperrt=false;if sp.auto:sp.aussteigen(true)
-	if fl.insasse:fl.insasse.queue_free();fl.insasse=null
-	var o:=fl.global_position;var vor:=-fl.global_basis.z;vor.y=0;vor=vor.normalized();var re:=vor.cross(Vector3.UP);var rp:=o+vor*4.6+re*.4;rp.y=Spiel.welt.boden_y(rp.x,rp.z);ro=a.person("Eckhard Rolvering",rp,0.0,"nervoes");ro.fest_y=-999.0;ro.setze(rp,atan2(-vor.x,-vor.z));var ti:=a.person("Wachtmeisterin Tietje",rp+re*1.7+vor*.5,0.0,"stehen1");var pp:=rp+vor*1.7;pp.y=Spiel.welt.boden_y(pp.x,pp.z)+.05;sp.versetze(pp,atan2(vor.x,vor.z));ti.schau(ro.global_position);h.blende(0.0,.8)
-	if not await a.gespraech(ro,[["Eckhard Rolvering","Das … das ist ein Missverständnis. Fischmehl! Alles Fischmehl!"],["Wachtmeisterin Tietje","Eckhard Rolvering, im Namen der Stadt Haversund: Hände auf den Rücken.","Eckhard Rolvering"],["Wachtmeisterin Tietje","Janssen sitzt schon. Er redet wie ein Wasserfall.",ICH],["Wachtmeisterin Tietje","Gute Arbeit, Reents. Die Frachtpapiere. Wem gibst du sie?",ICH]]):return false
-	var w:=await a.wahl("Wem gibst du die Frachtpapiere?",["Tietje: Das Gericht soll sie zuerst sehen","Inken: Die ganze Stadt soll sie lesen"]);if w<0:return false
-	Spiel.stand["ende"]=w;if not await a.zeitsprung(8.1,"Drei Tage später",b(-14,-414),PI*.02):return false
+	if ab<5:
+		_sturm();au=a.auto("kombi",Vector3(300,Spiel.welt.hoehe(300,185.5),185.5),PI*.5,1);au.kraft=7200.0;au.v_max=36.0;sp.einsteigen(au);au.licht_an=true;Spiel.auto_gesperrt=true;Ton.musik("jagd")
+		var fl:=a.auto("limousine",Vector3(268,Spiel.welt.hoehe(268,185.2),185.2),PI*.5,4);fl.licht_an=true;Spiel.verkehr._fahrer(fl,"Male_Adult_03");var ki:=Streifenwagen.neu(fl,"flucht");ki.tempo=15.5;fl.linear_velocity=Vector3(-9,0,0);au.linear_velocity=Vector3(-6,0,0);var ro_i:=[0];var rund:=[14,13,12,17,16,11,6,1,2,7,8,13,18,17,12,11,10,5,0,1,2,3,8,9,14]
+		ki.route=_fluchtweg(19,rund);ki.ziel_ort=Vector3(0,0,0);h.fortschritt_name="Rolverings Wagen";fl.leben=70.0;var zeit:=0.0;a._ziel("Ramm Rolverings Wagen, bis er stehen bleibt",fl,{"farbe":Hud.SIGNAL,"hoch":2.4,"nah":0.0})
+		while fl.leben>0.0:
+			if not await a.warte(.05):return false
+			zeit+=.05;h.fortschritt_=fl.leben/70.0;var e:=fl.global_position.distance_to(sp.global_position);ki.tempo=lerpf([14.5,17.5,19.0][Einstellungen.schwer],9.5,clampf((e-12.0)/60.0,0,1)) if e<95.0 else 4.0;if e<7.0:fl.leben-=.05*2.2
+			if zeit>75.0:fl.leben-=.05*1.2
+			if ki.fertig or ki.ri>=ki.route.size()-1:ki.fertig=false;ki.route=_fluchtweg(14,rund);ki.ri=0
+			if au.leben<=5.0:au.leben=5.0
+			if e>240.0:a.scheitere("Rolvering ist entkommen.");return false
+		h.fortschritt_=-1.0;ki.queue_free();fl.steuern(0,0,true);fl.verkehr={};fl.linear_velocity*=.2;Wirkung.rauch(fl.global_position+Vector3.UP);Ton.spiele3d("krach",fl.global_position,2.0,.9,90.0);Ton.musik("");Zeit.ziel_regen=.25
+		if not await a.warte(1.6):return false
+		await h.blende(1.0,.6);Spiel.auto_gesperrt=false;if sp.auto:sp.aussteigen(true)
+		if fl.insasse:fl.insasse.queue_free();fl.insasse=null
+		var o:=fl.global_position;var vor:=-fl.global_basis.z;vor.y=0;vor=vor.normalized();var re:=vor.cross(Vector3.UP);var rp:=o+vor*4.6+re*.4;rp.y=Spiel.welt.boden_y(rp.x,rp.z);ro=a.person("Eckhard Rolvering",rp,0.0,"nervoes");ro.fest_y=-999.0;ro.setze(rp,atan2(-vor.x,-vor.z));var ti:=a.person("Wachtmeisterin Tietje",rp+re*1.7+vor*.5,0.0,"stehen1");var pp:=rp+vor*1.7;pp.y=Spiel.welt.boden_y(pp.x,pp.z)+.05;sp.versetze(pp,atan2(vor.x,vor.z));ti.schau(ro.global_position);h.blende(0.0,.8)
+		if not await a.gespraech(ro,[["Eckhard Rolvering","Das … das ist ein Missverständnis. Fischmehl! Alles Fischmehl!"],["Wachtmeisterin Tietje","Eckhard Rolvering, im Namen der Stadt Haversund: Hände auf den Rücken.","Eckhard Rolvering"],["Wachtmeisterin Tietje","Janssen sitzt schon. Er redet wie ein Wasserfall.",ICH],["Wachtmeisterin Tietje","Gute Arbeit, Reents. Die Frachtpapiere. Wem gibst du sie?",ICH]]):return false
+		var w:=await a.wahl("Wem gibst du die Frachtpapiere?",["Tietje: Das Gericht soll sie zuerst sehen","Inken: Die ganze Stadt soll sie lesen"]);if w<0:return false
+		Spiel.stand["ende"]=w;if not await a.zeitsprung(8.1,"Drei Tage später",b(-14,-414),PI*.02):return false
+		a.sicher(5,b(-14,-414),PI*.02)
 	Zeit.setze(8.1,.35,.34,0.0);Zeit.sturm=0.0;Ton.musik("titel");a.offen.append("huette")
-	a.rede([["Inken Sörgel",("Titelseite, Mika! Mit Foto! Der Verlag gehört jetzt wieder uns." if w==1 else "Das Gericht hat alles. Rolvering, Janssen, Stang. Und ich darf endlich darüber schreiben.")],[ICH,"Bohlen hat gesagt: im Tannenwald. Vier Strich daneben. Genau da, wo der Kompass hinzeigt."]])
+	a.rede([["Inken Sörgel",("Titelseite, Mika! Mit Foto! Der Verlag gehört jetzt wieder uns." if int(Spiel.stand.get("ende",0))==1 else "Das Gericht hat alles. Rolvering, Janssen, Stang. Und ich darf endlich darüber schreiben.")],[ICH,"Bohlen hat gesagt: im Tannenwald. Vier Strich daneben. Genau da, wo der Kompass hinzeigt."]])
 	var jo:=a.person("Jonte",Spiel.ort("huette","mitte"),PI*.5,"stehen1",true)
 	if not await a.sprich("Folge dem Kompass zur Funkhütte",jo,[["Jonte","Da bist du ja. Du hast den Kompass gefunden."],[ICH,"Er zeigt vier Strich daneben."],["Jonte","Immer hierher. Seit dreißig Jahren. Ich dachte, darauf kommt nie einer."],[ICH,"Alle dachten, du bist tot, Onkel Jonte."],["Jonte","Das dachte ich auch, einen Moment lang. Dann hat mich dieser Bohlen am Kragen gehabt. … Von hier oben habe ich das Feuer gesehen, Mika. In der Nacht, als es wieder anging."],["Jonte","212 Stufen. Und keiner hat dir geholfen."],[ICH,"Doch. Ein paar schon."],["Jonte","Dann komm. Ich habe seit Wochen keinen Kaffee mehr gehabt. Schwarz. Ohne Zucker."],[ICH,"Zwei Löffel. Ich habe mit Birte gesprochen."]]):return false
 	await h.blende(1.0,1.2);h.tafel("Haversund\n\nEnde");if not await a.warte(4.5):return false

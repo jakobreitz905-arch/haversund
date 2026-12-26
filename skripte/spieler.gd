@@ -219,6 +219,7 @@ func versetze(p:Vector3,blick:float)->void:
 	if z==Z.AUTO:aussteigen(true)
 	if z in [Z.KLETTERN,Z.DECKUNG,Z.SCHWIMMEN,Z.LUFT,Z.ROLLE]:z=Z.FREI;fig.zustand("",.01)
 	global_position=p;rotation.y=blick;ziel_blick=blick;velocity=Vector3.ZERO;letzter_boden=p;_sy=0.0;reset_physics_interpolation();kamera.setze(self,blick)
+	if Navi.aktuell:Navi.aktuell.gleich()
 # ---- Rolle ---------------------------------------------------------------
 func _rolle_start(ri:Vector3)->void:
 	_rolle_ri=ri.normalized() if ri.length()>.2 else -vorn()*-1.0;ziel_blick=atan2(-_rolle_ri.x,-_rolle_ri.z);rotation.y=ziel_blick;_rolle_t=.78;z=Z.ROLLE;zielt=false;_schlag={};unverwundbar=.45;fig.tu("rolle",1.75,true,.16,.25);hoehe_setzen(1.0);Ton.spiele3d("wusch",brust(),-8.0,.8)

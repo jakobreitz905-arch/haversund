@@ -20,9 +20,16 @@ func um(p:Vector3,r:=100.0)->void:
 func _physics_process(dt:float)->void:
 	_t-=dt
 	if _t<=0.0 and Spiel.spieler:_t=.6;um(Spiel.spieler.global_position)
+## Nach einem Ortswechsel sofort nachladen
+func gleich()->void:_t=0.0
 func _exit_tree()->void:
 	for k in reg:NavigationServer3D.free_rid(reg[k][0])
 	reg.clear();if aktuell==self:aktuell=null
 ## Naechster begehbarer Punkt
 func punkt(p:Vector3)->Vector3:return NavigationServer3D.map_get_closest_point(karte,p) if NavigationServer3D.map_get_iteration_id(karte)>0 else p
-func weg(a:Vector3,b:Vector3)->PackedVector3Array:return NavigationServer3D.map_get_path(karte,a,b,true) if NavigationServer3D.map_get_iteration_id(karte)>0 else PackedVector3Array()
+func weg(a:Vector3,b:Vector3)->PackedVector3Array:
+	if NavigationServer3D.map_get_iteration_id(karte)==0:return PackedVector3Array()
+	var w:=NavigationServer3D.map_get_path(karte,a,b,true)
+	# direkt nach einem Ortswechsel ist die Umgebung noch nicht geladen: lieber kein Weg als einer aus einem anderen Viertel
+	if w.size()>0 and w[0].distance_to(a)>8.0:return PackedVector3Array()
+	return w

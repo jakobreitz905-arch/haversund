@@ -119,7 +119,8 @@ func _wahrnehmen(dt:float,d:float)->void:
 func _zu(p:Vector3,v:float,nah:=.5)->Vector3:
 	if p.distance_to(global_position)<nah:return Vector3.ZERO
 	if weg_ziel==Vector3.INF or (weg_t<=0.0 and weg_ziel.distance_to(p)>.9) or (wi>=weg.size() and weg_t<=0.0):
-		weg_t=randf_range(.35,.6);weg_ziel=p;var m:=get_world_3d().navigation_map;weg=NavigationServer3D.map_get_path(m,global_position,p,true) if NavigationServer3D.map_get_iteration_id(m)>0 else PackedVector3Array();wi=1 if weg.size()>1 else 0
+		weg_t=randf_range(.35,.6);weg_ziel=p;var m:=get_world_3d().navigation_map;weg=NavigationServer3D.map_get_path(m,global_position,p,true) if NavigationServer3D.map_get_iteration_id(m)>0 else PackedVector3Array();if weg.size()>0 and weg[0].distance_to(global_position)>5.0:weg=PackedVector3Array()
+		wi=1 if weg.size()>1 else 0
 	var zi:=p
 	while wi<weg.size():
 		var e:=weg[wi]-global_position;e.y=0

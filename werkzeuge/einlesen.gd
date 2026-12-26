@@ -21,14 +21,14 @@ func _init()->void:
 func sp(r:Resource,n:String,k:=true)->void:
 	var e:=ResourceSaver.save(r,S+n,ResourceSaver.FLAG_COMPRESS if k else 0);if e!=OK:push_error("Speichern "+n+" "+str(e))
 func materialien()->void:
-	for n in ["welt","fenster","glas","laub","schild","leucht","fahrzeug","leucht_auto","wasser","raum"]:
+	for n in ["welt","fenster","glas","laub","schatten","schild","leucht","fahrzeug","leucht_auto","wasser","raum"]:
 		var m:=ShaderMaterial.new();m.shader=load("res://shader/"+n+".gdshader")
 		if n=="laub":m.set_shader_parameter("atlas",load("res://texturen/laub.png"))
 		if n=="schild":m.set_shader_parameter("atlas",load("res://texturen/schilder.png"))
 		if n=="wasser":m.set_shader_parameter("wellen",load("res://texturen/wellen.png"))
 		sp(m,"m_"+n+".tres",false)
 func lade_material()->void:
-	for n in ["welt","fenster","glas","laub","schild","leucht","fahrzeug","leucht_auto","raum"]:mat[n]=load(S+"m_"+n+".tres")
+	for n in ["welt","fenster","glas","laub","schatten","schild","leucht","fahrzeug","leucht_auto","raum"]:mat[n]=load(S+"m_"+n+".tres")
 func stapel(b:Array[Image],n:String)->void:
 	# Schichten untereinander in ein Bild; das Spiel macht daraus eine 3D-Textur
 	var w:=b[0].get_width();var h:=b[0].get_height();var d:=PackedByteArray()
@@ -77,6 +77,7 @@ func lies(f:FileAccess,nur:Callable)->Dictionary:
 			for p in FAHR:
 				if name.begins_with(p):mn="fahrzeug" if s==0 else "leucht_auto"
 		if fg&2 and s==0:mn="raum"
+		if name.ends_with("_schatten"):mn="schatten"
 		m.surface_set_material(m.get_surface_count()-1,mat[mn])
 	return {"n":name,"o":o,"z":z,"r":r,"f":fg,"m":m,"faces":faces}
 func netze(k:int,von:int)->void:
@@ -112,6 +113,7 @@ func netze(k:int,von:int)->void:
 	var np:=f.get_32();var V:=[]
 	for i in np:
 		var d:=lies(f,func(_n,_z):return true);V.append(d);d.m.resource_name=d.n;sp(d.m,"vorlagen/"+d.n+".res");d.m=load(S+"vorlagen/"+d.n+".res")
+	var form:={};for d in V:form[d.n]=d
 	var ng:=f.get_32();var R:Array[Node3D]=[]
 	for i in 16:var n:=Node3D.new();n.name="dinge_%d"%i;R.append(n)
 	for i in ng:
@@ -121,6 +123,9 @@ func netze(k:int,von:int)->void:
 		mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d.f&1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if d.r>0.0:mi.visibility_range_end=d.r+(12.0 if d.r<=60.0 else 30.0);mi.visibility_range_end_margin=3.0
 		var g:=clampi(int((c.z+512)/256),0,3)*4+clampi(int((c.x+512)/256),0,3);R[g].add_child(mi);mi.owner=R[g]
+		if form.has(d.n+"_schatten"):
+			# Baeume: sichtbar ohne Schatten, dazu eine schlichte Form, die nur in der Schattenkarte vorkommt
+			var m2:MultiMesh=mm.duplicate();m2.mesh=form[d.n+"_schatten"].m;var ms:MultiMeshInstance3D=mi.duplicate();ms.multimesh=m2;ms.name=str(mi.name)+"_schatten";ms.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY;R[g].add_child(ms);ms.owner=R[g]
 	for i in 16:var p:=PackedScene.new();p.pack(R[i]);sp(p,"dinge_%d.scn"%i)
 	# Kollision und Verdecker
 	var nk:=f.get_32();var o:=FileAccess.open(S+"kasten.bin",FileAccess.WRITE);o.store_32(nk);o.store_buffer(f.get_buffer(nk*52));o.close()

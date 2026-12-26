@@ -25,7 +25,7 @@ var _zeile:="";var _lies:=0.0;var _knipst:=false
 func _foto()->void:
 	if _knipst:return
 	_knipst=true;var v:=get_viewport();v.disable_3d=false;for i in 3:await get_tree().process_frame
-	await RenderingServer.frame_post_draw;v.get_texture().get_image().save_jpg("/tmp/claude-0/s/141808390555/scratchpad/bf_%s_%03d.jpg"%[OS.get_environment("BOTNAME"),_bild],.9);print("Bild %d bei %.0f s %s | %s"%[_bild,t,Spiel.spieler.global_position.snapped(Vector3.ONE),Spiel.hud.ut_text if Spiel.in_gespraech else Spiel.hud.auftrag_text]);_bild+=1
+	await RenderingServer.frame_post_draw;v.get_texture().get_image().save_jpg("%s/bf_%s_%03d.jpg"%[OS.get_environment("AUS") if OS.has_environment("AUS") else "/tmp/haversund",OS.get_environment("BOTNAME"),_bild],.9);print("Bild %d bei %.0f s %s | %s"%[_bild,t,Spiel.spieler.global_position.snapped(Vector3.ONE),Spiel.hud.ut_text if Spiel.in_gespraech else Spiel.hud.auftrag_text]);_bild+=1
 	v.disable_3d=OS.get_environment("STUMM3D")!="";_knipst=false
 func druck(n:String,ja:=true,st2:=1.0)->void:
 	if ja:Input.action_press(n,st2);_druck[n]=true
@@ -120,7 +120,7 @@ func _gehe(o:Vector3,dt:float,nah:float)->void:
 	if float(opt.spring)>0.0 and l>14.0 and Spiel.fahndung==0:
 		var q:=o+(p-o).normalized()*6.0;q=Navi.aktuell.punkt(q) if l<90.0 else Spiel.netz.gehn[Spiel.netz.gehknoten(o)];if q.distance_to(p)>3.0 and q.distance_to(o)<l:s.versetze(q+Vector3.UP*.1,s.rotation.y);_wz=Vector3.INF;return
 	_wt-=dt
-	if _wz==Vector3.INF or _wz.distance_to(o)>1.5 or (_wt<=0.0 and wi>=weg.size()):_wz=o;_wt=2.0;_route(p,o)
+	if _wz==Vector3.INF or _wz.distance_to(o)>1.5 or (_wt<=0.0 and (wi>=weg.size() or weg.size()<2)):_wz=o;_wt=2.0;_route(p,o)
 	while wi<weg.size() and Vector2(weg[wi].x-p.x,weg[wi].z-p.z).length()<.55:wi+=1
 	var q:=weg[wi] if wi<weg.size() else o;d=q-p;Spiel.kamera.gier=lerp_angle(Spiel.kamera.gier,atan2(-d.x,-d.z),.35);druck("vor");druck("rennen",l>5.0 and s.z!=Spieler.Z.SCHWIMMEN)
 	if _n%60==0:

@@ -1,3 +1,0 @@
-#include "plan.h"
-vector<Lampe> LAMPEN;map<string,Bild> BILDER;
-int main(){uhr("start");Plan P=planen();uhr("plan");printf("%zu Bloecke\n",P.bloecke.size());FILE*f=fopen("/tmp/claude-0/s/141808390555/scratchpad/plan.txt","w");auto o=[&](const char*n,const PathsD&a){for(auto&p:a){fprintf(f,"%s",n);for(auto&q:p)fprintf(f," %.2f %.2f",q.x,q.y);fprintf(f,"\n");}};o("fahr",P.fahrAlle);o("gasse",P.gasse);o("weg",P.weg);o("wasser",P.wasser);o("mole",P.mole);o("markt",P.markt);for(auto&b:P.bloecke){o("block",{b});printf("%.0f m2 %zu Ecken; ",-C2::Area(b),b.size());}for(int z=-520;z<=520;z+=8){fprintf(f,"h");for(int x=-520;x<=520;x+=8)fprintf(f," %.2f",H(x,z));fprintf(f,"\n");}fclose(f);}

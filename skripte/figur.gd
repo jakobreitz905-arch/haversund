@@ -2,7 +2,7 @@ class_name Figur extends Node3D
 ## Sichtbare Figur: Modell, Bewegungen, Blick, Blinzeln und Sprechen.
 ## Einfache Figuren (Passanten) nutzen nur den AnimationPlayer, Spieler und Gegner den Bewegungsbaum.
 const Z:="res://figuren/"
-const FRAUEN:=["Business_Female_01","Business_Female_02","Chef_Female_01","Construction_Female_01","Security_Female_01","Sports_Female_02"]
+const FRAUEN:=["Business_Female_01","Business_Female_02","Chef_Female_01","Construction_Female_01","Security_Female_01","Police_Female_02","Sports_Female_02"]
 const OBEN:=["Bip01 Spine1","Bip01 Spine2","Bip01 Neck","Bip01 Head"]
 static var _bib:={}
 static var info:={}

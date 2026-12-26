@@ -5,7 +5,7 @@ import sys,glob,json,os
 import numpy as np
 from PIL import Image
 QUELLE='/home/user/lager/polyhaven/tex/';ZIEL=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')
-KATALOG='/tmp/claude-0/s/141808390555/scratchpad/catalog/textures.json'
+KATALOG=os.path.join(os.environ.get('AUS','/tmp/haversund'),'catalog','textures.json')   # Liste von api.polyhaven.com/assets?t=textures
 # Name, Poly-Haven-Kennung, neutral (einfaerbbar), Metall
 S=[('ZIEGEL_ROT','brick_wall_006',0,0),('ZIEGEL_ALT','church_bricks_03',0,0),('ZIEGEL_DUNKEL','red_brick_03',0,0),('ZIEGEL_SCHWARZ','brick_wall_10',0,0),
 ('ZIEGEL_ROST','red_bricks_04',0,0),('ZIEGEL_HELL','whitewashed_brick',1,0),('ZIEGEL_GELB','yellow_bricks',0,0),('PUTZ','painted_plaster_wall',1,0),

@@ -3,7 +3,7 @@ class_name Auftraege extends Node3D
 const ICH:="Mika"
 const LISTE:=["Heimkehr","Der Kompass","Der Mann mit der Weste","Nachtschicht","Kaikampf","Heiße Fracht","Leuchtfeuer","Sturmnacht"]
 const LOHN:=[10,40,50,60,60,80,80,250]
-const MODELL:={"Hauke Tamms":"Gardener_Male_01","Birte Lönn":"Female_Adult_09","Inken Sörgel":"Female_Adult_14","Eckhard Rolvering":"Male_Adult_03","Dierk Stang":"Business_Male_04","Wachführer Janssen":"Police_Male_03","Wachtmeisterin Tietje":"Police_Female_01","Kapitän Bohlen":"Pilot_Male_03","Frauke":"Female_Adult_13","Jonte":"Male_Adult_05","Dieb":"Male_Adult_11"}
+const MODELL:={"Hauke Tamms":"Gardener_Male_01","Birte Lönn":"Female_Adult_09","Inken Sörgel":"Female_Adult_14","Eckhard Rolvering":"Male_Adult_03","Dierk Stang":"Business_Male_04","Wachführer Janssen":"Police_Male_03","Wachtmeisterin Tietje":"Police_Female_02","Kapitän Bohlen":"Pilot_Male_03","Frauke":"Female_Adult_13","Jonte":"Male_Adult_05","Dieb":"Male_Adult_11"}
 signal takt
 var aktiv:=false;var nr:=-1;var aktiv_wieder:=-1;var cp:=0;var _tok:=0;var cpd:={};var _dt:=.016
 var dinge:Array=[];var punkte:Array=[];var rest:Array=[];var rollen:={};var offen:Array=[];var zu:Array=[];var bahn_zu:=false

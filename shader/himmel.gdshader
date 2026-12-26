@@ -22,7 +22,8 @@ void sky(){
 		// hohe Schleierwolken
 		vec2 p2=d.xz*w*.021+vec2(.3,.1)+wind_wert.xy*wind_wert.z*.00005;float z=texture(rauschen,p2*vec2(1.0,3.1)).r*.6+texture(rauschen,p2*vec2(2.3,7.0)).g*.4;z=smoothstep(.55,.95,z)*.42*smoothstep(.02,.25,d.y);c=mix(c,sonne*(.42+.9*pow(max(cs,0.0),6.0))+umgebung(vec3(0.0,1.0,0.0))*.8,z*(1.0-.6*cov));
 	}
-	float hz=exp(-max(d.y,0.0)*22.0)*clamp(nebel_wert.x*160.0,0.0,1.0);vec3 hf=himmel_farbe(normalize(vec3(d.x,max(d.y,.02)+.05,d.z)));hf=hf/(1.0+dot(hf,vec3(.33))*2.2)*.92;c=mix(c,hf,hz);if(d.y<0.0)c=hf;
+	float hz=exp(-max(d.y,0.0)*22.0)*clamp(nebel_wert.x*160.0,0.0,1.0);vec3 hf=himmel_farbe(normalize(vec3(d.x,max(d.y,.02)+.05,d.z)));hf=hf/(1.0+dot(hf,vec3(.33))*2.2)*.92;c=mix(c,hf,hz);if(d.y<0.0)c=hf*mix(1.0,.10,smoothstep(.045,.10,-d.y)); // weit unter dem Horizont dunkel: Haarrisse im Boden blitzen sonst hell auf
+
 #if CURRENT_RENDERER == RENDERER_MOBILE
 	c*=vorbelichtung;
 #endif
