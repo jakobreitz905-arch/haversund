@@ -119,22 +119,24 @@ func raumlicht(p:Vector3)->Vector4:
 	for l in r.lampen:
 		var d2:=Vector3(l[0],l[1],l[2]).distance_squared_to(p);var ab:=maxf(1.0-d2/(l[7]*l[7]*2.2),0.0);c+=Vector3(l[3],l[4],l[5])*(l[6]*.62*ab*ab/(d2+.45))*.72
 	return Vector4(c.x,c.y,c.z,1.0)
-## Sichtbare Bodenhoehe ohne Physikabfrage (Gehwege liegen 12 cm ueber der Fahrbahn)
+## Sichtbare Bodenhoehe ohne Physikabfrage (die Hoehenkarte enthaelt Gehwege und Plaetze schon mit ihrer Stufe)
 func boden_y(x:float,z:float)->float:
 	match bodenart(x,z):
-		1,7,8:return hoehe(x,z)
 		6:return 2.12
 		12:return 2.62
-	return hoehe(x,z)+.12
+	return hoehe(x,z)
 ## Bodenart: 0 Natur 1 Fahrbahn 2 Gehweg 3 Gasse 4 Markt 5 Hof 6 Kai 7 Wasser 8 Strand 9 Haus 10 Promenade 11 Weg 12 Mole 13 Park
 func bodenart(x:float,z:float)->int:return int(round(art.get_pixel(clampi(int(x+512),0,1023),clampi(int(z+512),0,1023)).r*255.0))
 func _process(dt:float)->void:
 	_lt-=dt
 	if _lt<=0.0 and bereit and kamera_nah:_lt=.2;lampen_neu(kamera_nah.global_position)
+var licht_nah:=0.0 # Summe des Lampenlichts am Ort der Kamera, fuer die Augenanpassung
 func lampen_neu(p:Vector3)->void:
-	var l:=[]
+	var l:=[];var su:=0.0
 	for q in daten.lampen:
 		var o:=Vector3(q[0],q[1],q[2]);var d:=o.distance_squared_to(p);if d<4200.0:l.append([d/(q[6]+.2),o,q])
+		if d<500.0:su+=q[6]/(d+1.0)
+	licht_nah=su
 	l.sort_custom(func(a,b):return a[0]<b[0]);var a:=[];var b:=[]
 	for i in mini(16,l.size()):
 		var q:Array=l[i][2];var e:float=q[6]*6.5;a.append(Vector4(q[0],q[1],q[2],pow(q[7]*2.2,2.0)));b.append(Vector4(q[3]*e,q[4]*e,q[5]*e,0))

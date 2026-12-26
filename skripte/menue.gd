@@ -205,10 +205,20 @@ func _karte_malen(g:Vector2)->void:
 			if da.has(s.name) and _kz<3.2:continue
 			var l:Array=s.p;var i:=int(l.size()/2.0);var a:=Vector3(l[i-1][0],0,l[i-1][1]);var c:=Vector3(l[i][0],0,l[i][1]);var p:Vector2=(zu.call(a)+zu.call(c))*.5;var w:=(zu.call(c) as Vector2).angle_to_point(zu.call(a));if absf(w)>PI*.5:w=wrapf(w+PI,-PI,PI)
 			da[s.name]=true;bild.draw_set_transform(p,w);var gr:=int(clampf(9.0*_kz,14,24));bild.draw_string(h.f_fett,Vector2(-h.f_fett.get_string_size(s.name,0,-1,gr).x*.5,gr*.34),s.name,HORIZONTAL_ALIGNMENT_LEFT,-1,gr,Color(.24,.20,.16,.9));bild.draw_set_transform(Vector2.ZERO)
-	var orte:=[["cafe","Kaffee"],["schiff","Schiffsbedarf"],["anker","Zum Anker"],["bote","Haversunder Bote"],["museum","Museum"],["wache","Stadtwache"],["kontor","Kontor Rolvering"],["kirche","St. Nikolai"],["boot","Bootshaus"],["leuchtturm","Leuchtturm"],["fischhalle","Fischhalle"],["halle7","Halle 7"],["wasserturm","Wasserturm"],["pier","Seebrücke"],["huette","Funkhütte"]]
+	var orte:=[["cafe","Kaffeerösterei Lönn"],["schiff","Schiffsbedarf"],["anker","Trockener Anker"],["bote","Haversunder Bote"],["museum","Museum"],["wache","Stadtwache"],["kontor","Kontor Rolvering"],["kirche","St. Nikolai"],["boot","Bootshaus"],["leuchtturm","Leuchtturm"],["fischhalle","Fischhalle"],["halle7","Halle 7"],["wasserturm","Wasserturm"],["pier","Seebrücke"],["huette","Funkhütte"]]
+	var belegt:Array[Rect2]=[]
+	for e in orte:
+		if e[0]!="huette" or "huette" in Spiel.stand.orte:var q:Vector2=zu.call(Spiel.marke(e[0]));belegt.append(Rect2(q-Vector2(8,8),Vector2(16,16)))
 	for e in orte:
 		if e[0]=="huette" and not "huette" in Spiel.stand.orte:continue
-		var p:Vector2=zu.call(Spiel.marke(e[0]));bild.draw_circle(p,8,Color(.04,.06,.075,.9));bild.draw_circle(p,5.5,Hud.HELL);if _kz>1.5:h._s(h.f_fett,p+Vector2(13,7),e[1],20,Hud.HELL)
+		var p:Vector2=zu.call(Spiel.marke(e[0]));bild.draw_circle(p,9,Color(.04,.06,.075,.95));bild.draw_circle(p,6,Hud.HELL)
+		if _kz<=1.5:continue
+		# Namen so setzen, dass sie sich nicht ueberdecken: rechts, links, darunter, darueber
+		var f:Font=h.f_fett;var br:=f.get_string_size(e[1],0,-1,20).x;var best:=Vector2.INF
+		for v:Vector2 in [Vector2(14,7),Vector2(-br-14,7),Vector2(-br*.5,30),Vector2(-br*.5,-15),Vector2(14,27),Vector2(-br-14,27),Vector2(14,-13),Vector2(-br-14,-13)]:
+			var r:=Rect2(p+v+Vector2(-2,-17),Vector2(br+4,22));if belegt.any(func(x:Rect2)->bool:return x.intersects(r)):continue
+			best=p+v;belegt.append(r);break
+		if best!=Vector2.INF:bild.draw_string_outline(f,best,e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,20,7,Color(.95,.91,.82,.92));bild.draw_string(f,best,e[1],HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color(.13,.10,.085))
 	for x in Spiel.geheim.kartenpunkte() if Spiel.geheim else []:bild.draw_circle(zu.call(x[0]),6,x[1])
 	for z in Spiel.hud.ziele:
 		var p3:=Spiel.hud._zp(z);if p3==Vector3.INF:continue

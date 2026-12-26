@@ -1,7 +1,7 @@
 #include "res://shader/gemeinsam.gdshaderinc"
 varying vec3 wpos;varying vec3 wnor;varying flat float art;
 #ifdef FAHRZEUG
-instance uniform vec4 lichter=vec4(0.0); // Scheinwerfer, Bremse, Blinker, Blaulicht
+instance uniform vec4 lichter : instance_index(2)=vec4(0.0); // Scheinwerfer, Bremse, Blinker, Blaulicht
 #endif
 void vertex(){art=floor(CUSTOM1.x*255.0+.5);wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;wnor=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);}
 void fragment(){

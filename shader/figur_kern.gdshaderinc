@@ -2,9 +2,9 @@
 #include "res://shader/gemeinsam.gdshaderinc"
 uniform sampler2D farbe : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normale : filter_linear_mipmap, repeat_enable;   // RG Normale, B Glanz
-instance uniform float treffer=0.0;
-instance uniform vec4 toenung : source_color=vec4(1.0);
-instance uniform vec4 raumlicht=vec4(0.0);   // rgb Licht im Innenraum, a = Anteil
+instance uniform float treffer : instance_index(0)=0.0;
+instance uniform vec4 toenung : source_color, instance_index(1)=vec4(1.0);
+instance uniform vec4 raumlicht : instance_index(2)=vec4(0.0);   // rgb Licht im Innenraum, a = Anteil
 varying vec3 wpos;varying float sonne_sicht;
 void vertex(){wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 void fragment(){

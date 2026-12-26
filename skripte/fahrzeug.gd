@@ -2,7 +2,7 @@ class_name Fahrzeug extends RigidBody3D
 ## Einfaches, griffiges Fahrmodell: vier Radstrahlen mit Federung, Seitenhalt und Handbremse.
 ## Verkehrsautos folgen starr ihrer Spur (frei=false), bis sie angestossen oder gestohlen werden.
 signal rammt(o:Object,v:float)
-const LACK:=[Color(.42,.05,.04),Color(.03,.09,.22),Color(.05,.17,.13),Color(.50,.48,.44),Color(.05,.05,.055),Color(.46,.30,.06),Color(.20,.24,.27),Color(.62,.60,.55),Color(.16,.04,.05),Color(.10,.22,.30)]
+const LACK:=[Color(.23,.022,.018),Color(.022,.065,.16),Color(.035,.12,.09),Color(.42,.39,.33),Color(.035,.035,.04),Color(.34,.20,.04),Color(.15,.18,.20),Color(.50,.48,.44),Color(.12,.025,.032),Color(.075,.17,.23)]
 static var typen:={}
 var art:="kombi";var d:Dictionary;var modell:Node3D;var karosse:MeshInstance3D;var raeder:Array[MeshInstance3D]=[]
 var gas:=0.0;var lenk:=0.0;var hand:=false;var _lw:=0.0;var fahrer:Node3D=null;var licht_an:=false;var _brems:=false
@@ -20,7 +20,7 @@ func _bauen(farbe:int)->void:
 	var k2:=CollisionShape3D.new();var b2:=BoxShape3D.new();b2.size=Vector3(W*1.6,h-.9,L*(.86 if h>1.8 else .52));k2.shape=b2;k2.position=Vector3(0,.9+(h-.9)*.5,(.0 if h>1.8 else .22));add_child(k2)
 	modell=Node3D.new();modell.name="Modell";modell.rotation.y=PI;add_child(modell);karosse=MeshInstance3D.new();karosse.mesh=load("res://stadt/vorlagen/auto_%s.res"%art);karosse.visibility_range_end=320.0;modell.add_child(karosse)
 	var c:Color=LACK[(farbe if farbe>=0 else randi())%LACK.size()]
-	if art=="taxi":c=Color(.62,.42,.03)
+	if art=="taxi":c=Color(.46,.29,.025)
 	elif art=="wache":c=Color(.02,.05,.13)
 	elif art=="rolvering":c=Color(.03,.10,.12)
 	karosse.set_instance_shader_parameter("lack",c.linear_to_srgb());karosse.set_instance_shader_parameter("schmutz",randf_range(.05,.45));karosse.set_instance_shader_parameter("lichter",Vector4.ZERO)
@@ -84,7 +84,7 @@ func _physics_process(dt:float)->void:
 		if gas>0.05:zug=gas*kraft*clampf(1.12-vf/v_max,0.0,1.0)
 		elif rueck:zug=gas*kraft*.7*clampf(1.0+vf/9.0,0.0,1.0)
 	for i in 4:
-		var lp:=Vector3(W*(-1.0 if i%2==0 else 1.0),rr+.32,-float(d.radV) if i<2 else -float(d.radH));var p:=t*lp;var laenge:=feder_l+rr
+		var lp:=Vector3(W*(-1.0 if i%2==0 else 1.0),rr+.2032,-float(d.radV) if i<2 else -float(d.radH));var p:=t*lp;var laenge:=feder_l+rr
 		var q:=PhysicsRayQueryParameters3D.create(p,p-up*(laenge+.06),1,[get_rid()]);var h:=sp.intersect_ray(q)
 		if h.is_empty():_feder[i]=lerpf(_feder[i],-.05,.2);continue
 		boden_raeder+=1;var dl:float=(p-(h.position as Vector3)).dot(up);var druck:=clampf((laenge-dl)/feder_l,0.0,1.4);var arm:Vector3=h.position-t.origin;var pv:=v+angular_velocity.cross(arm);var n:Vector3=h.normal
@@ -125,7 +125,7 @@ var _nass_t:=0.0
 func _rad_bilder(_dt:float)->void:
 	var rr:=float(d.rr);var W:=float(d.W)-.10
 	for i in 4:
-		var m:=raeder[i];var y:=clampf(rr-.02+_feder[i]-.10,rr-.10,rr+.13) if frei else rr;m.position=Vector3(W*(1.0 if i%2==0 else -1.0),y,float(d.radV) if i<2 else float(d.radH))
+		var m:=raeder[i];var y:=clampf(rr+_feder[i]-.0968,rr-.09,rr+.12) if frei else rr;m.position=Vector3(W*(1.0 if i%2==0 else -1.0),y,float(d.radV) if i<2 else float(d.radH))
 		var b:=Basis(Vector3.UP,(-_lw if i<2 else 0.0))*Basis(Vector3.RIGHT,_rad_dreh);if i%2==1:b=b*Basis(Vector3.UP,PI)
 		m.basis=b.scaled_local(Vector3.ONE*(rr/.32))
 	var blink:=1.0 if blinker!=0 and fmod(_t,.8)<.42 else 0.0;karosse.set_instance_shader_parameter("lichter",Vector4(1.0 if licht_an else 0.0,1.0 if _brems else 0.0,blink,1.0 if blaulicht else 0.0))

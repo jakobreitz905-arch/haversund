@@ -1,0 +1,65 @@
+extends Node
+## Bilder aus dem laufenden Spiel (mit Figur, Passanten, Verkehr und Anzeige).
+## Aufruf: ... res://test/spielbild.tscn -- <Ziel.png> <breite> <hoehe> "<x> <z> <gier> <neig> <stunde> <wolken> <nass> <sek> [befehl]" ...
+## befehl: laufen, zielen, ducken, auto, gegner, karte, pause, gespraech, haupt
+var a:PackedStringArray;var st:Node
+func _ready()->void:process_mode=Node.PROCESS_MODE_ALWAYS;get_viewport().disable_3d=true;lauf.call_deferred()
+func warte(s:float)->void:
+	get_viewport().disable_3d=true
+	for i in int(s*60.0):await get_tree().physics_frame
+	get_viewport().disable_3d=false
+func bild(k:int)->void:
+	get_viewport().disable_3d=false
+	for i in 4:await get_tree().process_frame
+	await RenderingServer.frame_post_draw;get_viewport().get_texture().get_image().save_png(a[0].replace(".png","_%d.png"%k));print("Bild ",k," ",Time.get_ticks_msec()," ms Passanten ",Spiel.leute.leute.size() if Spiel.leute else 0," Autos ",Spiel.verkehr.autos.size() if Spiel.verkehr else 0," Aufrufe ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," Dreiecke ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+func lauf()->void:
+	a=OS.get_cmdline_user_args();var win:=get_window();win.size=Vector2i(int(a[1]),int(a[2]));Einstellungen.hilfe_zielen=true
+	st=load("res://szenen/start.tscn").instantiate();add_child(st)
+	while not (Spiel.menue and Spiel.menue.offen and Spiel.menue.seite=="haupt"):await get_tree().process_frame
+	win.size=Vector2i(int(a[1]),int(a[2]))
+	if a[3]=="haupt":await warte(1.0);await bild(0);get_tree().quit();return
+	Spiel.neuer_stand();Spiel.stand.auftrag=8;Spiel.stand.fertig=true;Spiel.stand.besitz=["faust","pistole","brecheisen"];Spiel.stand.munition=48;Spiel.stand.magazin=12;Spiel.stand.ort=[4.0,2.3,150.0];Spiel.stand.stunde=18.0;if OS.get_environment("MODELL")!="":Spiel.stand.modell=OS.get_environment("MODELL")
+	await st.beginnen(false);var k:=0
+	for i in range(3,a.size()):
+		var q:=a[i].split(" ");var s:=Spiel.spieler;var bef:=q[8] if q.size()>8 else "";Zeit.setze(float(q[4]),float(q[6]),float(q[5]),1.0 if bef=="regen" else 0.0);Zeit.laeuft=false
+		s.versetze(Spiel.boden(float(q[0]),float(q[1]))+Vector3.UP*.08,deg_to_rad(float(q[2])));Spiel.kamera.setze(s,deg_to_rad(float(q[2])));Spiel.kamera.neig=deg_to_rad(float(q[3]));Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen()
+		var e:Array=[]
+		match bef:
+			"gegner":
+				for j in 3:var g:=Gegner.neu(["Security_Male_01","Male_Adult_09","Construction_Male_07"][j],"schlaeger",70.0);Spiel.welt.add_child(g);var v:=s.vorn();g.setze(s.global_position+v*(2.0+j*.8)+v.cross(Vector3.UP)*(j-1)*1.5,atan2(v.x,v.z));e.append(g)
+			"zielen":s.waffe_nehmen("pistole")
+		await warte(float(q[7]))
+		match bef:
+			"laufen":Input.action_press("vor");await warte(1.2)
+			"rennen":Input.action_press("vor");Input.action_press("rennen");await warte(1.4)
+			"zielen":Input.action_press("zielen");await warte(.8)
+			"ducken":Input.action_press("ducken");await warte(.7);Input.action_release("ducken")
+			"karte":Spiel.menue.karte_zeigen();await warte(.4)
+			"pause":Spiel.menue.pause();await warte(.4)
+			"seite":Spiel.menue.pause();await warte(.2);Spiel.menue.auf(q[9]);await warte(.4)
+			"autos":
+				for j in 7:
+					var au:=Fahrzeug.neu(["kombi","klein","limousine","wache","taxi","lieferwagen","rolvering"][j],[1,0,4,0,0,3,0][j]);Spiel.verkehr.add_child(au);Spiel.verkehr.autos.append(au);au.set_meta("fest",true);var r0:=s.global_basis.x;var v0:=-s.global_basis.z;au.global_transform=Transform3D(Basis(Vector3.UP,s.rotation.y+(2.5 if j<4 else .7)),s.global_position+v0*(5.0+(j%4)*.8+(5.5 if j>3 else 0.0))+r0*((j%4)*3.6-(5.6 if j<4 else 4.0))+Vector3.UP*.3);e.append(au)
+				await warte(1.0);s.visible=false
+			"gegner":
+				for g in e:g.letzte=s.global_position;g.alarm(false)
+				await warte(.9);Input.action_press("schlagen");await warte(.2)
+			"auto":
+				var au:=Fahrzeug.neu("kombi",1);Spiel.verkehr.add_child(au);Spiel.verkehr.autos.append(au);au.global_transform=Transform3D(Basis(Vector3.UP,deg_to_rad(float(q[2]))),s.global_position+Vector3.UP*.2);au.set_meta("fest",true);s.einsteigen(au);await warte(.5);Input.action_press("gas");await warte(3.0);e.append(au)
+			"gespraech":
+				var p:=Passant.neu("Gardener_Male_01");Spiel.leute.add_child(p);Spiel.leute.leute.append(p);p.name_anzeige="Hauke Tamms";p.setze(s.global_position+s.vorn()*1.6,s.rotation.y+PI);p.t=Passant.T.ROLLE;p.fig.spiele("stehen1");e.append(p);Spiel.auftraege.rollen["Hauke Tamms"]=p;Spiel.auftraege.gespraech(p,[["Hauke Tamms","Um zwanzig vor drei ging der Leuchtturm aus. Leuchttürme gehen nicht einfach so aus."],["Mika","Und am Morgen lag der Knurrhahn auf den Steinen."],["Hauke Tamms","Und von Jonte keine Spur."]]);await warte(1.0);await bild(k);k+=1
+				Input.action_press("weiter");await warte(.1);Input.action_release("weiter");await warte(.8);await bild(k);k+=1;Input.action_press("weiter");await warte(.1);Input.action_release("weiter");await warte(.8)
+		if q.size()>15 and bef!="seite":var c:=Spiel.kamera;c.zeige(Vector3(float(q[9]),float(q[10]),float(q[11])),Vector3(float(q[12]),float(q[13]),float(q[14])),float(q[15]),false);await warte(.3)
+		await bild(k);k+=1;s.visible=true
+		if q.size()>15 and bef!="seite":Spiel.kamera.frei()
+		for n in ["vor","rennen","zielen","schlagen","gas"]:Input.action_release(n)
+		if Spiel.menue.offen:Spiel.menue.zu()
+		if s.z==Spieler.Z.AUTO:s.aussteigen(true)
+		if bef=="gespraech":Spiel.auftraege.abbruch()
+		s.waffe_nehmen("faust")
+		for g in e:
+			if not is_instance_valid(g):continue
+			if g is Fahrzeug:Spiel.verkehr.autos.erase(g)
+			if g is Passant:Spiel.leute.leute.erase(g)
+			g.queue_free()
+	print("Fertig");get_tree().quit()

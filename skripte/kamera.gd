@@ -110,5 +110,5 @@ func _auge(dt:float)->void:
 				for x in [Vector3.UP*.4,f*7.0+Vector3.UP*.6,f*16.0+f.cross(Vector3.UP)*5.0+Vector3.UP*1.2,f*16.0-f.cross(Vector3.UP)*5.0+Vector3.UP*1.2]:
 					var q:=PhysicsRayQueryParameters3D.create(p+x,p+x+r*150.0,1);if sp.intersect_ray(q).is_empty():sonne+=.25
 			else:sonne=.6
-			_ap=lerpf(1.42,.96,sonne)
+			_ap=lerpf(1.42,.96,sonne);_ap/=1.0+1.15*maxf(Welt.aktuell.licht_nah-.18,0.0)*clampf(Zeit.lampen*9.0,0.0,1.0)
 	anpassung=lerpf(anpassung,_ap,1.0-exp(-dt*1.8));Zeit.anpassung=anpassung

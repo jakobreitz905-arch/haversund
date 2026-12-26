@@ -6,8 +6,8 @@ varying vec3 wpos;
 varying vec3 wnor;
 varying float sonne_sicht;
 #ifdef FAHRZEUG
-instance uniform vec4 lack : source_color=vec4(.5,.5,.5,1.0);
-instance uniform float schmutz=0.0;
+instance uniform vec4 lack : source_color, instance_index(0)=vec4(.5,.5,.5,1.0);
+instance uniform float schmutz : instance_index(1)=0.0;
 #endif
 #ifdef RAUM
 uniform vec4 raum_lampe[14];

@@ -49,10 +49,10 @@ void fragment(){
 				}else{vec2 b=(a-vec2((x1-x0)*.5+(s1-.5)*1.4,1.65))/vec2(.36+.3*s2,.28);float m=max(abs(b.x),abs(b.y));if(m<1.0)alb=m>.86?vec3(.12,.07,.04):mix(vec3(.16,.25,.32),vec3(.52,.42,.25),fract(b.y*.5+s2+.2*sin(b.x*3.0)));if(a.y<.95&&abs(a.x-1.1-s2)<.75)alb=vec3(.20,.12,.07)*(a.y>.88?1.5:1.0);}
 			}
 			vec3 lp=vec3((x0+x1)*.5,y1-.45,-D*.5);vec3 l=lp-q;float d2=dot(l,l);float el=max(dot(normalize(l),nq)*.75+.25,0.0)/(d2+.5);
-			vec3 warm=mix(vec3(1.0,.56,.24),vec3(1.0,.74,.46),s2);vec3 lamp=warm*an*tages.z*(laden>.5?4.2:2.5)*(el*1.7+.16);
+			vec3 warm=mix(vec3(1.0,.56,.24),vec3(1.0,.74,.46),s2);vec3 lamp=warm*an*tages.z*(laden>.5?1.9:1.7)*(el*1.7+.16);
 			vec3 tag=Eu*(.30*exp(min(q.z,0.0)*.55)+.05);innen=alb*(lamp+tag);
 			// Lampenschirm
-			vec3 pl=ro+rd*((lp.z)/rd.z);float sd=length((pl.xy-lp.xy)*vec2(1.0,1.6))-.15;if(sd<0.0&&lp.z/rd.z<t)innen=mix(vec3(.30,.26,.20)*tag,warm*tages.z*9.0,an);
+			vec3 pl=ro+rd*((lp.z)/rd.z);float sd=length((pl.xy-lp.xy)*vec2(1.0,1.6))-.15;if(sd<0.0&&lp.z/rd.z<t)innen=mix(vec3(.30,.26,.20)*tag,warm*tages.z*7.0,an);
 			// Vorhaenge
 			vec2 c=p+rd.xy*(.09/-rd.z);float v=fb.z;float ab=v<.22?0.0:(v>.90?.52:.10+.20*h1(v*37.0));float k=min(c.x,w-c.x)/w;
 			if(st!=3&&st!=4&&st!=5&&k<ab){float falt=.62+.38*sin(c.x*52.0+sin(c.y*3.0+s1*9.0)*1.3);vec3 st2=h1(v*11.0)<.62?vec3(.70,.67,.60):(h1(v*19.0)<.5?vec3(.42,.12,.09):vec3(.16,.27,.30));float dicht=.86;innen=mix(innen,st2*falt*(Eu*.42+lamp*.62+warm*an*tages.z*.35),dicht);}

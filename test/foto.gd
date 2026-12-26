@@ -10,6 +10,7 @@ func lauf()->void:
 	Zeit.setze(v[2],v[3],v[4],0.0);await w.lade_alles();print("geladen ",Time.get_ticks_msec()-t0)
 	# je Ansicht: x y z gier neig bildwinkel stunde nass
 	var k:=0;var i0:=5
+	if OS.get_environment("BEL")!="":Zeit.anpassung=float(OS.get_environment("BEL"))
 	if OS.get_environment("OCC")=="0":get_viewport().use_occlusion_culling=false
 	while i0+7<v.size():
 		c.global_position=Vector3(v[i0],v[i0+1],v[i0+2]);c.rotation=Vector3(deg_to_rad(v[i0+4]),deg_to_rad(v[i0+3]),0);c.fov=v[i0+5];w.lampen_neu(c.global_position);Zeit.setze(v[i0+6],v[i0+7],v[4],0.0)
