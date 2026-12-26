@@ -11,7 +11,7 @@ var punkte:Array[Dictionary]=[]       # {ort/node, r, text, tu, wenn?, blick?}
 var tueren:Array[Tuer]=[]
 var stand:={}
 # Fahndung
-var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _melde_wert:=0.0;var letzter_ort:=Vector3.ZERO;var _wt:=2.0;var streifen:Array=[];var wachen:Array[Gegner]=[];var fahndung_aus:=false;var _gesehen:=false
+var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _melde_wert:=0.0;var letzter_ort:=Vector3.ZERO;var _wt:=2.0;var streifen:Array=[];var wachen:Array[Gegner]=[];var fahndung_aus:=false;var _gesehen:=false;var _parkt:=0.0
 var _zl:=0.0
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);neuer_stand()
@@ -143,7 +143,7 @@ func _aufloesen()->void:
 func _fahndung_takt(dt:float)->void:
 	if _meldung>0.0:
 		_meldung-=dt;if _meldung<=0.0:_druck=maxf(_druck,_melde_wert);_stufe()
-	_wt-=dt;var p:=spieler.global_position
+	_wt-=dt;var p:=spieler.global_position;_parkt=_parkt+dt if spieler.z==Spieler.Z.AUTO and spieler.auto and spieler.auto.linear_velocity.length()<1.4 else 0.0
 	for i in range(wachen.size()-1,-1,-1):
 		var g:=wachen[i];if not is_instance_valid(g):wachen.remove_at(i);continue
 		if g.has_meta("fest"):continue
@@ -153,7 +153,7 @@ func _fahndung_takt(dt:float)->void:
 		var a:Fahrzeug=s.auto;var d:=a.global_position.distance_to(p)
 		if (fahndung==0 and d>60.0 and not verkehr._sichtbar(a.global_position)) or d>260.0:streifen.remove_at(i);verkehr.autos.erase(a);a.queue_free();continue
 		# Besatzung steigt aus, wenn der Spieler zu Fuss ist
-		if fahndung>0 and not s.has_meta("leer") and d<22.0 and s.steht() and spieler.z!=Spieler.Z.AUTO:
+		if fahndung>0 and not s.has_meta("leer") and s.steht() and ((d<22.0 and spieler.z!=Spieler.Z.AUTO) or (d<11.0 and _parkt>1.4)):
 			s.set_meta("leer",true);s.ruhe=999.0
 			for k in 2:_wache_rein(a.global_transform*Vector3(1.6 if k==0 else -1.6,0,.3),a.rotation.y)
 	if fahndung==0:return
@@ -164,8 +164,21 @@ func _fahndung_takt(dt:float)->void:
 	if ges:
 		if not _gesehen:pass
 		_ungesehen=0.0;letzter_ort=p
-	else:_ungesehen+=dt
+	else:
+		var nah:=false # Solange noch niemand in der Naehe sucht, laeuft die Frist langsamer
+		for g in wachen:if is_instance_valid(g) and not g.ko and g.global_position.distance_to(p)<90.0:nah=true
+		for s in streifen:if is_instance_valid(s) and s.auto.global_position.distance_to(p)<120.0:nah=true
+		_ungesehen+=dt*(1.0 if nah else .35)
 	_gesehen=ges
+	# Wagen kennen nur, was jemand sieht; danach suchen sie rund um die letzte Stelle
+	for s in streifen:
+		if not is_instance_valid(s) or s.has_meta("leer"):continue
+		if _ungesehen<2.0:s.modus="jagd";s.ziel=spieler
+		elif s.modus=="jagd":s.modus="ziel";s.fertig=false;s._t=0.0;s.ziel_ort=letzter_ort
+		elif s.fertig:
+			var sp:Dictionary=netz.spuren.pick_random();for k in 12:
+				var c:Dictionary=netz.spuren.pick_random();if (c.p[0] as Vector3).distance_to(letzter_ort)<130.0:sp=c;break
+			s.ziel_ort=sp.p[sp.p.size()-1];s.fertig=false;s._t=0.0
 	var frist:=9.0+fahndung*6.0;hud.flucht(clampf(_ungesehen/frist,0.0,1.0))
 	if _ungesehen>frist:fahndung_setzen(0);_druck=0.0;hud.hinweis("Abgehängt. Die Wache hat deine Spur verloren.",3.5);Ton.spiele("entkommen",-4.0);return
 	if _wt<=0.0:
@@ -192,7 +205,7 @@ func _streife()->void:
 			var r:=(q[k+1]-q[k]).normalized();var w:=d*(1.4-r.dot((spieler.global_position-q[k]).normalized())*.4)+randf()*30.0;if w<bd:bd=w;best=i;o=q[k];ri=r
 	if best<0:return
 	for b in verkehr.autos:if is_instance_valid(b) and b.global_position.distance_to(o)<9.0:return
-	var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(ri,Vector3.UP),o+Vector3.UP*.12);a.reset_physics_interpolation();a.v_max=33.0;a.kraft=6400.0;var s:=Streifenwagen.neu(a);s.ziel=spieler;s.tempo=15.0+fahndung*1.6;streifen.append(s);a.linear_velocity=ri*9.0;a.sirene_an(true);a.licht_an=true;verkehr._fahrer(a)
+	var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(ri,Vector3.UP),o+Vector3.UP*.12);a.reset_physics_interpolation();a.v_max=33.0;a.kraft=6400.0;var s:=Streifenwagen.neu(a);s.ziel=spieler;s.tempo=14.0+fahndung*1.3;streifen.append(s);a.linear_velocity=ri*9.0;a.sirene_an(true);a.licht_an=true;verkehr._fahrer(a)
 func fahndung_leeren()->void:
 	for g in wachen:if is_instance_valid(g) and not g.has_meta("fest"):g.queue_free()
 	for s in streifen:if is_instance_valid(s):verkehr.autos.erase(s.auto);s.auto.queue_free()

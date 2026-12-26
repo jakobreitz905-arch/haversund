@@ -25,16 +25,19 @@ func _physics_process(dt:float)->void:
 			soll=minf(soll,maxf(.5,sqrt(2.0*1.5*d)));if d<.25:halt=7.0;s+=ri*.3;v=0.0;return
 	if (s>L-9.0 and ri>0.0) or (s<9.0 and ri<0.0):ri=-ri;halt=8.0;v=0.0;_setze();reset_physics_interpolation();return
 	if _n%6==0:
-		_frei=true;var f:=-global_basis.z*-1.0;var alle:Array=get_tree().get_nodes_in_group("leute");alle.append(Spiel.spieler);alle.append_array(Spiel.verkehr.autos)
+		_frei=true;_schieb=false;var f:=-global_basis.z*-1.0;var alle:Array=get_tree().get_nodes_in_group("leute");alle.append(Spiel.spieler);alle.append_array(Spiel.verkehr.autos)
 		for m in alle:
 			if not is_instance_valid(m):continue
-			var d:Vector3=m.global_position-global_position;var a:=d.dot(f);if a>5.0 and a<20.0 and absf(d.dot(f.cross(Vector3.UP)))<1.9:_frei=false;break
+			var d:Vector3=m.global_position-global_position;var a:=d.dot(f);if a>5.0 and a<20.0 and absf(d.dot(f.cross(Vector3.UP)))<(2.0 if m is Fahrzeug else 1.5):
+				_frei=false;if m is Fahrzeug:_schieb=true
+				break
 		if not _frei and _bim<=0.0:_bim=3.0;Ton.spiele3d("bahnglocke",global_position+Vector3.UP*2.0,0.0,1.0,90.0)
 		var c:=get_viewport().get_camera_3d();var nah:=c!=null and c.global_position.distance_to(global_position)<70.0
 		if nah and _ton==null and Ton.hat("bahnfahrt"):_ton=Ton.schleife("bahnfahrt",self,-60.0,75.0);_ton.play()
 		elif not nah and _ton:_ton.queue_free();_ton=null
 		bild.set_instance_shader_parameter("lichter",Vector4(1.0 if Zeit.lampen>.015 else 0.0,0,0,0))
-	_bim-=dt;if not _frei:soll=0.0
+	_bim-=dt;_steht=_steht+dt if not _frei else 0.0
+	if not _frei:soll=1.3 if _schieb and _steht>6.0 else 0.0 # Autos auf den Gleisen werden nach einer Weile sanft beiseite geschoben
 	v=move_toward(v,soll,dt*(2.6 if soll<v else 1.1));s+=v*ri*dt;_setze();if _ton:_ton.volume_db=linear_to_db(clampf(v/9.0,.002,.8));_ton.pitch_scale=.8+v*.03
-var _frei:=true;var _bim:=0.0
+var _frei:=true;var _schieb:=false;var _steht:=0.0;var _bim:=0.0
 func schaden(_m:float,_d:Node3D,_a:="",_o:=Vector3.ZERO)->void:pass

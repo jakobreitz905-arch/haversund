@@ -2,7 +2,7 @@
 #pragma once
 #include "plan.h"
 #include "clipper2/clipper.triangulation.h"
-static const float ZG=64;// Zellengroesse
+static float BODENFEHLER=0;static const float ZG=64;// Zellengroesse
 struct Welt{vector<Teil> teile;map<int,int> bodenTeil;vector<PathD> hausGrund;};
 inline int zelleVon(float x,float z){int i=clampf(floorf((x+512)/ZG),0,15),j=clampf(floorf((z+512)/ZG),0,15);return j*16+i;}
 inline Teil&boden(Welt&W,float x,float z){int c=zelleVon(x,z);auto it=W.bodenTeil.find(c);if(it==W.bodenTeil.end()){Teil t;t.name="boden_"+to_string(c);t.zelle=c;t.org=V3(-512+(c%16+.5f)*ZG,0,-512+(c/16+.5f)*ZG);t.schatten=false;W.teile.push_back(t);W.bodenTeil[c]=W.teile.size()-1;it=W.bodenTeil.find(c);}return W.teile[it->second];}
@@ -14,7 +14,8 @@ inline void bodenFlaeche(Welt&W,const PathsD&reg,float raster,const Hoehe&h,cons
  for(float z=z0;z<z1-1e-3f;z+=raster){PathsD reihe=C2::RectClip(C2::RectD(x0-1,z,x1+1,z+raster),reg,DEZ);if(reihe.empty())continue;reihe=C2::Union(reihe,C2::FillRule::NonZero,DEZ);if(reihe.empty())continue; // Loecher, die den Ausschnitt ganz bedecken, heben sich so auf
   for(float x=x0;x<x1-1e-3f;x+=raster){PathsD st=C2::RectClip(C2::RectD(x,z,x+raster,z+raster),reihe,DEZ);if(st.empty())continue;if(st.size()>1){st=C2::Union(st,C2::FillRule::NonZero,DEZ);if(st.empty())continue;}if(fabs(C2::Area(st))<1e-4)continue;Teil&T=boden(W,x+raster/2,z+raster/2);Bau B;B.T=&T;B.maske=maske;PathsD tri;
    bool voll=st.size()==1&&st[0].size()==4&&fabs(C2::Area(st[0])-raster*raster)<.01;if(voll)tri={PathD{PointD(x,z),PointD(x+raster,z),PointD(x+raster,z+raster)},PathD{PointD(x,z),PointD(x+raster,z+raster),PointD(x,z+raster)}};
-   else{if(C2::Triangulate(st,DEZ,tri,true)!=C2::TriangulateResult::success){tri.clear();for(auto&p:st){PathsD t2;if(C2::Triangulate(PathsD{p},DEZ,t2,true)==C2::TriangulateResult::success)tri.insert(tri.end(),t2.begin(),t2.end());}}}
+   else{/* Schlaegt die Zerlegung fehl oder fehlt Flaeche, wird die Zelle geviertelt */function<void(const PathsD&,double,double,double,int)> teile=[&](const PathsD&s,double ax,double az,double r,int t){double soll=fabs(C2::Area(s)),ist=0;if(soll<1e-4)return;PathsD e;bool ok=C2::Triangulate(s,DEZ,e,true)==C2::TriangulateResult::success;for(auto&q:e)ist+=fabs(C2::Area(q));if((ok&&fabs(ist-soll)<soll*.002+.002)||t>=6){if(!ok||fabs(ist-soll)>=soll*.002+.002)BODENFEHLER+=(float)fabs(soll-ist);tri.insert(tri.end(),e.begin(),e.end());return;}
+     double hh=r/2;for(int i=0;i<2;i++)for(int j=0;j<2;j++){PathsD u=C2::RectClip(C2::RectD(ax+i*hh,az+j*hh,ax+(i+1)*hh,az+(j+1)*hh),s,DEZ);if(u.size()>1)u=C2::Union(u,C2::FillRule::NonZero,DEZ);if(!u.empty())teile(u,ax+i*hh,az+j*hh,hh,t+1);}};teile(st,x,z,raster,0);}
    Netz&N=B.N();map<pair<int,int>,uint32_t> weg;auto ecke=[&](PointD q){pair<int,int> k((int)lround(q.x*1000),(int)lround(q.y*1000));auto it=weg.find(k);if(it!=weg.end())return it->second;Ecke e;B.setze(e,bm.m);float X=q.x,Z=q.y;e.p=V3(X,h(X,Z),Z);e.n=hNormal(h,X,Z);if(bm.mix)e.c0[2]=u8(bm.mix(X,Z,e.n));float c=cosf(bm.m.dreh),s=sinf(bm.m.dreh),g=1/SM[bm.m.a];e.t=norm(V3(c,0,s)-e.n*dot(e.n,V3(c,0,s)));e.ts=1;float u=X,v=-Z;e.uv=V2((u*c-v*s)*g,(u*s+v*c)*g);N.v.push_back(e);uint32_t i=N.v.size()-1;weg[k]=i;return i;};
    for(auto&t:tri){if(t.size()!=3)continue;uint32_t a=ecke(t[0]),b=ecke(t[1]),c=ecke(t[2]);V3 n=cross(N.v[b].p-N.v[a].p,N.v[c].p-N.v[a].p);if(fabsf(n.y)<1e-6f)continue;if(n.y<0)swap(b,c);B.idx(N,a,b,c);}}}}
 inline bool drinnen(const PathsD&a,V2 p){return drin(a,p.x,p.y);}

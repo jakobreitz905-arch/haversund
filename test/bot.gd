@@ -1,7 +1,7 @@
 extends Node
 ## Spielt das Spiel selbststaendig: laeuft mit nachgeahmten Eingaben zu den Zielen, redet, kaempft und faehrt.
 ## Aufruf: godot --headless --fixed-fps 60 --path . res://test/bot.tscn -- [ab=0] [bis=8] [zeit=900] [spring=1] [unsterblich=1]
-var st:Node;var opt:={"ab":0,"bis":8,"zeit":900.0,"spring":0,"unsterblich":1,"bilder":0,"fuss":0};var t:=0.0;var _alt:="";var weg:PackedVector3Array=[];var wi:=0;var _wz:=Vector3.INF;var _wt:=0.0;var _steckt:=0.0;var _ap:=Vector3.ZERO;var _druck:={};var _n:=0;var fehler:=0;var _am:=-1;var _tt:=0.0;var _k:=0.0;var fest_n:=0;var _fe:=0.0;var _au_t:=0.0;var _ki:Streifenwagen;var _bild:=0;var _bt:=0.0
+var st:Node;var opt:={"ab":0,"bis":8,"zeit":900.0,"spring":0,"unsterblich":1,"bilder":0,"fuss":0};var t:=0.0;var _alt:="";var weg:PackedVector3Array=[];var wi:=0;var _wz:=Vector3.INF;var _wt:=0.0;var _steckt:=0.0;var _ap:=Vector3.ZERO;var _druck:={};var _n:=0;var fehler:=0;var _am:=-1;var _tt:=0.0;var _k:=0.0;var fest_n:=0;var _fe:=0.0;var _au_t:=0.0;var _ki:Streifenwagen;var _bild:=0;var _bt:=0.0;var _jt:=0.0
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;process_physics_priority=-100
 	for a in OS.get_cmdline_user_args():var q:=a.split("=");if q.size()==2:opt[q[0]]=float(q[1])
@@ -13,6 +13,9 @@ func _ready()->void:
 		if int(opt.ab)>=7:Spiel.stand.besitz=["faust","brecheisen","pistole"];Spiel.stand.munition=40
 		Spiel.stand.stunde=9.0;Spiel.stand.ort=[-128.5,2.3,186.0];Spiel.stand.blick=-1.5
 		await st.beginnen(false)
+		if opt.has("cp"):Spiel.auftraege.cpd={"nr":int(opt.ab),"ort":Spiel.spieler.global_position,"blick":0.0,"stunde":float(opt.get("stunde",12))}
+		if opt.has("x"):Spiel.spieler.versetze(Spiel.boden(opt.x,opt.z)+Vector3.UP*.1,0.0)
+		if opt.has("cp"):Zeit.setze(float(opt.get("stunde",12)));Spiel.auftraege.start_weg();Spiel.auftraege.starte(int(opt.ab),int(opt.cp))
 	else:
 		await st.figurwahl();await get_tree().create_timer(.5).timeout;Spiel.menue.gewaehlt.emit("figur")
 		while not Spiel.laeuft:await get_tree().process_frame
@@ -35,12 +38,21 @@ func _physics_process(dt:float)->void:
 	if Spiel.menue.hauptmenue or Spiel.menue.offen:return
 	t+=dt;_n+=1;var s:=Spiel.spieler;var h:=Spiel.hud;_tt+=dt;_k-=dt
 	if int(opt.unsterblich)==1 and s.leben<60.0:s.leben=100.0
+	_jt=_jt+dt if Spiel.fahndung>0 else 0.0
+	if opt.has("frieden") and _jt>float(opt.frieden):print("[%5.0f s] (Test: Fahndung nach %d s beendet)"%[t,int(_jt)]);Spiel.fahndung_setzen(0)
 	var an:=int(Spiel.stand.auftrag)
 	if an!=_am:print("[%5.0f s] === Auftrag %d geschafft (%s) in %.0f s, Geld %d, Uhr %s"%[t,an,Auftraege.LISTE[an-1],_tt,s.geld,Zeit.uhr()]);_am=an;_tt=0.0
 	if h.auftrag_text!=_alt:_alt=h.auftrag_text;_fe=0.0;_wz=Vector3.INF;if _alt!="":print("[%5.0f s] Ziel: %s | %s bei %s"%[t,h.auftrag_name,_alt,s.global_position.snapped(Vector3.ONE*.1)])
 	if not h._titel.is_empty() and h._titel.z<dt*1.5:print("[%5.0f s] Titel: %s – %s"%[t,h._titel.t,h._titel.u])
 	if an>=int(opt.bis) or t>float(opt.zeit):
 		alle_los();print("ENDE bei Auftrag ",an," nach ",int(t)," s Spielzeit, festgesteckt ",fest_n);get_tree().quit();set_physics_process(false);return
+	if opt.has("status") and fmod(t,float(opt.status))<dt:
+		var gl:=[];for e in get_tree().get_nodes_in_group("gegner"):if not e.ko and e.global_position.distance_to(s.global_position)<60.0:gl.append("%s/%d"%[Gegner.A.keys()[e.a],int(e.global_position.distance_to(s.global_position))])
+		print("   . %4.0f s %s %s v=%.1f fahndung=%d leben=%d ziele=%d gespraech=%s %s %s"%[t,Spieler.Z.keys()[s.z],s.global_position.snapped(Vector3.ONE*.1),(s.auto.linear_velocity.length() if s.auto else s.velocity.length()),Spiel.fahndung,int(s.leben),h.ziele.size(),Spiel.in_gespraech,"" if s.auto==null else "gas %.1f lenk %.1f Auto %d Rad %d ri %d/%d"%[s.auto.gas,s.auto.lenk,int(s.auto.leben),s.auto.boden_raeder,_ki.ri if _ki else -1,_ki.route.size() if _ki else -1]," ".join(gl)])
+		if s.auto:
+			var au:=[];for b in Spiel.verkehr.autos:if is_instance_valid(b) and b!=s.auto and b.global_position.distance_to(s.global_position)<14.0:au.append("%s %s v%.0f frei=%s ins=%s"%[b.art,(s.auto.global_transform.affine_inverse()*b.global_position).snapped(Vector3.ONE*.1),b.linear_velocity.length(),b.frei,b.insasse!=null])
+			var be:=[];for b in s.auto.get_colliding_bodies():be.append(b.name)
+			print("        Autos: ",au," Beruehrt: ",be," Bahn ",Spiel.verkehr.bahn.global_position.snapped(Vector3.ONE))
 	if float(opt.bilder)>0:
 		_bt-=dt;if _bt<=0.0:_bt=float(opt.bilder);_bild+=1;get_viewport().get_texture().get_image().save_png("/tmp/claude-0/s/141808390555/scratchpad/bot_%d.png"%_bild);print("Bild ",_bild-1," bei ",int(t)," s ",s.global_position.snapped(Vector3.ONE))
 	if Spiel.in_gespraech:
@@ -81,9 +93,10 @@ func _physics_process(dt:float)->void:
 	if z.get("node") is Fahrzeug:
 		if s.global_position.distance_to(o)<3.6 and _n%30==0:
 			var a:=Spiel.verkehr.naechstes_auto(s.global_position);if a==z.node:tipp("aktion")
+	if h.auftrag_text.begins_with("Fotografiere") and not s.sicht(z.node):o=Spiel.boden(58,108)
 	var folgt:=h.auftrag_text.begins_with("Folge dem Mann")
 	if folgt or h.auftrag_text.begins_with("Fotografiere"):var dd:=o-s.global_position;Spiel.kamera.gier=atan2(-dd.x,-dd.z);Spiel.kamera.neig=0.0
-	_gehe(o,dt,21.0 if folgt else (12.0 if h.auftrag_text.begins_with("Fotografiere") else (1.1 if not z.get("node") is Fahrzeug else 2.2)))
+	_gehe(o,dt,21.0 if folgt else (12.0 if h.auftrag_text.begins_with("Fotografiere") and s.sicht(z.node) else (1.1 if not z.get("node") is Fahrzeug else 2.2)))
 	if folgt:druck("rennen",false)
 func _zieltext(d:Dictionary)->bool:
 	var z:Dictionary=Spiel.hud.ziele[0] if Spiel.hud.ziele.size()>0 else {};if z.is_empty():return false
@@ -124,7 +137,7 @@ func _fahre(dt:float)->void:
 	var s:=Spiel.spieler;var h:=Spiel.hud;druck("vor",false);druck("rennen",false);var a:=s.auto
 	var zp:=h._zp(h.ziele[0]) if h.ziele.size()>0 else Vector3.INF
 	if _ki==null or not is_instance_valid(_ki) or _ki.auto!=a:
-		_ki=Streifenwagen.new();_ki.auto=a;_ki.modus="ziel";_ki.tempo=20.0;_ki.set_physics_process(false);add_child(_ki);_au_t=0.0
+		_ki=Streifenwagen.new();_ki.auto=a;_ki.modus="ziel";_ki.tempo=20.0;add_child(_ki);_ki.set_physics_process(false);_au_t=0.0
 	if zp==Vector3.INF:
 		# Flucht vor der Wache: weite Ziele anfahren
 		if _au_t<=0.0 or _ki.fertig:_au_t=20.0;zp=Vector3([-420,-240,120,230,-120].pick_random(),4,[70,-160,-170,80,-70].pick_random());_ki.ziel_ort=zp;_ki._t=0.0;_ki.fertig=false

@@ -88,6 +88,18 @@ func _kollision()->void:
 			var sb:=StaticBody3D.new();sb.collision_layer=1;sb.collision_mask=0;add_child(sb);b=sb.get_rid();z[key]=b
 		var h:=Vector3(d.decode_float(o+12),d.decode_float(o+16),d.decode_float(o+20));var x:=Vector3(d.decode_float(o+24),d.decode_float(o+28),d.decode_float(o+32));var y:=Vector3(d.decode_float(o+36),d.decode_float(o+40),d.decode_float(o+44))
 		var sh:=PhysicsServer3D.box_shape_create();PhysicsServer3D.shape_set_data(sh,h.max(Vector3.ONE*.02));PhysicsServer3D.body_add_shape(b,sh,Transform3D(Basis(x,y,x.cross(y)),c));_formen.append(sh)
+	# Hallenboeden und ein Sicherheitsnetz knapp unter dem Gelaende: niemand faellt durch die Welt
+	for k in hallenboden():var sh:=PhysicsServer3D.box_shape_create();PhysicsServer3D.shape_set_data(sh,k[1]);var kb:=StaticBody3D.new();kb.collision_layer=1;kb.collision_mask=0;add_child(kb);PhysicsServer3D.body_add_shape(kb.get_rid(),sh,Transform3D(Basis(),k[0]));_formen.append(sh)
+	var hm:=HeightMapShape3D.new();var hd:=PackedFloat32Array();hd.resize(1025*1025)
+	for j in 1025:
+		for i in 1025:hd[j*1025+i]=boden.get_pixel(mini(i,1023),mini(j,1023)).r-.10
+	hm.map_width=1025;hm.map_depth=1025;hm.map_data=hd;var nb:=StaticBody3D.new();nb.collision_layer=1;nb.collision_mask=0;var nc:=CollisionShape3D.new();nc.shape=hm;nc.position=Vector3(.5,0,.5);nb.add_child(nc);add_child(nb)
+## [Mitte, halbe Groesse] der Boeden in den grossen Hallen
+func hallenboden()->Array:
+	var l:=[]
+	for r in daten.raeume:
+		if r.n in ["fischhalle","halle7"]:var a:=Vector3(r.lo[0]-.3,1.65,r.lo[2]-.3);var b:=Vector3(r.hi[0]+.3,2.15,r.hi[2]+.3);l.append([(a+b)*.5,(b-a)*.5])
+	return l
 var _formen:Array[RID]=[]
 func _exit_tree()->void:
 	for s in _formen:PhysicsServer3D.free_rid(s)

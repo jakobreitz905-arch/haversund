@@ -89,7 +89,7 @@ func _weste(ab:int)->bool:
 	var h:=Spiel.hud;a.offen.append("bote")
 	if ab<1:
 		if not await a.gespraech(_inken(),[["Inken Sörgel","Haversunder Bote. Geburtstage und entlaufene Katzen bitte nebenan."],[ICH,"Mika Reents. Jonte war mein Onkel."],["Inken Sörgel","Oh. Mach die Tür zu."],["Inken Sörgel","Elf Artikel über Rolvering habe ich geschrieben. Keiner ist erschienen. Rate, wem seit dem Frühjahr dieses Haus gehört."],[ICH,"Wir haben das hier gefunden. H 7, drei Uhr, J. schaut weg."],["Inken Sörgel","Stang, der mit der gelben Weste, ist Rolverings rechte Hand. Er sitzt jeden Abend im Anker, und danach geht er spazieren. Immer allein, immer im Bogen."],["Inken Sörgel","Häng dich an ihn. Unauffällig. Und wenn er jemanden trifft, mach ein Foto. Hier, meine Kamera."]]):return false
-		if not await a.zeitsprung(20.7,"Am Abend, vor dem Gasthaus Zum Anker",b(4.3,164),PI):return false
+		if not await a.zeitsprung(20.7,"Am Abend, vor dem Gasthaus Zum Anker",b(31,187.2),.75):return false
 		a.sicher(1)
 	var st:=a.person("Dierk Stang",b(18.9,173.2),0.0,"stehen1");st.fest_y=-999.0;st.setze(b(18.9,173.2),0.0);h.hinweis("Bleib auf Abstand. Dreht er sich um, geh hinter Autos und Kisten in Deckung: {deckung} oder {ducken}.",9.0);Ton.musik("spannung")
 	var ja:=a.person("Wachführer Janssen",b(58.5,131.5),0.0,"warten")
@@ -154,7 +154,7 @@ func _nachtschicht(ab:int)->bool:
 	var ik:=a.person("Inken Sörgel",b(229.5,190.8),-1.57,"stehen1");ik.fest_y=-999.0;ik.setze(b(229.5,190.8),-1.57)
 	if not await a.gespraech(ik,[["Inken Sörgel","Du lebst. Zeig her … «Davon 22 B.»"],[ICH,"B wie …"],["Inken Sörgel","Bernstein. Ganze Strandabschnitte verschwinden seit Jahren über Nacht. Sie holen ihn vom Grund, unversteuert und ungemeldet, und verladen ihn, wenn der Turm dunkel ist."],[ICH,"Und Jonte hat es gesehen."],["Inken Sörgel","Ich fange heute noch an zu schreiben. Und du schlaf dich aus. Du siehst aus wie Fischmehl."]]):return false
 	if gz[0]==0:s().geld+=60;h.hinweis("Niemand hat dich gesehen: +60 Taler",5.0);Ton.spiele("fund",-4.0)
-	return true
+	return await a.zeitsprung(17.3,"Am nächsten Nachmittag",Spiel.ort("boot","start"),PI)
 # ==== 5 Kaikampf ==============================================================
 func _kaikampf(ab:int)->bool:
 	var h:=Spiel.hud;Spiel.fahndung_aus=true

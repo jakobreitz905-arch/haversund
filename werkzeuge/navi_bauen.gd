@@ -32,6 +32,8 @@ func lauf(n:Node)->void:
 			# Umlaufsinn so waehlen, dass die Flaeche nach aussen zeigt
 			var a:Vector3=e[t[0]];var b:Vector3=e[t[1]];var g:Vector3=e[t[2]];if (b-a).cross(g-a).dot((a+b+g)/3.0-c)>0.0:_tri(a,g,b)
 			else:_tri(a,b,g)
+	for k in w.hallenboden():
+		var a:Vector3=k[0]-k[1];var b:Vector3=k[0]+k[1];_tri(Vector3(a.x,b.y,a.z),Vector3(b.x,b.y,a.z),Vector3(b.x,b.y,b.z));_tri(Vector3(a.x,b.y,a.z),Vector3(b.x,b.y,b.z),Vector3(a.x,b.y,b.z))
 	print("Kasten ",nk," ",Time.get_ticks_msec()-t0," ms, Kacheln ",dreiecke.size())
 	DirAccess.make_dir_recursive_absolute("res://stadt/navi");var a:=OS.get_cmdline_user_args();var keys:Array=dreiecke.keys();if a.size()>2:keys=[Vector2i(int(a[1]),int(a[2]))]
 	var offen:=0;var summe:=0;var warte:=[]

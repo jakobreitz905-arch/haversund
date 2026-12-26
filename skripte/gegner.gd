@@ -168,6 +168,7 @@ func _kampf(dt:float,d:float)->Vector3:
 		var st:=Spiel.fahndung
 		if st>=3 and waffe=="faust":waffe_nehmen("pistole");munition=999
 		if st<3 and s.z!=Spieler.Z.AUTO:return _verhaften(dt,d)
+		if s.z==Spieler.Z.AUTO and s.auto and s.auto.linear_velocity.length()<1.8 and d<26.0:return _rausholen(dt)
 	return _schiessen(dt,d) if waffe=="pistole" else _pruegeln(dt,d)
 func _zug_holen()->bool:
 	am_zug=am_zug.filter(func(x):return is_instance_valid(x) and not x.ko and x.a==A.KAMPF)
@@ -190,7 +191,7 @@ func _pruegeln(dt:float,d:float)->Vector3:
 		return v
 	schau(p)
 	if dran:
-		if cool<=0.0 and _taumel<=0.0 and s.unverwundbar<=0.0:aushol=.50;Spiel.hud.warnung(self);fig.tu("treffer1",.35,false,.12,.2) if randf()<.0 else null
+		if cool<=0.0 and _taumel<=0.0 and s.unverwundbar<=0.0:aushol=.50;Spiel.hud.warnung(self)
 		return Vector3.ZERO if d<1.25 else (p-global_position).normalized()*1.6
 	# warten und den Spieler umkreisen
 	var q:=(global_position-p);q.y=0;var tan:=q.normalized().cross(Vector3.UP)*_kreis;if randf()<dt*.25:_kreis=-_kreis
@@ -256,6 +257,14 @@ func _verhaften(dt:float,d:float)->Vector3:
 		return Vector3.ZERO if d<1.1 else (s.global_position-global_position).normalized()*1.4
 	_fest_t=0.0;var v:=_zu(s.global_position if sicht_t<2.5 else letzte,5.0,1.0);if d>5.0:_lauf_blick(v)
 	return v
+## Zur Fahrertuer laufen und den Spieler aus dem stehenden Auto ziehen
+func _rausholen(dt:float)->Vector3:
+	var s:=_sp();var f:=s.auto;dreh_tempo=9.0;ducken_soll=false;var q:=f.global_transform*Vector3(-float(f.d.W)-.55,0,-.2);var l:=Vector2(q.x-global_position.x,q.z-global_position.z).length()
+	if _ruf_t<=0.0:_ruf_t=randf_range(4.0,7.0);Spiel.ruf(self,["Aussteigen! Sofort!","Motor aus! Hände ans Lenkrad!"].pick_random(),2.0)
+	if l<1.35 or global_position.distance_to(f.global_position)<1.9:
+		schau(f.global_position);_fest_t+=dt;Spiel.hud.festnahme(_fest_t/1.5);if _fest_t>1.5:_fest_t=0.0;s.aussteigen(true)
+		return Vector3.ZERO
+	_fest_t=0.0;var v:=_zu(q,5.2,.5);_lauf_blick(v);return v
 func _fest(_dt:float)->Vector3:
 	if ziel_ort!=Vector3.INF:
 		var v:=_zu(ziel_ort,ziel_tempo,.35);if v==Vector3.ZERO:ziel_ort=Vector3.INF

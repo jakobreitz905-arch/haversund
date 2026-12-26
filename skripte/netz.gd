@@ -50,7 +50,7 @@ func _spuren()->void:
 	var S:Array=w.daten.strassen;var grad:={}
 	for s in S:grad[int(s.a)]=int(grad.get(int(s.a),0))+1;grad[int(s.b)]=int(grad.get(int(s.b),0))+1
 	for i in S.size():
-		var s:Dictionary=S[i];var li:=_linie(s);var ru:=li.duplicate();ru.reverse();var r:=float(s.fahr)*.5
+		var s:Dictionary=S[i];var li:=_linie(s);var ru:=li.duplicate();ru.reverse();var r:=2.12 if s.name=="Am Kai" else float(s.fahr)*.5 # neben den Gleisen
 		for x in [[li,int(s.a),int(s.b)],[ru,int(s.b),int(s.a)]]:
 			var q:=versetzt(x[0],r);var ka:=8.0 if int(grad[x[1]])>1 else 1.0;var kb:=8.0 if int(grad[x[2]])>1 else 1.0;if laenge(q)<ka+kb+4.0:continue
 			q=kuerze(q,ka,kb);var p:=_dicht(q,3.0,false);spuren.append({"a":x[1],"b":x[2],"p":p,"l":l3(p),"s":i,"typ":s.typ,"folge":[],"tempo":{"A":10.5,"B":7.0,"D":7.5}.get(s.typ,7.0)})
