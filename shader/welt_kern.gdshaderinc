@@ -28,6 +28,7 @@ void vertex(){
 		float px=2.0*distance(wpos,CAMERA_POSITION_WORLD)/(abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y);float r=max((dr-20.0)*.0005,.002),mehr=max(px*.62-r,0.0);
 		VERTEX+=NORMAL*(mehr/length(MODEL_MATRIX[0].xyz));wpos+=wnor*mehr;duenn=mehr/(r+mehr);
 	}
+	else if(dr>71.5&&dr<121.0){float h=tuch(CUSTOM1.w,wpos,wnor);VERTEX+=NORMAL*h;wpos+=wnor*h;}
 }
 void fragment(){
 	int A=int(lagen.x),B=int(lagen.y);vec2 uv=UV;vec2 dx=dFdx(uv),dy=dFdy(uv);

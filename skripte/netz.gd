@@ -99,7 +99,7 @@ func _gerade(a:int,b:int,art:String)->void:_gverb(a,b,_dicht(PackedVector2Array(
 func _gehwege()->void:
 	var S:Array=w.daten.strassen;var ecken:={} # Knoten -> [[Winkel, Gehwegknoten, Strasse, Seite]]
 	for i in S.size():
-		var s:Dictionary=S[i];var li:=_linie(s);var g:=float(s.fahr)+float(s.geh)*(.62 if float(s.geh)>2.0 else .5);var ends:={}
+		var s:Dictionary=S[i];var li:=_linie(s);var g:=float(s.fahr)+float(s.geh)*(.62 if float(s.geh)>3.0 else (.45 if float(s.geh)>2.0 else .5));var ends:={}
 		for se in [1.0,-1.0]:
 			var q:=versetzt(li,g*se);var L:=laenge(q);if L<26.0:continue
 			var ka:=_eck_abstand(int(s.a),i);var kb:=_eck_abstand(int(s.b),i);q=kuerze(q,ka,kb);if q.size()<2:continue

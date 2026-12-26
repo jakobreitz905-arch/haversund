@@ -1,6 +1,6 @@
 // Besondere Bauwerke: Holzhaeuser, Speicher, Hallen, Kirche, Rathaus, Leuchtturm, Hafen, Steg
 #pragma once
-#include "auto.h"
+#include "leben.h"
 struct Tuerort{V3 p;float dreh;float b,h;V3 farbe;int art;string name;};// art 0 Ladentuer, 1 Holztuer, 2 Stahltuer, 3 Tor
 extern vector<Tuerort> TUEREN;
 inline Umriss rechteckU(float W,float y0,float y1){Umriss u;u.r={V3(y0,0,W),V3(y1,0,W)};return u;}

@@ -31,6 +31,12 @@ global uniform float vorbelichtung; // Mobile-Renderer: sein Farbspeicher fasst 
 #endif
 global uniform vec4 wind_wert;     // xy Richtung*Staerke, z Zeit, w Boeen
 
+// Tuch im Wind: k = CUSTOM1.w (72..120 geteilt durch 255) gibt den Ausschlag je Ecke an; Rueckgabe: Versatz entlang der Weltnormalen
+float tuch(float k,vec3 p,vec3 n){
+	float a=(k*255.0-72.0)/48.0;if(a<-.01||a>1.01)return 0.0;
+	float s=dot(n,vec3(.61,.23,.76))>=0.0?1.0:-1.0,w=min(.30+.5*length(wind_wert.xy)+.4*wind_wert.w,1.5);
+	float ph=wind_wert.z*(2.4+1.5*w)-p.y*1.3-(abs(n.x)>abs(n.z)?p.z:p.x)*2.6;return s*a*w*(.17*sin(ph)+.07*sin(ph*2.3+1.7)+.06);
+}
 const float HPI=1.5707963;
 float acos_s(float x){float a=abs(x);float r=(1.5707288+a*(-.2121144+a*(.0742610-.0187293*a)))*sqrt(max(1.0-a,0.0));return x<0.0?PI-r:r;}
 vec3 himmel_farbe(vec3 d){

@@ -122,6 +122,96 @@ im,d=tafel(192,192,(236,236,232));d.ellipse([8*SS,8*SS,184*SS,184*SS],fill=(182,
 im,d=tafel(192,192,(28,78,150))
 for i in range(4):d.rectangle([(40+i*30)*SS,120*SS,(56+i*30)*SS,168*SS],fill=(245,245,245))
 d.ellipse([86*SS,26*SS,108*SS,48*SS],fill=(245,245,245));d.line([(97*SS,48*SS),(97*SS,84*SS),(80*SS,114*SS)],fill=(245,245,245),width=10*SS);d.line([(97*SS,84*SS),(116*SS,114*SS)],fill=(245,245,245),width=10*SS);d.line([(76*SS,70*SS),(118*SS,62*SS)],fill=(245,245,245),width=8*SS);fertig('zebra',im)
+# ---- Leben auf der Strasse: weitere Tafeln, Preisschilder, Zeitung, Fahnen, Gemaelde ----
+kreide('t_eis','Eis',[('Kugel','1,20'),('Sanddorn','1,40'),('Salzkaramell','1,40'),('Rote Grütze','3,20'),('Möwen','verboten')])
+kreide('t_rad','Räder',[('Leihen, Tag','6,-'),('Flicken','3,-'),('Klingel','2,50'),('Luft','umsonst'),('Rat','auch')])
+kreide('t_buch','Bücher',[('Krimis','2,-'),('Liebe','1,-'),('Seekarten','5,-'),('Halbe Romane','0,50'),('Gedichte','geschenkt')])
+kreide('t_musik','Musik',[('Heute am Kai',''),('ab 16 Uhr',''),('Akkordeon und',''),('schlechte Witze',''),('Hut geht rum','')])
+def preis(k,a,b,bg=(34,38,36)):
+    im,d=tafel(192,120,bg);d.rectangle([3*SS,3*SS,189*SS,117*SS],outline=(150,110,60),width=5*SS);mitte(d,a,F(CV,46),10,(236,232,220),192);mitte(d,b,F(CV,50),56,(240,206,130),192);fertig(k,im)
+for a in(('pr_aepfel','Äpfel','Kilo 1,80'),('pr_birnen','Birnen','Kilo 2,10'),('pr_kohl','Kohl','Stück 1,-'),('pr_scholle','Scholle','6,40'),('pr_hering','Hering','2,10'),('pr_brot','Roggenbrot','2,60'),('pr_kaese','Deichkäse','100 g 1,90'),('pr_blumen','Strauß','3,50'),('pr_kram','Alles','2 Taler')):preis(*a)
+for k,(t,f) in {'b_fisch':('FISCH',AS),'b_blumen':('BLUMEN & KRAUT',DM),'b_brot':('BROT & KÄSE',AB),'b_kram':('KRAM & KOSTBARES',LI),'b_obst':('OBST VOM DEICH',AS),'rettung':('RETTUNGSDIENST',BC),'feuerwehr':('FEUERWEHR',BC),'z_brett':('SCHWARZES BRETT',PF)}.items():text(k,t,f,96,2)
+def seite(k,kopf,zeilen,bild):
+    im,d=tafel(384,544,(226,221,206));s=SS
+    if kopf:mitte(d,'HAVERSUNDER BOTE',F(PF,34),12,(22,22,24),384);d.line([(16*s,64*s),(368*s,64*s)],fill=(22,22,24),width=3*s);mitte(d,'Nr. 211 · Unabhängig, überparteilich, leicht salzig',F(BM,17),67,(60,60,62),384);y=92
+    else:y=22
+    for z in zeilen:mitte(d,z,F(AS,38),y,(22,22,24),384);y+=46
+    y+=10;bild(d,s,y);y+=176;random.seed(k)
+    while y<524:
+        for x0 in(20,142,264):d.line([(x0*s,y*s),((x0+random.randint(76,102))*s,y*s)],fill=(120,118,112),width=4*s)
+        y+=12
+    fertig(k,im)
+def b1(d,s,y):d.rectangle([24*s,y*s,360*s,(y+160)*s],fill=(150,150,146));d.ellipse([150*s,(y+30)*s,250*s,(y+100)*s],fill=(236,236,232));d.polygon([(240*s,(y+56)*s),(282*s,(y+66)*s),(240*s,(y+74)*s)],fill=(70,70,70));d.polygon([(110*s,(y+110)*s),(170*s,(y+60)*s),(200*s,(y+96)*s)],fill=(206,206,202));d.rounded_rectangle([262*s,(y+62)*s,318*s,(y+86)*s],8*s,fill=(96,92,86))
+def b2(d,s,y):
+    for x0,h in((24,70),(92,110),(160,86),(228,126),(296,64)):d.rectangle([x0*s,(y+160-h)*s,(x0+60)*s,(y+160)*s],fill=(96+x0//5,)*3);d.polygon([(x0*s,(y+160-h)*s),((x0+30)*s,(y+132-h)*s),((x0+60)*s,(y+160-h)*s)],fill=(66,66,66))
+seite('z_titel',True,['MÖWE STIEHLT','FISCHBRÖTCHEN'],b1);seite('z_innen',False,['Wohin mit','dem Nebel?'],b2)
+def gemaelde(k,f):
+    im,d=tafel(320,240,(200,190,170));f(d,SS);random.seed(k);im2=im.copy();px=im.load()
+    d2=ImageDraw.Draw(im2)
+    for _ in range(2600):# Pinselstriche: Farbe des Bildes, leicht versetzt
+        x=random.randint(2,317)*SS;y=random.randint(2,237)*SS;c=px[x,y];v=random.randint(-14,14);c=tuple(max(0,min(255,q+v)) for q in c[:3]);l=random.randint(5,15)*SS;a=random.uniform(-.5,.5);d2.line([(x,y),(x+l*math.cos(a),y+l*math.sin(a))],fill=c+(255,),width=random.randint(2,5)*SS)
+    fertig(k,im2)
+def g1(d,s):d.rectangle([0,0,320*s,130*s],fill=(232,170,110));d.rectangle([0,60*s,320*s,130*s],fill=(240,200,140));d.ellipse([206*s,84*s,256*s,134*s],fill=(252,232,180));d.rectangle([0,130*s,320*s,240*s],fill=(52,92,116));d.polygon([(86*s,128*s),(96*s,40*s),(112*s,40*s),(122*s,128*s)],fill=(236,228,214));d.rectangle([90*s,74*s,118*s,96*s],fill=(170,50,40));d.rectangle([94*s,28*s,114*s,42*s],fill=(40,40,46));d.polygon([(20*s,170*s),(70*s,126*s),(150*s,126*s),(200*s,176*s)],fill=(60,56,54))
+def g2(d,s):
+    d.rectangle([0,0,320*s,110*s],fill=(150,186,204))
+    for x0,h,c in((0,60,(170,80,60)),(52,84,(206,176,120)),(104,66,(120,60,50)),(156,92,(214,206,188)),(208,70,(160,90,66)),(260,80,(90,70,64))):d.rectangle([x0*s,(150-h)*s,(x0+52)*s,150*s],fill=c);d.polygon([(x0*s,(150-h)*s),((x0+26)*s,(122-h)*s),((x0+52)*s,(150-h)*s)],fill=(70,40,34))
+    d.rectangle([0,150*s,320*s,240*s],fill=(60,104,120));d.polygon([(110*s,176*s),(230*s,176*s),(212*s,200*s),(126*s,200*s)],fill=(40,60,130));d.polygon([(166*s,172*s),(166*s,90*s),(216*s,172*s)],fill=(240,234,220))
+def g3(d,s):d.rectangle([0,0,320*s,240*s],fill=(120,160,190));d.ellipse([90*s,80*s,230*s,170*s],fill=(240,240,236));d.ellipse([196*s,58*s,250*s,110*s],fill=(244,244,240));d.polygon([(246*s,78*s),(286*s,88*s),(246*s,96*s)],fill=(226,160,50));d.ellipse([226*s,72*s,236*s,82*s],fill=(20,20,20));d.polygon([(70*s,120*s),(180*s,96*s),(150*s,156*s)],fill=(130,136,142));d.rectangle([0,200*s,320*s,240*s],fill=(110,90,70))
+gemaelde('g_leuchtturm',g1);gemaelde('g_hafen',g2);gemaelde('g_moewe',g3)
+# Ansichtskarten: 5 x 4 kleine Bilder fuer den Drehstaender
+im,d=tafel(320,256,(250,248,240));random.seed(12)
+for r in range(4):
+    for c in range(5):
+        x0=c*64+3;y0=r*64+4;h=random.choice(((236,180,120),(140,190,214),(90,130,170),(244,214,150)));d.rectangle([x0*SS,y0*SS,(x0+58)*SS,(y0+56)*SS],fill=(250,250,246));d.rectangle([(x0+3)*SS,(y0+3)*SS,(x0+55)*SS,(y0+34)*SS],fill=h);d.rectangle([(x0+3)*SS,(y0+34)*SS,(x0+55)*SS,(y0+53)*SS],fill=random.choice(((40,80,110),(70,110,80),(210,190,140))))
+        a=random.randint(0,3);X=(x0+28)*SS;Y=(y0+36)*SS
+        if a==0:d.polygon([(X-4*SS,Y),(X-2*SS,Y-24*SS),(X+3*SS,Y-24*SS),(X+5*SS,Y)],fill=(240,236,228))
+        elif a==1:d.polygon([(X-14*SS,Y+4*SS),(X+14*SS,Y+4*SS),(X+9*SS,Y+10*SS),(X-9*SS,Y+10*SS)],fill=(150,40,34));d.polygon([(X,Y+2*SS),(X,Y-20*SS),(X+13*SS,Y+2*SS)],fill=(246,240,226))
+        elif a==2:d.rectangle([X-16*SS,Y-10*SS,X-4*SS,Y],fill=(170,80,60));d.rectangle([X-4*SS,Y-15*SS,X+8*SS,Y],fill=(220,190,130));d.rectangle([X+8*SS,Y-8*SS,X+18*SS,Y],fill=(120,60,50))
+        else:d.ellipse([X-8*SS,Y-22*SS,X+8*SS,Y-6*SS],fill=(252,236,190))
+fertig('karten',im)
+# Bunte Buchruecken
+im,d=tafel(512,96,(40,28,20));random.seed(5);x=2
+while x<508:w=random.randint(9,20);h=random.randint(66,92);c=random.choice(((120,34,30),(30,60,96),(40,86,64),(170,130,60),(196,186,160),(70,50,84),(28,30,34),(150,80,40)));d.rectangle([x*SS,(96-h)*SS,(x+w-1)*SS,96*SS],fill=c);d.rectangle([(x+2)*SS,(104-h)*SS,(x+w-3)*SS,(108-h)*SS],fill=(226,206,150));x+=w
+fertig('buecher',im)
+im,d=tafel(128,128,(214,190,150))
+for r in range(8):
+    for c in range(8):
+        if (r+c)%2:d.rectangle([c*16*SS,r*16*SS,(c+1)*16*SS-1,(r+1)*16*SS-1],fill=(70,42,28))
+fertig('schach',im)
+# Schwarzes Brett: Zettel auf Kork
+im,d=tafel(512,320,(150,110,70));random.seed(9)
+for _ in range(2600):x=random.random()*512*SS;y=random.random()*320*SS;v=random.randint(-22,22);d.ellipse([x,y,x+3*SS,y+3*SS],fill=(150+v,110+v,70+v))
+for i,(a,b) in enumerate((('GESUCHT','Beagle Admiral, frisst alles'),('ZIMMER FREI','Blick auf Blick aufs Meer'),('WER HILFT?','Klavier, dritter Stock'),('VERKAUFE','Ruderboot, fast dicht'),('CHOR','Dienstags, laut'),('GEFUNDEN','Ein linker Stiefel'),('SKATRUNDE','Dritter Mann gesucht'),('KATZENBABYS','abzugeben, sofort!'))):
+    x0=14+(i%4)*124+random.randint(-5,5);y0=20+(i//4)*148+random.randint(-6,6);z=Image.new('RGBA',(112*SS,126*SS),random.choice(((244,240,226),(250,238,170),(214,230,236),(246,214,206)))+(255,));q=ImageDraw.Draw(z);mitte(q,a,F(AS,20),16,(150,34,28) if i%3==0 else (30,34,40),112);t=F(CV,24);w1=b.split(' ');zl='';y=46
+    for w2 in w1:
+        if q.textlength(zl+' '+w2,font=t)>98*SS:q.text((8*SS,y*SS),zl,font=t,fill=(40,40,46));y+=22;zl=w2
+        else:zl=(zl+' '+w2).strip()
+    q.text((8*SS,y*SS),zl,font=t,fill=(40,40,46));q.ellipse([50*SS,3*SS,62*SS,15*SS],fill=(200,40,34));z=z.rotate(random.uniform(-5,5),expand=True,resample=Image.BICUBIC);im.paste(z,(x0*SS,y0*SS),z)
+fertig('brett',im)
+# Fahnen: Stadtfahne quer, Festfahne hoch, Banner ueber die Strasse
+im,d=tafel(384,240,(24,62,110));s=SS;d.rectangle([0,150*s,384*s,240*s],fill=(234,230,218));d.polygon([(0,150*s)]+[(x*s,(150+9*math.sin(x/22))*s) for x in range(0,385,6)]+[(384*s,150*s)],fill=(24,62,110))
+t=Image.new('RGBA',(256*SS,256*SS),(0,0,0,0));anker(ImageDraw.Draw(t),(236,196,92,255),SS);t=t.resize((150*SS,150*SS),Image.LANCZOS);im.paste(t,(117*SS,4*SS),t);fertig('f_stadt',im)
+im,d=tafel(160,512,(166,44,36));d.rectangle([0,0,160*s,30*s],fill=(238,226,196));d.rectangle([0,482*s,160*s,512*s],fill=(238,226,196));t=Image.new('RGBA',(400*SS,150*SS),(0,0,0,0));q=ImageDraw.Draw(t);mitte(q,'HAFENFEST',F(AS,72),20,(250,240,214),400);t=t.rotate(90,expand=True);im.paste(t,(4*SS,56*SS),t);fertig('f_fest',im)
+im,d=tafel(960,120,(238,230,208));d.rectangle([0,0,960*s,10*s],fill=(166,44,36));d.rectangle([0,110*s,960*s,120*s],fill=(166,44,36));mitte(d,'HAFENFEST HAVERSUND · MUSIK · FISCH · FEUERWERK',F(AS,46),26,(24,62,110),960);fertig('banner',im)
+# Plakate zu Geschichten in der Stadt
+def p9(d,s,im):
+    mitte(d,'ENTLAUFEN',F(AS,54),14,(150,30,24),384);d.rectangle([60*s,96*s,324*s,330*s],fill=(196,206,196));d.ellipse([130*s,140*s,254*s,290*s],fill=(238,232,222));d.ellipse([104*s,150*s,150*s,270*s],fill=(156,86,40));d.ellipse([234*s,150*s,280*s,270*s],fill=(156,86,40));d.pieslice([130*s,136*s,254*s,250*s],180,360,fill=(170,96,46));d.polygon([(182*s,136*s),(202*s,136*s),(206*s,230*s),(178*s,230*s)],fill=(240,234,224))
+    for x in(158,210):d.ellipse([x*s,196*s,(x+18)*s,214*s],fill=(30,22,18))
+    d.ellipse([174*s,236*s,212*s,262*s],fill=(26,22,22));mitte(d,'„Admiral“',F(DM,46),336,(40,36,34),384);mitte(d,'Beagle. Hört auf gar nichts,',F(CV,33),398,(40,36,34),384);mitte(d,'außer auf Fischbrötchen.',F(CV,33),434,(40,36,34),384);mitte(d,'Bitte melden: Frau Petersen, Markt',F(BC,24),490,(40,36,34),384)
+plakat('p_hund',(240,232,210),p9)
+def p10(d,s,im):
+    for i in range(5):d.rectangle([0,(300+i*26)*s,384*s,(313+i*26)*s],fill=(244,232,206))
+    for x in(120,264):d.ellipse([(x-56)*s,190*s,(x+56)*s,302*s],outline=(24,30,40),width=9*s)
+    d.line([(120*s,246*s),(170*s,160*s),(244*s,160*s),(264*s,246*s)],fill=(200,50,40),width=10*s);d.line([(170*s,160*s),(194*s,246*s),(244*s,160*s)],fill=(200,50,40),width=10*s);d.line([(120*s,246*s),(194*s,246*s)],fill=(200,50,40),width=10*s);mitte(d,'RUND UM DEN WALL',F(AS,36),22,(24,30,40),384);mitte(d,'Das kleine Radrennen',F(CV,46),74,(24,30,40),384);mitte(d,'Startgeld 10 Taler',F(BC,34),446,(24,30,40),384);mitte(d,'Fahrradladen Böttchergasse',F(BM,27),490,(24,30,40),384)
+plakat('p_rennen',(236,186,70),p10)
+def p11(d,s,im):
+    d.ellipse([92*s,120*s,292*s,320*s],fill=(246,246,242));
+    for a in range(5):w=a*2*math.pi/5-math.pi/2;x=192+66*math.cos(w);y=220+66*math.sin(w);d.polygon([((x+20*math.cos(w+q*2*math.pi/5))*s,(y+20*math.sin(w+q*2*math.pi/5))*s) for q in range(5)],fill=(24,28,34))
+    d.polygon([((192+24*math.cos(q*2*math.pi/5-math.pi/2))*s,(220+24*math.sin(q*2*math.pi/5-math.pi/2))*s) for q in range(5)],fill=(24,28,34));mitte(d,'SV HAVERSUND',F(AS,46),24,(246,240,220),384);mitte(d,'gegen',F(CV,38),336,(246,240,220),384);mitte(d,'TuS Schlick 09',F(AS,40),376,(246,240,220),384);mitte(d,'Sonntag, wenn das Wasser weg ist',F(BC,26),460,(240,206,120),384)
+plakat('p_ball',(22,96,70),p11)
+def p12(d,s,im):
+    mitte(d,'WER SAH DAS LICHT?',F(PF,34),24,(236,226,200),384);d.ellipse([112*s,110*s,272*s,270*s],fill=(120,190,170));d.ellipse([142*s,140*s,242*s,240*s],fill=(200,240,220));welle(d,s,280,(18,48,60),12,3);mitte(d,'Grünes Leuchten vor der Mole',F(CV,40),330,(236,226,200),384);mitte(d,'Hinweise an Dr. Alke Wieck',F(BC,30),400,(236,206,140),384);mitte(d,'Heimatmuseum',F(BM,28),440,(236,206,140),384)
+plakat('p_licht',(20,28,44),p12)
 # packen
 bilder.sort(key=lambda b:(-b[1].height,-b[1].width));BR=4096;x=y=zh=4;pos=[]
 for k,im in bilder:
