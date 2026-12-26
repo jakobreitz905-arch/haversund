@@ -354,14 +354,14 @@ func q_elfmeter(p:Passant)->int:
 		if not await a.warte(.15):_schuss_weg();return 0
 		while true:
 			u+=a._dt;kr=.5-.5*cos(u*3.4);Spiel.hud.fortschritt_=maxf(kr,.01);if not await a.warte(.0001):_schuss_weg();return 0
-			if Eingabe.eben("aktion") or u>9.0:break
+			if (Eingabe.eben("aktion") and u>.3) or u>9.0:break   # ein Doppeldruck beim Zielen darf nicht gleich schiessen
 		Spiel.hud.ziele=[];Spiel.hud.fortschritt_=-1.0;sp.fig.tu("kick",1.15);if not await a.warte(.42):_schuss_weg();return 0
-		Ton.spiele("schlag",-2.0,1.3);var hoch:=.25+kr*kr*1.75+(1.1 if kr>.93 else 0.0);var dauer:=lerpf(1.25,.52,kr);var ecke:=(signf(zx) if randf()<.30+(.35 if kr<.5 else 0.0) else [-1.0,0.0,1.0][randi()%3]) as float;var tx:=ecke*2.05;var zi:=Vector3(m.x+zx,ball0.y+hoch,m.z+.2)
+		Ton.spiele("schlag",-2.0,1.3);var hoch:=.25+kr*kr*1.75+(1.1 if kr>.93 else 0.0);var dauer:=lerpf(1.25,.52,kr);var ecke:=(signf(zx) if randf()<.15+(.45 if kr<.5 else 0.0) else [-1.0,0.0,1.0][randi()%3]) as float;var tx:=ecke*2.05;var zi:=Vector3(m.x+zx,ball0.y+hoch,m.z+.2)
 		if ecke!=0.0:var k:=tw_.create_tween().set_parallel();k.tween_property(tw_.fig,"position",Vector3(-tx,.24,0),.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD);k.tween_property(tw_.fig,"rotation:z",ecke*1.25,.45);tw_.fig.spiele("jubeln",.15)
 		t=0.0
 		while t<dauer:
 			t+=a._dt;var q:=clampf(t/dauer,0,1);ball.global_position=ball0.lerp(zi,q)+Vector3.UP*sin(q*PI)*.55*(1.0-kr*.6);ball.rotation.x+=a._dt*14.0;if not await a.warte(.0001):_schuss_weg();return 0
-		var vorbei:=absf(zx)>2.9 or hoch>2.15;var gehalten:=not vorbei and absf(zx-tx)<(1.0 if kr>.55 else 1.5) and hoch<1.9;var nach:=zi+Vector3(0,0,2.4)
+		var vorbei:=absf(zx)>2.9 or hoch>2.15;var gehalten:=not vorbei and absf(zx-tx)<(.75 if kr>.7 else (1.0 if kr>.55 else 1.5)) and hoch<1.9;var nach:=zi+Vector3(0,0,2.4)
 		if vorbei:Spiel.hud.titel("Daneben","Der Ball ist jetzt Treibgut",1.7);Spiel.ruf(p,["Das Tor ist DAZWISCHEN!","Hoch gewinnt nicht!"][randi()%2],2.2);nach=zi+Vector3(0,-hoch+.12,7.0)
 		elif gehalten:Spiel.hud.titel("Gehalten","",1.6);Spiel.ruf(tw_,["Hab ihn! Ich hab ihn wirklich!","Aua. Aber: hab ihn!"][randi()%2],2.2);nach=ball0+Vector3(zx*.8,.1,7.5);Ton.spiele("schlag",-6.0,.8)
 		else:tor+=1;Spiel.hud.titel("Tor!","%d von 3"%mini(tor,3),1.7);Ton.spiele("fund",-3.0);Spiel.ruf(p,["DRIN! Er ist DRIN!","So! Genau so! Merkt euch das Bein!"][randi()%2],2.2);nach=zi+Vector3(0,-hoch+.12,1.6);p.fig.spiele("jubeln",.2)
