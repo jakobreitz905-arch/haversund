@@ -20,6 +20,7 @@ S=[('ZIEGEL_ROT','brick_wall_006',0,0),('ZIEGEL_ALT','church_bricks_03',0,0),('Z
 ('WELLBLECH','corrugated_iron_02',1,0),('ROST','rusty_metal_02',0,0),('RIFFELBLECH','metal_plate',1,1),('ROLLADEN','painted_metal_shutter',1,0),
 ('LACKMETALL','green_metal_rust',1,0),('FLIESEN','floor_tiles_06',0,0),('SCHACHBRETT','checkered_pavement_tiles',0,0),('GLATT',None,1,0)]
 N=1024;SP=8;ZE=6
+MASS={'PFLASTER':1.45,'PFLASTER_ALT':2.0} # abweichende Kachelgroessen in Metern
 def lin(a):return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
 def srgb(a):a=np.clip(a,0,1);return np.where(a<=.0031308,a*12.92,1.055*a**(1/2.4)-.055)
 def lade(i,k):
@@ -41,12 +42,12 @@ def main():
             z=(z-z.mean())/z.std();d=np.repeat(srgb(.5+.012*z)[...,None],3,2).astype(np.float32)
             gx=(np.roll(z,-1,1)-np.roll(z,1,1))*.06;gy=(np.roll(z,-1,0)-np.roll(z,1,0))*.06;v=np.stack([-gx,gy,np.ones_like(gx)],-1);v/=np.linalg.norm(v,axis=-1,keepdims=True);no=v*.5+.5
             arm=np.stack([np.ones_like(z),np.clip(.5+.035*z,0,1),np.zeros_like(z)],-1);m=1.0
-        x=n%SP*N;y=n//SP*N
+        m=MASS.get(name,m);x=n%SP*N;y=n//SP*N
         # Hoehe grob aus Helligkeit/AO: steuert Pfuetzen und Uebergaenge
         h=arm[...,0]*.6+(d.mean(-1)-d.mean())*.8+.2
         for a,b in zip(A,(d,np.stack([no[...,0],no[...,1],np.clip(h,0,1)],-1),np.stack([arm[...,0],arm[...,1],arm[...,2]],-1))):a.paste(Image.fromarray((np.clip(b,0,1)*255+.5).astype(np.uint8)),(x,y))
         info.append(dict(name=name,quelle=i,meter=m,metall=met,mittel=[round(float(c),3) for c in lin(d).mean((0,1))]));print(n,name,i,m,info[-1]['mittel'],flush=True)
-    for a,k in zip(A,('farbe','normal','orm')):a.save(f'{ZIEL}/texturen/welt_{k}.jpg',quality=94,subsampling=0)
+    for a,k in zip(A,('farbe','normal','orm')):a.save(f'{ZIEL}/werkzeuge/quellbilder/welt_{k}.jpg',quality=94,subsampling=0)
     json.dump(info,open(f'{ZIEL}/daten/schichten.json','w'),indent=0)
     with open(f'{ZIEL}/werkzeuge/stadtbau/schichten.h','w') as o:
         o.write('// automatisch erzeugt von texturen.py\n#pragma once\nenum Schicht{'+','.join(f'{s[0]}={k}' for k,s in enumerate(S))+',SCHICHTEN};\nstatic const float SM[SCHICHTEN]={'+','.join(f"{x['meter']}f" for x in info)+'};\n')

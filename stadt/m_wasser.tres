@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shader/wasser.gdshader" id="1_mub23"]
+[ext_resource type="Texture2D" path="res://texturen/wellen.png" id="2_pq6hl"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mub23")
+shader_parameter/lampen_ort = null
+shader_parameter/lampen_farbe = null
+shader_parameter/lampen_zahl = null
+shader_parameter/wellen = ExtResource("2_pq6hl")
+shader_parameter/seegang = null

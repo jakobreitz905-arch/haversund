@@ -1,0 +1,151 @@
+; Haversund - eigenes 3D-Open-World-Spiel
+config_version=5
+
+[application]
+
+config/name="Haversund"
+config/description="Ein kleines Open-World-Abenteuer in einer nordischen Hafenstadt."
+config/version="0.1"
+run/main_scene="res://szenen/start.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.055, 0.07, 0.09, 1)
+boot_splash/show_image=false
+config/icon="res://texturen/icon.png"
+run/max_fps=0
+
+[autoload]
+
+Zeit="*res://skripte/zeit.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=6
+
+[layer_names]
+
+3d_physics/layer_1="Welt"
+3d_physics/layer_2="Figuren"
+3d_physics/layer_3="Fahrzeuge"
+3d_physics/layer_4="Tueren"
+3d_physics/layer_5="Niedrig"
+
+[rendering]
+
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/compress_with_gpu=false
+textures/default_filters/anisotropic_filtering_level=3
+anti_aliasing/quality/use_debanding=true
+occlusion_culling/use_occlusion_culling=true
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/positional_shadow/atlas_size=2048
+environment/defaults/default_clear_color=Color(0.05, 0.07, 0.09, 1)
+reflections/sky_reflections/roughness_layers=4
+mesh_lod/lod_change/threshold_pixels=1.0
+limits/spatial_indexer/threaded_cull_minimum_instances=500
+
+[shader_globals]
+
+welt_a={
+"type": "sampler2DArray",
+"value": "res://texturen/welt_a.webp"
+}
+welt_b={
+"type": "sampler2DArray",
+"value": "res://texturen/welt_b.webp"
+}
+rauschen={
+"type": "sampler2D",
+"value": "res://texturen/rauschen.png"
+}
+himmel_lut={
+"type": "sampler3D",
+"value": ""
+}
+licht_a={
+"type": "sampler3D",
+"value": ""
+}
+licht_b={
+"type": "sampler3D",
+"value": ""
+}
+boden_hoehe={
+"type": "sampler2D",
+"value": ""
+}
+horizont_a={
+"type": "sampler2D",
+"value": ""
+}
+horizont_b={
+"type": "sampler2D",
+"value": ""
+}
+sonne_ri={
+"type": "vec4",
+"value": Vector4(0.6, 0.7, 0.3, 1)
+}
+himmel_wert={
+"type": "vec4",
+"value": Vector4(0.9, 0.3, 1, 1)
+}
+tages={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 12)
+}
+amb_oben={
+"type": "vec4",
+"value": Vector4(0.05, 0.08, 0.14, 0)
+}
+amb_hin={
+"type": "vec4",
+"value": Vector4(0.05, 0.07, 0.1, 0)
+}
+amb_weg={
+"type": "vec4",
+"value": Vector4(0.04, 0.06, 0.1, 0)
+}
+amb_seite={
+"type": "vec4",
+"value": Vector4(0.04, 0.06, 0.1, 0)
+}
+amb_unten={
+"type": "vec4",
+"value": Vector4(0.05, 0.05, 0.05, 0)
+}
+amb_haus={
+"type": "vec4",
+"value": Vector4(0.03, 0.03, 0.03, 0)
+}
+nacht_himmel={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+nebel_wert={
+"type": "vec4",
+"value": Vector4(0.0006, 60, 1, 90)
+}
+wind_wert={
+"type": "vec4",
+"value": Vector4(0.6, 0.3, 0, 0.3)
+}
+wolke_farbe={
+"type": "vec4",
+"value": Vector4(1, 0.95, 0.85, 0.45)
+}
+mond_wert={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}

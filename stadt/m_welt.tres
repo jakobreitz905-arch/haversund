@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shader/welt.gdshader" id="1_rxkjw"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_rxkjw")
+shader_parameter/lampen_ort = null
+shader_parameter/lampen_farbe = null
+shader_parameter/lampen_zahl = null

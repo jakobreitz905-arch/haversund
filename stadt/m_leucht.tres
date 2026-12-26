@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shader/leucht.gdshader" id="1_capfa"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_capfa")
+shader_parameter/lampen_ort = null
+shader_parameter/lampen_farbe = null
+shader_parameter/lampen_zahl = null

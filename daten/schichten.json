@@ -277,7 +277,7 @@
 {
 "name": "PFLASTER",
 "quelle": "cobblestone_floor_08",
-"meter": 2.0,
+"meter": 1.45,
 "metall": 0,
 "mittel": [
 0.302,
@@ -299,7 +299,7 @@
 {
 "name": "PFLASTER_ALT",
 "quelle": "cobblestone_05",
-"meter": 2.4000000953674316,
+"meter": 2.0,
 "metall": 0,
 "mittel": [
 0.202,

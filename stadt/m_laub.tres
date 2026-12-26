@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shader/laub.gdshader" id="1_gkut2"]
+[ext_resource type="Texture2D" path="res://texturen/laub.png" id="2_mtpau"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_gkut2")
+shader_parameter/lampen_ort = null
+shader_parameter/lampen_farbe = null
+shader_parameter/lampen_zahl = null
+shader_parameter/atlas = ExtResource("2_mtpau")
