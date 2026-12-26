@@ -22,7 +22,13 @@ var controller:=false
 var art:="switch"
 var geraet:=0
 var maus:=Vector2.ZERO
-var gesperrt:=false        # im Dialog oder Menue
+var gesperrt:=false:       # im Dialog oder Menue
+	set(v):
+		if gesperrt and not v:still()
+		gesperrt=v
+var _stumm:=0
+## Der Knopf, der ein Gespraech oder Menue schliesst, soll nicht gleich die naechste Aktion ausloesen
+func still()->void:_stumm=Engine.get_physics_frames()+3
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	for n in BELEGUNG:
@@ -84,7 +90,7 @@ func blick(dt:float)->Vector2:
 	var s:=Input.get_vector("blick_l","blick_r","blick_o","blick_u",.12);s=s*s.length() # feiner in der Mitte
 	return s*dt*Vector2(3.4,2.3)*Einstellungen.kamera_tempo+m*.0021*Einstellungen.maus_tempo
 func gedrueckt(n:String)->bool:return not gesperrt and Input.is_action_pressed(n)
-func eben(n:String)->bool:return not gesperrt and Input.is_action_just_pressed(n)
+func eben(n:String)->bool:return not gesperrt and Engine.get_physics_frames()>=_stumm and Input.is_action_just_pressed(n)
 func staerke(n:String)->float:return 0.0 if gesperrt else Input.get_action_strength(n)
 func ruettle(schwach:float,stark:float,dauer:float)->void:
 	if controller and Einstellungen.vibration:Input.start_joy_vibration(geraet,schwach,stark,dauer)

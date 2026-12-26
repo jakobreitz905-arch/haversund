@@ -12,6 +12,7 @@ var _heil:=0.0;var _ruhe_t:=0.0;var _unten:=0.0;var _interakt_t:=0.0;var naechst
 var folge_ziel:=Vector3.INF;var folge_tempo:=1.5;var folge_fertig:=true
 var _sauf:=0.0;var letzter_boden:=Vector3.ZERO;var _boden_t:=0.0;var lampe:=false;var _lampe:SpotLight3D
 signal gelandet(tempo:float)
+var _abzug:=0.0 # merkt sich einen kurzen Druck auf den Abzug, bis die Waffe wieder bereit ist
 func aufbauen(modell:String)->void:
 	koerper_bauen(modell,2);add_to_group("spieler");dreh_tempo=11.0
 	var b:=MeshInstance3D.new();b.mesh=load("res://stadt/vorlagen/rucksack.res");b.name="Rucksack";_rucksack_an()
@@ -36,7 +37,7 @@ func _richtung()->Vector3:
 	var g:=kamera.gier;return Basis(Vector3.UP,g)*Vector3(e.x,0,e.y)
 func _physics_process(dt:float)->void:
 	if fig==null:return
-	unverwundbar=maxf(0.0,unverwundbar-dt);_heil+=dt;lade_takt(dt);schlag_takt(dt,2|4);_kombi_t-=dt
+	unverwundbar=maxf(0.0,unverwundbar-dt);_heil+=dt;_abzug-=dt;lade_takt(dt);schlag_takt(dt,2|4);_kombi_t-=dt
 	if _kombi_t<=0.0:_kombi=0
 	match z:
 		Z.FREI,Z.LUFT:_frei(dt)
@@ -172,8 +173,9 @@ func _kaempfen()->void:
 	if Eingabe.eben("laden"):lade()
 	var an:=Eingabe.eben("schlagen") or (Eingabe.eben("schiessen") and not zielt)
 	if zielt:
-		if Eingabe.gedrueckt("schiessen") and _schuss_t<=0.0 and lade_t<=0.0:
-			if not Eingabe.eben("schiessen"):return
+		if Eingabe.eben("schiessen"):_abzug=.2
+		if _abzug>0.0 and _schuss_t<=0.0 and lade_t<=0.0:
+			_abzug=0.0
 			if magazin<=0:
 				Ton.spiele("leer",-6.0);_schuss_t=.25;lade();return
 			_zielpunkt();var h:=schuss(ziel_punkt,streuung,1|2|4|8);streuung=minf(streuung+.022,.07);kamera.neig+=.012;kamera.gier+=randf_range(-.006,.006);kamera.ruck(.12);Eingabe.ruettle(.3,.5,.10);Spiel.schuss_gefallen.emit(global_position)

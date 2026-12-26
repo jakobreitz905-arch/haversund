@@ -14,7 +14,7 @@ var stand:={}
 var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _melde_wert:=0.0;var letzter_ort:=Vector3.ZERO;var _wt:=2.0;var streifen:Array=[];var wachen:Array[Gegner]=[];var fahndung_aus:=false;var _gesehen:=false;var _parkt:=0.0
 var _zl:=0.0
 func _ready()->void:
-	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);neuer_stand()
+	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);schuss_gefallen.connect(_geschossen);neuer_stand()
 func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"kaffee":1,"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[]}
 func hat_stand()->bool:return FileAccess.file_exists(DATEI)
 func laden_stand()->bool:
@@ -117,7 +117,7 @@ func fallen_lassen(art:String,p:Vector3)->void:
 		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/paket.res");m.scale=Vector3.ONE*.5;welt.add_child(m);m.global_position=p+Vector3(.5,.02,.2);var d:=punkt(m,"Munition nehmen",func():pass,1.6);d.tu=func():punkt_weg(d);m.queue_free();spieler.munition+=9;Ton.spiele("nehmen",-4.0);hud.hinweis("+9 Schuss",1.8)
 		m.tree_exiting.connect(punkt_weg.bind(d));get_tree().create_timer(90.0,false).timeout.connect(m.queue_free)
 # ---- Fahndung -------------------------------------------------------------
-const TATEN:={"angriff":.7,"schuss":1.3,"ueberfahren":1.1,"autodiebstahl":1.0,"autoknacken":.6,"wache":1.2,"einbruch":.8}
+const TATEN:={"angriff":.7,"schuss":1.3,"ueberfahren":1.1,"autodiebstahl":1.0,"autoknacken":.6,"wache":1.2,"einbruch":.8,"schuesse":.8}
 func vergehen(art:String,p:Vector3)->void:
 	if fahndung_aus or not laeuft:return
 	var w:float=TATEN.get(art,.5);var sofort:=false
@@ -126,12 +126,17 @@ func vergehen(art:String,p:Vector3)->void:
 	if fahndung>0 and (sofort or art in ["schuss","ueberfahren"]):_druck+=w*.55;_stufe();return
 	if sofort:_druck=maxf(_druck+w,1.0);letzter_ort=p;_stufe();return
 	if _meldung>0.0:_melde_wert+=w*.4;return
-	var z:=leute.zeuge(p,60.0 if art=="schuss" else 30.0)
+	var z:=leute.zeuge(p,60.0 if art in ["schuss","schuesse"] else 30.0)
 	if z:_meldung=3.2;_melde_wert=maxf(w,1.0);letzter_ort=p;ruf(z,["Ich rufe die Wache!","Hilfe! Wache!","Das melde ich!"].pick_random(),2.4)
+## Schuesse auf offener Strasse fallen auf, ausser man wehrt sich gerade gegen Bewaffnete
+func _geschossen(o:Vector3)->void:
+	for g in get_tree().get_nodes_in_group("gegner"):
+		if not g.ko and not g.is_in_group("wache") and g.a==Gegner.A.KAMPF and g.global_position.distance_to(o)<60.0:return
+	vergehen("schuesse",o)
 func _stufe()->void:
 	var n:=clampi(int(floor(_druck)),0,5)
 	if n>fahndung:
-		fahndung=n;_ungesehen=0.0;_wt=minf(_wt,1.5);fahndung_neu.emit(n);hud.fahndung(n);Ton.spiele("fahndung",-3.0)
+		_ungesehen=-9.0 if fahndung==0 else 0.0;fahndung=n;_wt=minf(_wt,1.5);fahndung_neu.emit(n);hud.fahndung(n);Ton.spiele("fahndung",-3.0)
 func fahndung_setzen(n:int)->void:
 	_druck=float(n);_meldung=-1.0
 	if n==0:fahndung=0;_aufloesen();fahndung_neu.emit(0);hud.fahndung(0)

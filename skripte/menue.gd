@@ -18,7 +18,7 @@ func zurueck()->void:
 		return
 	var a:Array=stapel.pop_back();_seite(a[0]);wahl=mini(a[1],liste.size()-1);Ton.spiele("m_zurueck",-8.0)
 func zu()->void:
-	offen=false;seite="";stapel.clear();karte_an=false;get_tree().paused=false;_maus(false);Eingabe.gesperrt=Spiel.in_gespraech
+	offen=false;seite="";stapel.clear();karte_an=false;get_tree().paused=false;_maus(false);Eingabe.gesperrt=Spiel.in_gespraech;Eingabe.still()
 func pause()->void:stapel.clear();seite="";hauptmenue=false;get_tree().paused=true;_maus(true);Ton.spiele("m_auf",-8.0);auf("pause")
 func karte_zeigen()->void:
 	if not offen:get_tree().paused=true;stapel.clear();offen=true;_maus(true)

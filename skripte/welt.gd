@@ -124,6 +124,9 @@ func boden_y(x:float,z:float)->float:
 	match bodenart(x,z):
 		6:return 2.12
 		12:return 2.62
+	# Seebruecke und Stege stehen auf Pfaehlen im Wasser
+	if z>236.0 and z<351.0 and absf(x+331.0)<(2.4 if z<340.0 else 5.5):return 3.1
+	if z>192.0 and z<227.0:for i in 3:if absf(x+96.0-i*38.0)<1.3:return 1.35
 	return hoehe(x,z)
 ## Bodenart: 0 Natur 1 Fahrbahn 2 Gehweg 3 Gasse 4 Markt 5 Hof 6 Kai 7 Wasser 8 Strand 9 Haus 10 Promenade 11 Weg 12 Mole 13 Park
 func bodenart(x:float,z:float)->int:return int(round(art.get_pixel(clampi(int(x+512),0,1023),clampi(int(z+512),0,1023)).r*255.0))

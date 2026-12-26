@@ -1,0 +1,147 @@
+extends "res://test/bot.gd"
+## Prueft einzelne Spielsysteme mit nachgeahmten Eingaben. Aufruf: ... res://test/pruefung.tscn -- bewegung wasser deckung ...
+var ziel_p:=Vector3.INF;var ziel_nah:=.7;var gut:=0;var schlecht:=0
+func _ready()->void:
+	process_mode=Node.PROCESS_MODE_ALWAYS;process_physics_priority=-100
+	st=load("res://szenen/start.tscn").instantiate();add_child(st)
+	while not (Spiel.menue and Spiel.menue.offen and Spiel.menue.seite=="haupt"):await get_tree().process_frame
+	DirAccess.remove_absolute("user://spielstand.json");Spiel.neuer_stand();Spiel.stand.auftrag=8;Spiel.stand.fertig=true;Spiel.stand.geld=200;Spiel.stand.besitz=["faust","brecheisen","pistole"];Spiel.stand.munition=40;Spiel.stand.stunde=12.0;Spiel.stand.ort=[24.0,4.6,-20.0]
+	await st.beginnen(false);await w(.5)
+	for a in OS.get_cmdline_user_args():
+		if has_method("t_"+a):print("--- ",a);await call("t_"+a);ziel_p=Vector3.INF;alle_los();await w(.3)
+	print("ERGEBNIS: ",gut," gut, ",schlecht," schlecht");get_tree().quit()
+func _physics_process(dt:float)->void:
+	los();if st==null or Spiel.spieler==null:return
+	_n+=1;t+=dt
+	if ziel_p!=Vector3.INF:_gehe(ziel_p,dt,ziel_nah)
+func w(s:float)->void:
+	for i in int(s*60):await get_tree().physics_frame
+func tipp(n:String)->void:
+	if not _druck.has("~"+n):Input.action_press(n);_druck["~"+n]=4
+## echte Tasten- und Controllerereignisse, wie sie vom Betriebssystem kommen
+func taste(k:int)->void:
+	for ja in [true,false]:var e:=InputEventKey.new();e.physical_keycode=k;e.keycode=k;e.pressed=ja;Input.parse_input_event(e);await w(.08)
+func knopf(k:int)->void:
+	for ja in [true,false]:var e:=InputEventJoypadButton.new();e.button_index=k;e.pressed=ja;e.pressure=1.0 if ja else 0.0;Input.parse_input_event(e);await w(.08)
+func ok(ja:bool,was:String)->void:
+	if ja:gut+=1
+	else:schlecht+=1
+	print("  ","ok     " if ja else "FEHLER ",was)
+func hin(p:Vector3,nah:=.7,zeit:=30.0)->bool:
+	ziel_p=p;ziel_nah=nah;_wz=Vector3.INF;_steckt=0.0;var z:=0.0;var s:=Spiel.spieler
+	while z<zeit:
+		await get_tree().physics_frame;z+=1.0/60.0;var d:=p-s.global_position
+		if Vector2(d.x,d.z).length()<nah+.1 and absf(d.y)<2.2:ziel_p=Vector3.INF;druck("vor",false);druck("rennen",false);await w(.25);return true
+	ziel_p=Vector3.INF;druck("vor",false);druck("rennen",false);return false
+func kiste(p:Vector3,g:Vector3)->StaticBody3D:
+	var b:=StaticBody3D.new();var c:=CollisionShape3D.new();var f:=BoxShape3D.new();f.size=g;c.shape=f;b.add_child(c);b.collision_layer=1;add_child(b);b.global_position=p+Vector3.UP*g.y*.5;return b
+func t_bewegung()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();var p:=Spiel.boden(26,-14);s.versetze(p+Vector3.UP*.1,0.0);Spiel.kamera.gier=0.0;await w(.6);var y0:=s.global_position.y;tipp("springen");var hm:=0.0
+	for i in 70:await get_tree().physics_frame;hm=maxf(hm,s.global_position.y-y0)
+	ok(hm>.6 and hm<1.8 and s.z==Spieler.Z.FREI,"Sprung %.2f m hoch, danach %s"%[hm,Spieler.Z.keys()[s.z]])
+	druck("vor");await w(1.2);var v1:=s.velocity.length();druck("rennen");await w(1.0);var v2:=s.velocity.length();alle_los();await w(.8);ok(v1>1.0 and v2>v1+1.5 and s.velocity.length()<.2,"Gehen %.1f m/s, Rennen %.1f m/s, Stehen %.1f"%[v1,v2,s.velocity.length()])
+	tipp("ducken");await w(.6);var gd:=s.geduckt;tipp("ducken");await w(.6);ok(gd>.8 and s.geduckt<.2,"Ducken %.1f und wieder auf %.1f"%[gd,s.geduckt])
+	druck("vor");tipp("rolle");await w(.15);var r:=s.z==Spieler.Z.ROLLE;await w(1.2);alle_los();ok(r and s.z==Spieler.Z.FREI,"Rolle")
+	for h:float in [.6,.9,1.2,1.6,2.0,2.3,2.8]:
+		var q:=Spiel.boden(26,-14);var b:=kiste(q+Vector3(0,0,-2.0),Vector3(3,h,1.6));s.versetze(q+Vector3.UP*.1,0.0);Spiel.kamera.gier=0.0;await w(.4);druck("vor");await w(.75);tipp("springen");await w(.1);var kl:=s.z==Spieler.Z.KLETTERN;await w(.2);druck("vor",false);await w(1.4);var y:=s.global_position.y-q.y;b.queue_free();await w(.3)
+		ok((absf(y-h)<.25) if h<2.5 else y<.4,"Kiste %.1f m: danach %.2f m hoch (Klettern %s)"%[h,y,kl])
+	for h:float in [.8,1.1]:
+		var q:=Spiel.boden(26,-14);var b:=kiste(q+Vector3(0,0,-1.6),Vector3(3,h,.3));s.versetze(q+Vector3.UP*.1,0.0);Spiel.kamera.gier=0.0;await w(.4);druck("vor");await w(.6);tipp("springen");await w(1.0);alle_los();await w(.6);ok(s.global_position.z<q.z-1.9 and s.global_position.y-q.y<.4,"Mauer %.1f m uebersprungen: z %.2f"%[h,s.global_position.z-q.z]);b.queue_free();await w(.2)
+	Spiel.leute.aus=false
+func t_wasser()->void:
+	var s:=Spiel.spieler;s.versetze(Vector3(-60,1.0,199),0.0);Spiel.kamera.gier=0.0;await w(1.8);ok(s.z==Spieler.Z.SCHWIMMEN,"Im Hafenbecken: %s, y %.2f"%[Spieler.Z.keys()[s.z],s.global_position.y])
+	druck("vor");var z:=0.0
+	while z<14.0 and s.global_position.y<1.8:
+		await w(.4);z+=.4;tipp("springen")
+	alle_los();await w(1.0);ok(s.global_position.y>1.9,"An der Kaimauer hinauf nach %.0f s: %s y %.2f"%[z,s.global_position.snapped(Vector3.ONE*.1),s.global_position.y])
+	s.versetze(Vector3(-300,.5,345),0.0);Spiel.kamera.gier=0.0;await w(1.8);var im:=s.z==Spieler.Z.SCHWIMMEN;druck("vor");druck("rennen");z=0.0
+	while z<30.0 and not (s.z==Spieler.Z.FREI and s.global_position.y>.4):await w(.5);z+=.5
+	alle_los();ok(im and s.z==Spieler.Z.FREI and s.global_position.y>.3,"Am Strand an Land nach %.0f s: %s"%[z,s.global_position.snapped(Vector3.ONE*.1)])
+	s.versetze(Vector3(-100,.5,300),PI*.5);Spiel.kamera.gier=PI*.5;await w(1.2);druck("vor");z=0.0
+	while z<30.0 and s.global_position.y<2.0:await w(.4);z+=.4;tipp("springen")
+	alle_los();await w(.8);ok(s.global_position.y>2.2,"An der Mole hinauf nach %.0f s: %s"%[z,s.global_position.snapped(Vector3.ONE*.1)])
+func t_deckung()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_aus=true;var q:=Spiel.boden(26,-14);var b:=kiste(q+Vector3(0,0,-1.6),Vector3(4,1.0,.5));s.versetze(q+Vector3(0,.1,-.2),0.0);Spiel.kamera.gier=0.0;s.waffe_nehmen("pistole");await w(.5);tipp("deckung");await w(.7);ok(s.z==Spieler.Z.DECKUNG and s.geduckt>.8,"Niedrige Deckung: %s, geduckt %.1f"%[Spieler.Z.keys()[s.z],s.geduckt])
+	var m:=s.magazin;druck("zielen");await w(.7);ok(s.zielt and s.geduckt<.3,"Aus der Deckung zielen: %s, geduckt %.1f"%[s.zielt,s.geduckt]);tipp("schiessen")
+	await w(.4);ok(s.magazin==m-1,"Schuss: Magazin %d -> %d"%[m,s.magazin]);druck("zielen",false);await w(.7);ok(s.z==Spieler.Z.DECKUNG and s.geduckt>.7,"Zurueck in der Deckung");var x0:=s.global_position.x;druck("rechts");await w(1.0);druck("rechts",false);ok(absf(s.global_position.x-x0)>.8,"An der Deckung entlang: %.1f m"%absf(s.global_position.x-x0));tipp("deckung");await w(.4);ok(s.z==Spieler.Z.FREI,"Deckung verlassen");b.queue_free()
+	b=kiste(q+Vector3(-2.0,0,-1.6),Vector3(4,2.6,.5));s.versetze(q+Vector3(-.5,.1,-.2),0.0);Spiel.kamera.gier=0.0;await w(.4);tipp("deckung");await w(.7);ok(s.z==Spieler.Z.DECKUNG,"Hohe Deckung: %s"%Spieler.Z.keys()[s.z]);var sx:=s.global_position.x;druck("zielen");await w(1.0);ok(s.zielt and s.global_position.x>sx+.3,"An der Kante heraustreten: %.2f m"%(s.global_position.x-sx));druck("zielen",false);await w(.8);ok(absf(s.global_position.x-sx)<.25,"Zurueck hinter die Kante: %.2f"%(s.global_position.x-sx));tipp("deckung");await w(.3);b.queue_free();tipp("laden");await w(2.4);ok(s.magazin==12,"Nachladen: Magazin %d, Vorrat %d"%[s.magazin,s.munition]);Spiel.leute.aus=false;Spiel.fahndung_aus=false
+func t_raeume()->void:
+	var s:=Spiel.spieler;s.waffe_nehmen("faust")
+	for x in [["cafe","theke",12.0],["schiff","theke",12.0],["bote","theke",12.0],["fisch","theke",12.0],["anker","theke",19.0],["museum","theke",12.0],["kontor","theke",12.0],["wache","theke",12.0],["kirche","altar",12.0],["boot","bett",12.0],["fischhalle","mitte",8.0],["halle7","buero",12.0],["huette","mitte",12.0]]:
+		Zeit.setze(x[2]);var m:=Spiel.marke(x[0]);s.versetze(m+Vector3.UP*.1,0.0);await w(1.2);var ziel:=Spiel.ort(x[0],x[1]);if x[1]=="theke":
+			var k:=Spiel.ort(x[0],"kunde");if k!=Vector3.INF and k!=Vector3.ZERO:ziel=k
+		var t0:=t;var da:=await hin(ziel,2.0,22.0);var r:Dictionary=Spiel.welt.raum_bei(s.global_position);var n:String=r.get("n","-");ok(da and n==x[0],"%s hinein in %.0f s, Raum '%s' %s"%[x[0],t-t0,n,s.global_position.snapped(Vector3.ONE*.1)])
+		t0=t;da=await hin(m,1.2,22.0);ok(da and Spiel.welt.raum_bei(s.global_position).is_empty(),"%s hinaus in %.0f s %s"%[x[0],t-t0,s.global_position.snapped(Vector3.ONE*.1)])
+func t_laeden()->void:
+	var s:=Spiel.spieler;Zeit.setze(12.0);s.versetze(Spiel.marke("cafe")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("cafe","kunde"),.5);await w(.6);ok(not s.naechstes.is_empty(),"Am Tresen: %s"%str(s.naechstes.get("text","-")));var g:=s.geld;var k:=s.kaffee;tipp("aktion");await w(.8);ok(not Spiel.hud.wahl_.is_empty(),"Auswahl offen: %s"%str(Spiel.hud.wahl_.get("t","-")));tipp("weiter");await w(1.0);ok(s.geld==g-4 and s.kaffee==k+1,"Kaffee gekauft: %d -> %d Taler, %d Kaffee"%[g,s.geld,s.kaffee]);s.leben=40.0;tipp("kaffee");await w(2.5);ok(s.leben>45.0 and s.kaffee==k,"Kaffee heilt: Leben %.0f"%s.leben)
+	s.versetze(Spiel.marke("schiff")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("schiff","kunde"),.5);await w(.5);tipp("aktion");await w(.8);var o:Dictionary=Spiel.hud.wahl_;ok(not o.is_empty(),"Quast: %s"%str(o.get("l",[])));tipp("weiter");await w(.8);ok(s.munition>=40,"Munition %d"%s.munition)
+	s.versetze(Spiel.marke("bote")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("bote","theke")+Vector3(1.6,0,0),1.2,12.0);await w(.5);tipp("aktion");await w(.8);tipp("weiter");await w(.6);ok(not Spiel.geheim.laeufer.is_empty(),"Botengang laeuft: %s"%str(Spiel.geheim.laeufer));
+	if not Spiel.geheim.laeufer.is_empty():
+		g=s.geld;var z:float=Spiel.geheim.laeufer.zeit;var t0:=t;var da:=await hin(Spiel.geheim.laeufer.ort,1.5,z);await w(.5);ok(s.geld>g,"Botengang in %.0f von %.0f s, Lohn %d (angekommen %s)"%[t-t0,z,s.geld-g,da])
+func t_bahn()->void:
+	var s:=Spiel.spieler;var b:=Spiel.verkehr.bahn
+	for i in 5:
+		var q:=Verkehr.punkt(b.p,b.stopps[i]);var r:=(Verkehr.punkt(b.p,b.stopps[i]+1.0)-q).normalized();var o:=q+r.cross(Vector3.UP)*4.6;s.versetze(Spiel.boden(o.x,o.z)+Vector3.UP*.1,0.0);await w(1.0);var tx:=str(s.naechstes.get("text","-"));var g:=s.geld;tipp("aktion");await w(.8);var offen:=not Spiel.hud.wahl_.is_empty();tipp("weiter");await w(3.0);ok(offen and s.geld==g-2 and s.global_position.distance_to(o)>40.0 and s.z==Spieler.Z.FREI,"Halt %d (%s): Fahrt nach %s, y ueber Boden %.2f"%[i,tx,s.global_position.snapped(Vector3.ONE),s.global_position.y-Spiel.welt.boden_y(s.global_position.x,s.global_position.z)])
+func t_speichern()->void:
+	var s:=Spiel.spieler;s.geld=123;s.kaffee=3;s.munition=17;s.magazin=5;Spiel.stand.flaschen=[2,5];Zeit.setze(20.5,.6,.7,.3);var p:=Spiel.boden(4.0,60.0);s.versetze(p+Vector3.UP*.1,1.0);await w(.6);Spiel.speichern();var pp:=s.global_position;s.geld=0;s.kaffee=0;s.munition=0;Zeit.setze(8.0);s.versetze(Spiel.boden(100,80),0.0);await w(.3);Spiel.neuer_stand();ok(Spiel.laden_stand(),"Datei gelesen");Spiel.anwenden_stand();await w(.6);ok(s.geld==123 and s.kaffee==3 and s.munition==17 and s.magazin==5,"Geld %d Kaffee %d Munition %d/%d"%[s.geld,s.kaffee,s.munition,s.magazin]);ok(absf(Zeit.stunde-20.5)<.1 and s.global_position.distance_to(pp)<.6,"Uhr %s, Ort %.2f m daneben"%[Zeit.uhr(),s.global_position.distance_to(pp)]);ok(Spiel.stand.flaschen.size()==2 and int(Spiel.stand.auftrag)==8 and s.hat_waffe("pistole"),"Flaschen %s, Auftrag %d, Besitz %s"%[Spiel.stand.flaschen,int(Spiel.stand.auftrag),s.besitz])
+func t_fahndung()->void:
+	var s:=Spiel.spieler;Zeit.setze(12.0);s.versetze(Spiel.boden(20,-10)+Vector3.UP*.1,0.0);await w(1.5);s.waffe_nehmen("pistole");druck("zielen");await w(.5);tipp("schiessen");await w(.5);tipp("schiessen");await w(6.0);alle_los();ok(Spiel.fahndung>=1,"Schuesse auf dem Markt: Fahndung %d"%Spiel.fahndung);var z:=0.0;var autos:=0;var wach:=0;var sch:=s.leben
+	while z<50.0:
+		await w(1.0);z+=1.0;var nah:=0;for x in Spiel.streifen:if is_instance_valid(x) and x.auto.global_position.distance_to(s.global_position)<35.0:nah+=1
+		autos=maxi(autos,nah);nah=0;for g in Spiel.wachen:if is_instance_valid(g) and g.global_position.distance_to(s.global_position)<30.0:nah+=1
+		wach=maxi(wach,nah);if not Spiel.laeuft:break
+	ok(autos>0 or wach>0,"Nach %.0f s: %d Streifenwagen, %d Wachen nah, Leben %.0f -> %.0f, Stufe %d"%[z,autos,wach,sch,s.leben,Spiel.fahndung]);await w(8.0);ok(Spiel.laeuft and s.global_position.y>-1.0,"Danach: laeuft %s, Ort %s, Fahndung %d, Geld %d, Zustand %s"%[Spiel.laeuft,s.global_position.snapped(Vector3.ONE),Spiel.fahndung,s.geld,Spieler.Z.keys()[s.z]])
+	Spiel.fahndung_leeren();Spiel.fahndung_setzen(2);s.versetze(Spiel.boden(-243,-60)+Vector3.UP*.1,0.0);z=0.0
+	while Spiel.fahndung>0 and z<150.0:await w(1.0);z+=1.0
+	ok(Spiel.fahndung==0,"Weit weg versteckt: Fahndung nach %.0f s beendet"%z)
+func t_auto()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;Spiel.fahndung_leeren();var n:=0
+	for v in 40:
+		var o:=Spiel.boden([0,116,-120,60,-60][v%5],[60,90,20,80,-74][v%5]);s.versetze(o+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
+		for a in Spiel.verkehr.autos:if is_instance_valid(a) and a.has_meta("park") and a.global_position.distance_to(o)<bd:bd=a.global_position.distance_to(o);best=a
+		if best==null:continue
+		var se:=best.global_transform*Vector3(-float(best.d.W)-.7,0,.2);se.y=Spiel.welt.boden_y(se.x,se.z);s.versetze(se+Vector3.UP*.1,0.0);await w(.6);tipp("aktion");await w(1.4);if s.z!=Spieler.Z.AUTO:print("   nicht eingestiegen bei ",se.snapped(Vector3.ONE*.1)," ",s.naechstes.get("text","-"));continue
+		var p0:=s.auto.global_position;druck("gas");await w(4.0);var v1:=s.auto.linear_velocity.length();var weit:=s.auto.global_position.distance_to(p0);druck("gas",false);druck("bremse");await w(3.5);druck("bremse",false);var v2:=s.auto.linear_velocity.length();druck("handbremse");await w(1.5);alle_los();tipp("aktion");await w(1.0);ok(weit>4.0 and s.z==Spieler.Z.FREI,"%s: %.0f m gefahren, %.0f km/h, dann %.0f km/h, ausgestiegen: %s"%[best.art,weit,v1*3.6,v2*3.6,Spieler.Z.keys()[s.z]]);n+=1;if n>=4:break
+	ok(n>=4,"%d Autos gefahren"%n);Spiel.fahndung_aus=false
+func t_orte()->void:
+	var na:=Navi.aktuell;var s:=Spiel.spieler;var li:=[];for f in Geheimnisse.FLASCHEN:li.append([f[2],f[0],f[1],1.5])
+	for f in Geheimnisse.AUSSICHT:if f[0]!="leuchtturm":li.append([f[1],f[2],f[3],f[4]])
+	for f in Geheimnisse.SCHILDER:li.append([f[3],f[0],f[1],f[2]])
+	for f in li:
+		var p:=Spiel.boden(f[1],f[2]);if f[0]=="Flaschenpost 2" or str(f[0]).begins_with("Fernrohr") or f[0]=="Ende der Seebrücke":p.y=3.1
+		elif f[0]=="Flaschenpost 11" or f[0]=="Molenkopf":p.y=2.62
+		elif f[0]=="Frachter Aldebaran":p.y=2.12
+		else:p.y=Spiel.geheim._hoehe(p)
+		var k:=Spiel.netz.gehknoten(p);var a:=Spiel.netz.gehn[k];s.versetze(a+Vector3.UP*.2,0.0);na.um(p,100.0);na.um(a,100.0);await w(.6);var we:=na.weg(a,p);for v in 10:
+			if we.size()>0 and Vector2(we[we.size()-1].x-p.x,we[we.size()-1].z-p.z).length()<float(f[3]):break
+			await w(.4);we=na.weg(a,p)
+		var e:=we[we.size()-1] if we.size()>0 else Vector3.INF;var d:=Vector2(e.x-p.x,e.z-p.z).length();var l:=0.0;for i in range(1,we.size()):l+=we[i].distance_to(we[i-1])
+		ok(d<float(f[3]) and absf(e.y-p.y)<1.5,"%s: Weg %.0f m von %s, Rest %.1f m, Hoehe %.1f / %.1f"%[f[0],l,a.snapped(Vector3.ONE),d,e.y,p.y])
+func ev(n:String)->void:
+	for ja in [true,false]:var e:=InputEventAction.new();e.action=n;e.pressed=ja;Input.parse_input_event(e);await w(.06)
+func t_menue()->void:
+	await taste(KEY_ESCAPE);await w(.5);ok(Spiel.menue.offen and Spiel.menue.seite=="pause" and get_tree().paused,"Esc oeffnet Pause: '%s'"%Spiel.menue.seite);await taste(KEY_ESCAPE);await w(.5);ok(not Spiel.menue.offen and not get_tree().paused,"Esc schliesst Pause")
+	await taste(KEY_M);await w(.5);ok(Spiel.menue.karte_an,"M oeffnet Karte");await taste(KEY_M);await w(.5);ok(not Spiel.menue.offen,"M schliesst Karte")
+	var s:=Spiel.spieler;var y:=s.global_position.y;await knopf(JOY_BUTTON_START);await w(.5);ok(Spiel.menue.offen and Eingabe.controller,"+ oeffnet Pause (Controller erkannt: %s)"%Eingabe.controller)
+	for n in 12:
+		var z:Dictionary=Spiel.menue.liste[Spiel.menue.wahl];var nam:=str(z.get("t","?"));await knopf(JOY_BUTTON_B);await w(.4);var se:String=Spiel.menue.seite;print("   '",nam,"' -> Seite '",se,"' offen ",Spiel.menue.offen," Karte ",Spiel.menue.karte_an)
+		if nam.begins_with("Hauptmen") or se=="haupt" or se=="neu_frage":break
+		if not Spiel.menue.offen:await knopf(JOY_BUTTON_START);await w(.4)
+		elif se!="pause" or Spiel.menue.karte_an:await knopf(JOY_BUTTON_A);await w(.4)
+		for q in 4:if Spiel.menue.offen and Spiel.menue.seite!="pause":await knopf(JOY_BUTTON_A);await w(.3)
+		if not Spiel.menue.offen:await knopf(JOY_BUTTON_START);await w(.4)
+		for q in n+1:await knopf(JOY_BUTTON_DPAD_DOWN);await w(.05)
+	for q in 5:if Spiel.menue.offen:await knopf(JOY_BUTTON_A);await w(.3)
+	var hm:=0.0;for i in 40:await get_tree().physics_frame;hm=maxf(hm,s.global_position.y-y)
+	ok(not Spiel.menue.offen and hm<.25,"Menue mit B geschlossen, Figur springt dabei nicht (%.2f m)"%hm)
+func t_gespraech()->void:
+	# Kaffee kaufen nur mit Controllerknoepfen; danach darf sich nichts von selbst wieder oeffnen
+	var s:=Spiel.spieler;Zeit.setze(12.0);s.versetze(Spiel.marke("cafe")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("cafe","kunde"),.5);await w(.6);await knopf(JOY_BUTTON_B);await w(.6);ok(not Spiel.hud.wahl_.is_empty(),"Knopf A (Switch) spricht Birte an");var y:=s.global_position.y;await knopf(JOY_BUTTON_A);await w(.8);ok(Spiel.hud.wahl_.is_empty() and not Spiel.in_gespraech and absf(s.global_position.y-y)<.1,"Knopf B beendet, kein Sprung")
+	await w(.4);await knopf(JOY_BUTTON_B);await w(.6);var g:=s.geld;await knopf(JOY_BUTTON_B);await w(1.0);ok(Spiel.hud.wahl_.is_empty() and s.geld==g-4,"Kaffee gekauft, Gespraech bleibt zu (Geld %d -> %d)"%[g,s.geld])
+	await taste(KEY_E);await w(.6);ok(not Spiel.hud.wahl_.is_empty() and not Eingabe.controller,"Taste E spricht an, Anzeige wechselt auf Tastatur");await taste(KEY_ESCAPE);await w(.8);ok(Spiel.hud.wahl_.is_empty() and not Spiel.menue.offen,"Esc beendet das Gespraech, ohne die Pause zu oeffnen")
+func wp(s:float)->void:
+	for i in int(s*60):await get_tree().physics_frame
+func t_tag()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true
+	for h in range(0,24,2):Zeit.setze(float(h),0.0,.4,1.0 if h%6==0 else 0.0);s.versetze(Spiel.boden([24.0,4.0,-60.0,-300.0][h%4],[-20.0,110.0,186.0,214.0][h%4])+Vector3.UP*.1,0.0);await w(4.0);print("   %02d Uhr: %d Leute, %d Autos, Lampen %.1f"%[h,Spiel.leute.leute.size(),Spiel.verkehr.autos.size(),Zeit.lampen])
+	ok(true,"Tageslauf ohne Absturz");Spiel.fahndung_aus=false
