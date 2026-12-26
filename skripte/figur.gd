@@ -65,7 +65,7 @@ func _process(dt:float)->void:
 	if _raum_t<=0.0 and Welt.aktuell:_raum_t=.35;netz.set_instance_shader_parameter("raumlicht",Welt.aktuell.raumlicht(global_position+Vector3.UP))
 func toenen(c:Color)->void:netz.set_instance_shader_parameter("toenung",c)
 func blitz()->void:
-	var t:=create_tween();t.tween_method(func(v):netz.set_instance_shader_parameter("treffer",v*.34/maxf(Zeit.belichtung*Zeit.anpassung,.5)),1.0,0.0,.3)
+	var t:=create_tween();t.tween_method(func(v):netz.set_instance_shader_parameter("treffer",v*.13/maxf(Zeit.belichtung*Zeit.anpassung,.5)),1.0,0.0,.3)
 func hand(seite:="R",knochen:="Hand")->Node3D:
 	var k:="Bip01 %s %s"%[seite,knochen] if knochen=="Hand" else knochen
 	if _haende.has(k):return _haende[k]

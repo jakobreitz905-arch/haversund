@@ -110,6 +110,7 @@ func _physics_process(dt:float)->void:
 	if not laeufer.is_empty():_laeufer_takt(dt)
 	_t-=dt;if _t>0.0:return
 	_t=.5;var p:=Spiel.spieler.global_position
+	if Spiel.auftraege.aktiv or Spiel.in_gespraech or Spiel.kamera.modus==Kamera.M.REGIE:return # keine Fundmeldung mitten in der Geschichte
 	for a in AUSSICHT:
 		if a[0] in Spiel.stand.orte or p.y<a[5]:continue
 		if Vector2(p.x-a[2],p.z-a[3]).length()<a[4]:Spiel.stand.orte.append(a[0]);Spiel.spieler.geld+=10;Spiel.hud.titel(a[1],"Aussichtspunkt entdeckt   +10 Taler",3.2);Ton.spiele("fund",-5.0)

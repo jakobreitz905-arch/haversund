@@ -86,7 +86,7 @@ func _kompass(ab:int)->bool:
 	return await a.gespraech(hk,[["Hauke Tamms","H sieben. Das ist Halle 7, drüben im Frachthafen."],[ICH,"Und wer ist J.?"],["Hauke Tamms","Frag jemanden, der Fragen sammelt. Inken Sörgel vom Haversunder Boten. Sie schreibt seit Monaten über Rolvering. Gedruckt wird davon nichts."]])
 # ==== 3 Der Mann mit der Weste ================================================
 func _weste(ab:int)->bool:
-	var h:=Spiel.hud;a.offen.append("bote")
+	var h:=Spiel.hud;a.bahn_zu=true;a.offen.append("bote")
 	if ab<1:
 		if not await a.gespraech(_inken(),[["Inken Sörgel","Haversunder Bote. Geburtstage und entlaufene Katzen bitte nebenan."],[ICH,"Mika Reents. Jonte war mein Onkel."],["Inken Sörgel","Oh. Mach die Tür zu."],["Inken Sörgel","Elf Artikel über Rolvering habe ich geschrieben. Keiner ist erschienen. Rate, wem seit dem Frühjahr dieses Haus gehört."],[ICH,"Wir haben das hier gefunden. H 7, drei Uhr, J. schaut weg."],["Inken Sörgel","Stang, der mit der gelben Weste, ist Rolverings rechte Hand. Er sitzt jeden Abend im Trockenen Anker, und danach geht er spazieren. Immer allein, immer im Bogen."],["Inken Sörgel","Häng dich an ihn. Unauffällig. Und wenn er jemanden trifft, mach ein Foto. Hier, meine Kamera."]]):return false
 		if not await a.zeitsprung(20.7,"Am Abend, vor dem Trockenen Anker",b(31,187.2),.75):return false
@@ -158,7 +158,7 @@ func _nachtschicht(ab:int)->bool:
 	return await a.zeitsprung(17.3,"Am nächsten Nachmittag",Spiel.ort("boot","start"),PI)
 # ==== 5 Kaikampf ==============================================================
 func _kaikampf(ab:int)->bool:
-	var h:=Spiel.hud;Spiel.fahndung_aus=true
+	var h:=Spiel.hud;Spiel.fahndung_aus=true;a.bahn_zu=true
 	if ab<1:
 		var bi:Passant=a._wartet_l if is_instance_valid(a._wartet_l) else await a.tresen("Sprich mit Birte","cafe");if bi==null:return false
 		if not await a.gespraech(bi,[["Birte Lönn","Mika! Endlich! Drei Kerle waren hier und haben nach dir gefragt. Die Sorte, die Stühle erst umwirft und sich dann setzt."],[ICH,"Wo sind sie hin?"],["Birte Lönn","Zum Kai. Zu Hauke!"]]):return false

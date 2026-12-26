@@ -138,8 +138,13 @@ func _einstellung(x:Node3D,y:Node3D,art:int)->void:
 		elif v==1:art=1;se=-se
 		else:p=z+(p-z)*maxf(e-.04,.35)
 	kam.zeige(p,z,f)
-	# Filmlicht: nachts im Freien ein weiches Licht von der Kameraseite, damit man die Gesichter sieht
-	var dunkel:=smoothstep(8.0,17.0,Zeit.belichtung) if Spiel.welt.raum_bei(x.global_position).is_empty() else 0.0
+	# Filmlicht: nachts und im Schatten ein weiches Licht von der Kameraseite, damit man die Gesichter sieht
+	var dunkel:=0.0
+	if Spiel.welt.raum_bei(x.global_position).is_empty():
+		dunkel=smoothstep(8.0,17.0,Zeit.belichtung);var so:=Zeit.sonne_ri
+		if dunkel<.6:
+			var im_licht:=so.y>.02 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(ka,ka+so*150.0,1)).is_empty()
+			var von_vorn:=clampf((p-ka).normalized().dot(so)*1.6+.35,0.0,1.0) if im_licht else 0.0;dunkel=maxf(dunkel,.62*(1.0-von_vorn))
 	if _film==null:_film=OmniLight3D.new();_film.light_cull_mask=2;_film.shadow_enabled=false;_film.light_color=Color(1,.88,.74);_film.light_specular=.35;add_child(_film)
 	_film.visible=dunkel>.02
 	if _film.visible:
@@ -152,7 +157,7 @@ func _knoten(n:String,partner:Node3D)->Node3D:
 	return partner
 ## z: Liste aus [Name, Text]; die Kamera wechselt zwischen den Sprechenden
 func gespraech(partner:Node3D,z:Array)->bool:
-	var k:=_tok;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;h.angebot({});h.hinw.clear();s.fest(true);Zeit.laeuft=false;_balken(1.0);_seite=1.0 if randf()<.5 else -1.0
+	var k:=_tok;var s:=Spiel.spieler;var h:=Spiel.hud;Spiel.in_gespraech=true;Eingabe.gesperrt=true;h.angebot({});h.hinw.clear();s.fest(true);s.fig.brich_ab();Zeit.laeuft=false;_balken(1.0);_seite=1.0 if randf()<.5 else -1.0
 	if partner:
 		var d:=s.global_position-partner.global_position;d.y=0;var l:=d.length()
 		if (l<1.15 or l>2.5) and Spiel.welt.raum_bei(partner.global_position).is_empty():
