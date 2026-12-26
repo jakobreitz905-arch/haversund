@@ -12,6 +12,7 @@ var auto_skala:=true
 var ziel_fps:=60            # 30, 60 oder 0 (frei)
 var fps_anzeige:=true
 var vollbild:=true
+var schirm:=-1             # -1 = der Bildschirm, auf dem das Spiel startet
 var vsync:=true
 var glaettung:=2             # 0 aus, 1 FXAA, 2 SMAA, 3 MSAA 2x
 var mobil:=false             # sparsamer Renderer (Neustart noetig)
@@ -28,7 +29,7 @@ var knopf_tausch:=false
 var skala:=.75
 var geraet_metall:=false
 var _zeit:=0.0;var _bilder:=0;var _ruhe:=3.0;var bild_ms:=16.0;var _gemessen:=0.0
-const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","vsync","glaettung","mobil","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch"]
+const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch"]
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	for b in ["Musik","Effekte","Umgebung","Stimmen"]:
@@ -54,13 +55,26 @@ func setze(f:String,v:Variant)->void:
 	set(f,v)
 	if f=="stufe":skala=(float(wert("min"))+float(wert("max")))*.5
 	speichern();anwenden()
+var _wechsel:=false
+## Vollbild und Bildschirm. Der Mac blendet beim Verlassen des Vollbilds etwa eine Sekunde lang ueber, deshalb laeuft ein Wechsel in Schritten.
+func _fenster_setzen()->void:
+	if _wechsel:return
+	if schirm>=0 and schirm<DisplayServer.get_screen_count() and DisplayServer.window_get_current_screen()!=schirm:
+		_wechsel=true
+		if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED);await get_tree().create_timer(1.3,true,false,true).timeout
+			DisplayServer.window_set_current_screen(schirm);await get_tree().create_timer(.4,true,false,true).timeout
+		else:DisplayServer.window_set_current_screen(schirm)
+		_wechsel=false
+	var m:=DisplayServer.WINDOW_MODE_FULLSCREEN if vollbild else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode()!=m and OS.has_feature("template"):DisplayServer.window_set_mode(m)
+	_skala_setzen()
 func ist_forward()->bool:return RenderingServer.get_current_rendering_method()=="forward_plus"
 func anwenden()->void:
 	var v:=get_viewport()
 	if DisplayServer.get_name()!="headless":
 		if not OS.get_cmdline_args().has("--fenster") and not OS.get_cmdline_user_args().has("--fenster"):
-			var m:=DisplayServer.WINDOW_MODE_FULLSCREEN if vollbild else DisplayServer.WINDOW_MODE_WINDOWED
-			if DisplayServer.window_get_mode()!=m and OS.has_feature("template"):DisplayServer.window_set_mode(m)
+			_fenster_setzen()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps=ziel_fps
 	var metall:=geraet_metall and RenderingServer.get_current_rendering_driver_name()=="metal"

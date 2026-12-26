@@ -57,6 +57,10 @@ func _seite(s:String)->void:
 				_w("Kamera (Controller)","kamera_tempo",[.5,.65,.8,1.0,1.2,1.45,1.7,2.0],["1","2","3","4","5","6","7","8"]),_w("Kamera (Maus)","maus_tempo",[.4,.6,.8,1.0,1.3,1.6,2.0,2.6],["1","2","3","4","5","6","7","8"]),
 				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),
 				_w("Knöpfe tauschen (A/B und X/Y)","knopf_tausch",[false,true],["Aus","An"],"Falls auf deinem Controller Bestätigen und Zurück vertauscht sind."),_w("Große Untertitel","untertitel_gross",[true,false],["An","Aus"]),_k("Zurück",zurueck)]
+			var sn:=DisplayServer.get_screen_count()
+			if sn>1:
+				var we:=[-1];var na:=["Automatisch"];for i in sn:var gr:=DisplayServer.screen_get_size(i);we.append(i);na.append("%d  (%d × %d)"%[i+1,gr.x,gr.y])
+				liste.insert(7,_w("Bildschirm","schirm",we,na,"Welcher Bildschirm das Spiel zeigt, zum Beispiel der Fernseher."))
 		"steuerung":titel="Steuerung";liste=[_k("Zurück",zurueck)]
 		"quellen":titel="Mitwirkende und Quellen";text_=FileAccess.get_file_as_string("res://daten/quellen.txt")+Engine.get_license_text()+"\nDie Engine enthält weitere freie Bibliotheken, darunter FreeType: Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved. Eine vollständige Liste liegt der App als LIZENZEN.txt bei.";_umbruch=[];liste=[_k("Zurück",zurueck)]
 		"statistik":

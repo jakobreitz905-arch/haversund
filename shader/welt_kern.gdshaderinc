@@ -71,6 +71,9 @@ void fragment(){
 	EMISSION=sp*.35*ao;
 #else
 	Eu=ort_diffus(o,wn);L=ort_spiegel(o,rf,rau);
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	L*=1.0-.42*nass*smoothstep(.5,.9,oben);   // dessen Naeherungsformel spiegelt flach gesehenen, leicht rauen Boden zu hell
+#endif
 	if(nass>.05&&oben>.5&&tages.z>.001)EMISSION=lampen_glanz(wpos,wn,wv,max(rau,.09))*tages.z*mix(.5,1.0,pf);
 	else if(met>.5||werte.w>.5)EMISSION=lampen_glanz(wpos,wn,wv,max(rau,.16))*tages.z;
 #endif
