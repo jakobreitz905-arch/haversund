@@ -215,6 +215,7 @@ func _fracht(ab:int)->bool:
 		for i in 6:if not await a.warte(.05) or not heil.call():return false
 		if v.global_position.distance_to(b(-310,80.5))<9.0 and v.linear_velocity.length()<2.5 and Spiel.fahndung==0:break
 		if v.global_position.distance_to(b(-310,80.5))<14.0 and Spiel.fahndung>0:h.hinweis("Erst die Stadtwache abhängen!",1.0)
+		elif v.global_position.distance_to(b(-310,80.5))<13.0 and s().auto==v:h.hinweis("Halt hier an",1.0)
 	h.ziele=[];if s().auto:s().aussteigen()
 	v.set_meta("zu",true)
 	if not await a.gespraech(fr,[["Frauke","Dreißig Jahre zur See, und so schlecht eingeparkt hat noch keiner."],[ICH,"Es ging etwas hektisch zu."],["Inken Sörgel","Mach auf, mach auf! … Frauke, halt mal die Lampe.","Frauke"],["Frauke","Das ist kein Fischmehl. Das ist Bernstein. Für das, was da liegt, kannst du den Möwenweg kaufen. Beide Seiten.","Inken Sörgel"],["Inken Sörgel","Morgen steht es in der Zeitung. Auf Seite eins. Und wenn ich sie selbst setze."],["Frauke","Und morgen Nacht kommt das Schiff. Triff mich dann an der Mole, Mika. Bring den Schlüssel mit."]]):return false

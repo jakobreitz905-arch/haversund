@@ -147,5 +147,8 @@ func _fahre(dt:float)->void:
 	else:
 		if _ki.ziel_ort!=zp:_ki.ziel_ort=zp;_ki._t=0.0;_ki.fertig=false
 	var alt:=a.gehoert_spieler;a.gehoert_spieler=false;_ki._physics_process(dt);a.gehoert_spieler=alt
+	if a and is_instance_valid(a) and zp!=Vector3.INF and h.ziele.size()>0 and not h.ziele[0].get("node") is Fahrzeug and _ki.modus=="ziel":
+		var vv:=a.linear_velocity.length();var dz:=Vector2(a.global_position.x-zp.x,a.global_position.z-zp.z).length()
+		if dz<clampf(vv*vv/13.0+5.0,8.0,26.0) and (dz<8.0 or a.linear_velocity.normalized().dot((zp-a.global_position).normalized())>.6):a.gas=-1.0 if vv>1.5 else 0.0;a.hand=vv<=1.5
 	if a and is_instance_valid(a):
 		druck("gas",a.gas>.05,clampf(a.gas,0,1));druck("bremse",a.gas<-.05,clampf(-a.gas,0,1));druck("links",a.lenk<-.03,clampf(-a.lenk,0,1));druck("rechts",a.lenk>.03,clampf(a.lenk,0,1));druck("handbremse",a.hand);a.verkehr={}

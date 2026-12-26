@@ -25,6 +25,7 @@ inline float H(float x,float z){
  y+=hugel;
  if(x<-146&&z>196){float zs=strandLinie(x),t=(z-222)/(zs-222);float yb=z<222?mixf(y,2.7f,smooth(196,206,z)):(t<1?mixf(2.7f,0,powf(max(0.f,t),1.15f)):-(z-zs)*.062f);yb+=.16f*(fbm(x*.09f,z*.09f,3)-.5f)*smooth(222,235,z);if(yb<-8)yb=-8;y=yb;}
  if(x>470&&z>200){float t=smooth(215,300,z);y=mixf(y,-6,t)+1.6f*(fbm(x*.13f,z*.13f,3)-.5f)*smooth(205,230,z);}
+ {float d=max(fabsf(x+21.2f)-4.6f,fabsf(z+425.0f)-5.6f);if(d<6)y=mixf(y,27.05f,smooth(6,.0f,d));}   // ebener Platz fuer die Waldhuette
  return y;}
 // ---- Strassen: A Hauptstrasse, B Altstadt, C Gasse, D Vorort, E Fussweg, F Hafen
 struct Strasse{string name;char typ;vector<V2> p;float fahr,geh;bool gleis=false;};
@@ -52,7 +53,7 @@ inline Plan planen(){Plan P;auto st=[&](const char*n,char t,vector<V2> p,bool g=
  st("Werftstraße",'A',{{236,86},{300,90},{372,88},{440,92},{452,130},{440,186}});
  st("Brennerweg",'D',{{240,-68},{292,-62},{340,-40},{366,4},{372,88}});
  // Fusswege
- st("Waldpfad",'E',{{30,-276},{-30,-300},{-92,-322},{-150,-366},{-140,-420},{-80,-440},{-14,-420},{40,-380},{76,-318}});
+ st("Waldpfad",'E',{{30,-276},{-30,-300},{-92,-322},{-150,-366},{-140,-420},{-80,-440},{-34,-433.5f},{-17,-431.5f},{-7,-421},{40,-380},{76,-318}});
  st("Turmpfad",'E',{{128,-352},{150,-322},{166.9f,-303.4f}});st("Parkweg",'E',{{-228,-120},{-190,-112},{-160,-130},{-130,-122}});st("Parkweg",'E',{{-186,-166},{-178,-140},{-190,-112},{-182,-82}});
  PathsD tA,tB,tD,tC,tE,tF,alleBreit;for(auto&s:P.S){auto f=linie(s.p,s.fahr);PathsD&z=s.typ=='A'?tA:s.typ=='B'?tB:s.typ=='C'?tC:s.typ=='D'?tD:s.typ=='E'?tE:tF;z.insert(z.end(),f.begin(),f.end());if(s.typ!='E'){auto b=linie(s.p,s.fahr+s.geh);alleBreit.insert(alleBreit.end(),b.begin(),b.end());}}
  auto rund=[&](PathsD a,float r){return weiten(weiten(ver(a),r),-r);};

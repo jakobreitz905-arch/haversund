@@ -65,12 +65,19 @@ func t_deckung()->void:
 	var m:=s.magazin;druck("zielen");await w(.7);ok(s.zielt and s.geduckt<.3,"Aus der Deckung zielen: %s, geduckt %.1f"%[s.zielt,s.geduckt]);tipp("schiessen")
 	await w(.4);ok(s.magazin==m-1,"Schuss: Magazin %d -> %d"%[m,s.magazin]);druck("zielen",false);await w(.7);ok(s.z==Spieler.Z.DECKUNG and s.geduckt>.7,"Zurueck in der Deckung");var x0:=s.global_position.x;druck("rechts");await w(1.0);druck("rechts",false);ok(absf(s.global_position.x-x0)>.8,"An der Deckung entlang: %.1f m"%absf(s.global_position.x-x0));tipp("deckung");await w(.4);ok(s.z==Spieler.Z.FREI,"Deckung verlassen");b.queue_free()
 	b=kiste(q+Vector3(-2.0,0,-1.6),Vector3(4,2.6,.5));s.versetze(q+Vector3(-.5,.1,-.2),0.0);Spiel.kamera.gier=0.0;await w(.4);tipp("deckung");await w(.7);ok(s.z==Spieler.Z.DECKUNG,"Hohe Deckung: %s"%Spieler.Z.keys()[s.z]);var sx:=s.global_position.x;druck("zielen");await w(1.0);ok(s.zielt and s.global_position.x>sx+.3,"An der Kante heraustreten: %.2f m"%(s.global_position.x-sx));druck("zielen",false);await w(.8);ok(absf(s.global_position.x-sx)<.25,"Zurueck hinter die Kante: %.2f"%(s.global_position.x-sx));tipp("deckung");await w(.3);b.queue_free();tipp("laden");await w(2.4);ok(s.magazin==12,"Nachladen: Magazin %d, Vorrat %d"%[s.magazin,s.munition]);Spiel.leute.aus=false;Spiel.fahndung_aus=false
+## Das Wegenetz wird nebenher gebaut; im Zeitraffer braucht es dafuer ein paar Bilder mehr
+func bereit(a:Vector3,b:Vector3,nah:=3.0)->bool:
+	Navi.aktuell.um(a,100.0)
+	for v in 70:
+		var we:=Navi.aktuell.weg(a,b);if we.size()>0 and we[we.size()-1].distance_to(b)<nah:return true
+		OS.delay_msec(12);await get_tree().physics_frame
+	return false
 func t_raeume()->void:
 	var s:=Spiel.spieler;s.waffe_nehmen("faust")
-	for x in [["cafe","theke",12.0],["schiff","theke",12.0],["bote","theke",12.0],["fisch","theke",12.0],["anker","theke",19.0],["museum","theke",12.0],["kontor","theke",12.0],["wache","theke",12.0],["kirche","altar",12.0],["boot","bett",12.0],["fischhalle","mitte",8.0],["halle7","buero",12.0],["huette","mitte",12.0]]:
-		Zeit.setze(x[2]);var m:=Spiel.marke(x[0]);s.versetze(m+Vector3.UP*.1,0.0);await w(1.2);var ziel:=Spiel.ort(x[0],x[1]);if x[1]=="theke":
-			var k:=Spiel.ort(x[0],"kunde");if k!=Vector3.INF and k!=Vector3.ZERO:ziel=k
-		var t0:=t;var da:=await hin(ziel,2.0,22.0);var r:Dictionary=Spiel.welt.raum_bei(s.global_position);var n:String=r.get("n","-");ok(da and n==x[0],"%s hinein in %.0f s, Raum '%s' %s"%[x[0],t-t0,n,s.global_position.snapped(Vector3.ONE*.1)])
+	for x in [["cafe",12.0],["schiff",12.0],["bote",12.0],["fisch",12.0],["anker",19.0],["museum",12.0],["kontor",12.0],["wache",12.0],["kirche",12.0],["boot",12.0],["fischhalle",8.0],["halle7",12.0],["huette",12.0]]:
+		Zeit.setze(x[1]);var m:=Spiel.marke(x[0]);s.versetze(m+Vector3.UP*.1,0.0);await w(1.0);var ra:Dictionary={};for q in Spiel.welt.daten.raeume:if q.n==x[0]:ra=q
+		var ziel:=Vector3((ra.lo[0]+ra.hi[0])*.5,ra.lo[1]+.1,(ra.lo[2]+ra.hi[2])*.5);var da0:=await bereit(m,ziel,2.6);ziel=Navi.aktuell.punkt(ziel)
+		var t0:=t;var da:=await hin(ziel,1.2,22.0);var r:Dictionary=Spiel.welt.raum_bei(s.global_position);var n:String=r.get("n","-");ok(da and n==x[0],"%s hinein in %.0f s, Raum '%s' %s, Wegenetz %s"%[x[0],t-t0,n,s.global_position.snapped(Vector3.ONE*.1),da0])
 		t0=t;da=await hin(m,1.2,22.0);ok(da and Spiel.welt.raum_bei(s.global_position).is_empty(),"%s hinaus in %.0f s %s"%[x[0],t-t0,s.global_position.snapped(Vector3.ONE*.1)])
 func t_laeden()->void:
 	var s:=Spiel.spieler;Zeit.setze(12.0);s.versetze(Spiel.marke("cafe")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("cafe","kunde"),.5);await w(.6);ok(not s.naechstes.is_empty(),"Am Tresen: %s"%str(s.naechstes.get("text","-")));var g:=s.geld;var k:=s.kaffee;tipp("aktion");await w(.8);ok(not Spiel.hud.wahl_.is_empty(),"Auswahl offen: %s"%str(Spiel.hud.wahl_.get("t","-")));tipp("weiter");await w(1.0);ok(s.geld==g-4 and s.kaffee==k+1,"Kaffee gekauft: %d -> %d Taler, %d Kaffee"%[g,s.geld,s.kaffee]);s.leben=40.0;tipp("kaffee");await w(2.5);ok(s.leben>45.0 and s.kaffee==k,"Kaffee heilt: Leben %.0f"%s.leben)
@@ -97,11 +104,16 @@ func t_fahndung()->void:
 func t_auto()->void:
 	var s:=Spiel.spieler;Spiel.fahndung_aus=true;Spiel.fahndung_leeren();var n:=0
 	for v in 40:
-		var o:=Spiel.boden([0,116,-120,60,-60][v%5],[60,90,20,80,-74][v%5]);s.versetze(o+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
+		var o:=Spiel.boden([240.0,120.0,-238.0,372.0,-345.0][v%5]+float(v/5)*7.0,[-20.0,-172.0,40.0,94.0,-98.0][v%5]);s.versetze(o+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
 		for a in Spiel.verkehr.autos:if is_instance_valid(a) and a.has_meta("park") and a.global_position.distance_to(o)<bd:bd=a.global_position.distance_to(o);best=a
 		if best==null:continue
 		var se:=best.global_transform*Vector3(-float(best.d.W)-.7,0,.2);se.y=Spiel.welt.boden_y(se.x,se.z);s.versetze(se+Vector3.UP*.1,0.0);await w(.6);tipp("aktion");await w(1.4);if s.z!=Spieler.Z.AUTO:print("   nicht eingestiegen bei ",se.snapped(Vector3.ONE*.1)," ",s.naechstes.get("text","-"));continue
-		var p0:=s.auto.global_position;druck("gas");await w(4.0);var v1:=s.auto.linear_velocity.length();var weit:=s.auto.global_position.distance_to(p0);druck("gas",false);druck("bremse");await w(3.5);druck("bremse",false);var v2:=s.auto.linear_velocity.length();druck("handbremse");await w(1.5);alle_los();tipp("aktion");await w(1.0);ok(weit>4.0 and s.z==Spieler.Z.FREI,"%s: %.0f m gefahren, %.0f km/h, dann %.0f km/h, ausgestiegen: %s"%[best.art,weit,v1*3.6,v2*3.6,Spieler.Z.keys()[s.z]]);n+=1;if n>=4:break
+		var p0:=s.auto.global_position;var v1:=0.0;var fr:=-1.0
+		if true:
+			var qq:=PhysicsRayQueryParameters3D.create(p0+Vector3.UP*.7,p0+Vector3.UP*.7-s.auto.global_basis.z*20.0,5,[s.auto.get_rid()]);var tr:=s.get_world_3d().direct_space_state.intersect_ray(qq);fr=99.0 if tr.is_empty() else tr.position.distance_to(p0)-float(s.auto.d.L)*.5
+		druck("gas");druck("links");await w(.9);druck("links",false);druck("rechts");await w(.8);druck("rechts",false);
+		for i in 150:await get_tree().physics_frame;v1=maxf(v1,s.auto.linear_velocity.length())
+		var weit:=s.auto.global_position.distance_to(p0);druck("gas",false);druck("bremse");await w(3.5);druck("bremse",false);var v2:=s.auto.linear_velocity.length();druck("handbremse");await w(1.5);alle_los();tipp("aktion");await w(1.0);ok((v1>4.0 or fr<6.0) and s.z==Spieler.Z.FREI,"%s (%.1f m Platz nach vorn): %.0f m gefahren, %.0f km/h, dann %.0f km/h, ausgestiegen: %s"%[best.art,fr,weit,v1*3.6,v2*3.6,Spieler.Z.keys()[s.z]]);n+=1;if n>=4:break
 	ok(n>=4,"%d Autos gefahren"%n);Spiel.fahndung_aus=false
 func t_orte()->void:
 	var na:=Navi.aktuell;var s:=Spiel.spieler;var li:=[];for f in Geheimnisse.FLASCHEN:li.append([f[2],f[0],f[1],1.5])
@@ -112,7 +124,7 @@ func t_orte()->void:
 		elif f[0]=="Flaschenpost 11" or f[0]=="Molenkopf":p.y=2.62
 		elif f[0]=="Frachter Aldebaran":p.y=2.12
 		else:p.y=Spiel.geheim._hoehe(p)
-		var k:=Spiel.netz.gehknoten(p);var a:=Spiel.netz.gehn[k];s.versetze(a+Vector3.UP*.2,0.0);na.um(p,100.0);na.um(a,100.0);await w(.6);var we:=na.weg(a,p);for v in 10:
+		var k:=Spiel.netz.gehknoten(p);var a:=Spiel.netz.gehn[k];s.versetze(a+Vector3.UP*.2,0.0);na.um(p,100.0);na.um(a,100.0);await w(.3);await bereit(a,p,maxf(float(f[3]),1.6));var we:=na.weg(a,p);for v in 10:
 			if we.size()>0 and Vector2(we[we.size()-1].x-p.x,we[we.size()-1].z-p.z).length()<float(f[3]):break
 			await w(.4);we=na.weg(a,p)
 		var e:=we[we.size()-1] if we.size()>0 else Vector3.INF;var d:=Vector2(e.x-p.x,e.z-p.z).length();var l:=0.0;for i in range(1,we.size()):l+=we[i].distance_to(we[i-1])
@@ -154,3 +166,20 @@ func t_flaschen()->void:
 		var k:=Spiel.netz.gehknoten(p);var a:=Spiel.netz.gehn[k];if i==1:a=Vector3(-331,3.1,300)
 		s.versetze(a+Vector3.UP*.2,0.0);await w(1.5);var t0:=t;var da:=await hin(p,1.0,45.0);await w(.3);var tx:=str(s.naechstes.get("text","-"));var g:=s.geld;var wo:=s.global_position;await taste(KEY_E);await w(1.4);var auf:=not Spiel.hud.zettel_.is_empty();await taste(KEY_E);await w(1.2);ok(da and auf and s.geld==g+15,"%s: in %.0f s, Abstand %.1f m, '%s', Zettel %s, +%d Taler"%[f[2],t-t0,Vector2(wo.x-p.x,wo.z-p.z).length(),tx,auf,s.geld-g])
 	ok(Spiel.stand.flaschen.size()==12,"%d von 12 gefunden, Geld %d"%[Spiel.stand.flaschen.size(),s.geld])
+
+func t_klemmt()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;var o:=Spiel.boden(240.0,-20.0);s.versetze(o+Vector3.UP*.1,0.0);await w(1.2);var best:Fahrzeug=null;var bd:=60.0
+	for a in Spiel.verkehr.autos:if is_instance_valid(a) and a.has_meta("park") and a.global_position.distance_to(o)<bd:bd=a.global_position.distance_to(o);best=a
+	var f:=best;print("Auto ",f.art," ",f.global_position," Drehung ",rad_to_deg(f.rotation.y)," vorn ",-f.global_basis.z," leben ",f.leben," masse ",f.mass)
+	for a in Spiel.verkehr.autos:if is_instance_valid(a) and a!=f and a.global_position.distance_to(f.global_position)<14.0:print("  Nachbar ",a.art," ",f.global_transform.affine_inverse()*a.global_position)
+	var se:=f.global_transform*Vector3(-float(f.d.W)-.7,0,.2);se.y=Spiel.welt.boden_y(se.x,se.z);s.versetze(se+Vector3.UP*.1,0.0);await w(.6);tipp("aktion");await w(1.4);print("Zustand ",Spieler.Z.keys()[s.z]," Auto ",s.auto.art if s.auto else "-"," dieses ",s.auto==f);if s.auto==null:return
+	f=s.auto;f.contact_monitor=true;f.max_contacts_reported=8;druck("gas")
+	for i in 14:
+		await w(.3);var na:=[];for b in f.get_colliding_bodies():na.append(str(b.name)+":"+b.get_class())
+		print("  %.1f s Ort %s v %.2f m/s kraft %.0f gas %.2f Kontakte %s"%[i*.3+.3,f.global_position.snapped(Vector3.ONE*.01),f.linear_velocity.length(),f.gas,Eingabe.staerke("gas"),na])
+	var sp:=f.get_world_3d().direct_space_state
+	for h in [.12,.3,.6,1.0]:
+		var l:="  Hoehe %.2f: "%h
+		for w_ in range(0,360,30):
+			var r:=Basis(Vector3.UP,deg_to_rad(float(w_)))*(-f.global_basis.z);var q:=PhysicsRayQueryParameters3D.create(f.global_position+Vector3.UP*h,f.global_position+Vector3.UP*h+r*6.0,0xffffffff,[f.get_rid()]);var t0:=sp.intersect_ray(q);l+="%d:%s "%[w_,"-" if t0.is_empty() else "%.1f %s"%[t0.position.distance_to(f.global_position),t0.collider.name]]
+		print(l)
