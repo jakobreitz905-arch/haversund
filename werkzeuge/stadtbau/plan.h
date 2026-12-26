@@ -53,7 +53,7 @@ inline Plan planen(){Plan P;auto st=[&](const char*n,char t,vector<V2> p,bool g=
  st("Brennerweg",'D',{{240,-68},{292,-62},{340,-40},{366,4},{372,88}});
  // Fusswege
  st("Waldpfad",'E',{{30,-276},{-30,-300},{-92,-322},{-150,-366},{-140,-420},{-80,-440},{-14,-420},{40,-380},{76,-318}});
- st("Turmpfad",'E',{{128,-352},{150,-322},{170,-300}});st("Parkweg",'E',{{-228,-120},{-190,-112},{-160,-130},{-130,-122}});st("Parkweg",'E',{{-186,-166},{-178,-140},{-190,-112},{-182,-82}});
+ st("Turmpfad",'E',{{128,-352},{150,-322},{166.9f,-303.4f}});st("Parkweg",'E',{{-228,-120},{-190,-112},{-160,-130},{-130,-122}});st("Parkweg",'E',{{-186,-166},{-178,-140},{-190,-112},{-182,-82}});
  PathsD tA,tB,tD,tC,tE,tF,alleBreit;for(auto&s:P.S){auto f=linie(s.p,s.fahr);PathsD&z=s.typ=='A'?tA:s.typ=='B'?tB:s.typ=='C'?tC:s.typ=='D'?tD:s.typ=='E'?tE:tF;z.insert(z.end(),f.begin(),f.end());if(s.typ!='E'){auto b=linie(s.p,s.fahr+s.geh);alleBreit.insert(alleBreit.end(),b.begin(),b.end());}}
  auto rund=[&](PathsD a,float r){return weiten(weiten(ver(a),r),-r);};
  P.markt=PathsD{recht(-46,-70,46,11)};P.markt=weiten(weiten(P.markt,-1,true),1);

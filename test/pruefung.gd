@@ -145,3 +145,12 @@ func t_tag()->void:
 	var s:=Spiel.spieler;Spiel.fahndung_aus=true
 	for h in range(0,24,2):Zeit.setze(float(h),0.0,.4,1.0 if h%6==0 else 0.0);s.versetze(Spiel.boden([24.0,4.0,-60.0,-300.0][h%4],[-20.0,110.0,186.0,214.0][h%4])+Vector3.UP*.1,0.0);await w(4.0);print("   %02d Uhr: %d Leute, %d Autos, Lampen %.1f"%[h,Spiel.leute.leute.size(),Spiel.verkehr.autos.size(),Zeit.lampen])
 	ok(true,"Tageslauf ohne Absturz");Spiel.fahndung_aus=false
+
+func t_flaschen()->void:
+	# wirklich hinlaufen und aufheben
+	var s:=Spiel.spieler;Spiel.stand.flaschen=[];Spiel.geheim.aufbauen();await w(.2)
+	for i in Geheimnisse.FLASCHEN.size():
+		var f:Array=Geheimnisse.FLASCHEN[i];var p:=Vector3.INF;for x in Spiel.geheim.fl:if x[0]==i:p=x[1].global_position
+		var k:=Spiel.netz.gehknoten(p);var a:=Spiel.netz.gehn[k];if i==1:a=Vector3(-331,3.1,300)
+		s.versetze(a+Vector3.UP*.2,0.0);await w(1.5);var t0:=t;var da:=await hin(p,1.0,45.0);await w(.3);var tx:=str(s.naechstes.get("text","-"));var g:=s.geld;var wo:=s.global_position;await taste(KEY_E);await w(1.4);var auf:=not Spiel.hud.zettel_.is_empty();await taste(KEY_E);await w(1.2);ok(da and auf and s.geld==g+15,"%s: in %.0f s, Abstand %.1f m, '%s', Zettel %s, +%d Taler"%[f[2],t-t0,Vector2(wo.x-p.x,wo.z-p.z).length(),tx,auf,s.geld-g])
+	ok(Spiel.stand.flaschen.size()==12,"%d von 12 gefunden, Geld %d"%[Spiel.stand.flaschen.size(),s.geld])

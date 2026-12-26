@@ -15,7 +15,7 @@ func welt_bauen()->void:
 	var s:=Spieler.new();s.name="Spieler";s.kamera=k;s.aufbauen(Spiel.stand.modell);w.add_child(s);Spiel.spieler=s;s.fest(true)
 	Spiel.tueren.clear();for t in w.daten.tueren:var x:=Tuer.neu(t);w.add_child(x);Spiel.tueren.append(x)
 	var v:=Verkehr.new(w,Spiel.netz);v.name="Verkehr";w.add_child(v);Spiel.verkehr=v;var l:=Passanten.new(w,Spiel.netz);l.name="Leute";w.add_child(l);Spiel.leute=l
-	Spiel.geheim=Geheimnisse.new();w.add_child(Spiel.geheim);Spiel.auftraege=Auftraege.new();w.add_child(Spiel.auftraege);Spiel.menue.laden_zeigen(1.0)
+	w.add_child(Regen.new());Spiel.geheim=Geheimnisse.new();w.add_child(Spiel.geheim);Spiel.auftraege=Auftraege.new();w.add_child(Spiel.auftraege);Spiel.menue.laden_zeigen(1.0)
 	for i in 3:await get_tree().process_frame
 func hauptmenue()->void:
 	Spiel.laeuft=false;Spiel.auftraege.abbruch();Spiel.fahndung_leeren();Spiel.hud.sichtbar=false;var s:=Spiel.spieler;s.versetze(Vector3(0,Spiel.welt.boden_y(4.2,120)+.05,120)+Vector3(4.2,0,0),0.0);s.fest(true);s.visible=false;Zeit.setze(18.3,.9,.46,0.0);Zeit.laeuft=false;Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();Spiel.kamera.fliege(FLUG,96.0);Ton.musik("titel");Spiel.menue.haupt();Spiel.hud.schwarz(1.0);Spiel.hud.blende(0.0,1.2);_flug_wache()

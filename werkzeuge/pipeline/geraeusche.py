@@ -182,6 +182,14 @@ def stimmen():
             y=stimme(.62,[(0,142*q),(.08,150*q),(.62,74*q)],[(0,A[g]),(.25,E[g]),(.62,U[g])],.30,.015,.30,.4);z=np.concatenate([y,bp(weiss(.35),400,2200)*glocke(.35,.10,.09)*.06*np.max(np.abs(y))]);schreibe(f'st_ko_{g}{i+1}',mono(hall(z,.08,.4,3500))[:n_(1.1)],.75,.4)
             y=stimme(.40,[(0,205*q),(.07,272*q),(.28,255*q),(.40,180*q)],[(0,E[g]),(.10,A[g]),(.40,A[g])],.22,.012,.12,.75);schreibe(f'st_schreck_{g}{i+1}',mono(hall(y,.10,.5,3800))[:n_(.7)],.8,.4)
 # ---------------------------------------------------------------- Umgebung (Stereoschleifen)
+def donner():
+    for i in range(3):
+        saat(300+i);d=7.0;t=zeit(d);r=np.random.default_rng(40+i);e=np.zeros(len(t))
+        for k in range(11):
+            m=r.uniform(0,3.4)*(k/10)**.8;e+=r.uniform(.35,1.0)*np.where(t>m,np.minimum((t-m)/.03,1)*np.exp(-(t-m)/r.uniform(.35,1.1)),0)
+        x=(tp(farbig(d,1.7),170)*1.0+bp(farbig(d,1.0),90,420)*.30)*e
+        kn=bp(weiss(.9),500,5200)*ab(.9,.10+.05*i)*(.55,.30,.12)[i];x=dazu(x,kn,0.02)
+        schreibe('donner%d'%(i+1),raus(hall(weich(norm(x,.9),1.6),.30,3.2,1800),0,.8),.85,.35)
 def umgebung():
     saat(700);L=26.0;F=3.0;D=L+F;t=zeit(D);b=[];y=np.zeros((n_(D),2))
     baender=((70,260,1.0,.9),(260,800,1.25,.8),(800,2200,1.7,.55),(2200,6500,2.4,.32));R_=[[bp(farbig(D,.9),lo,hi) for lo,hi,_,_ in baender] for _ in range(2)];h=np.zeros((len(t),2))
@@ -242,5 +250,5 @@ def kenney():
         x,r=sf.read(k+q);x=mono(x);x=sg.resample_poly(x,SR,r) if r!=SR else x;schreibe(z,raus(x),.7,.4)
     x,r=sf.read(SP+'kracing/audio/skid.ogg');x=mono(x);x=sg.resample_poly(x,SR,r);schreibe('reifen',schleife(x,.35),.8,.45)
 if __name__=='__main__':
-    was=sys.argv[1:] or ['schritte','kampf','alltag','fahrzeuge','tiere','stimmen','umgebung','kenney']
+    was=sys.argv[1:] or ['schritte','kampf','alltag','fahrzeuge','tiere','stimmen','umgebung','donner','kenney']
     for w in was:globals()[w]()

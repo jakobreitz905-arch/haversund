@@ -4,7 +4,7 @@ const FLASCHEN:=[
 	[-300.0,226.0,"Flaschenpost 1","Liebes Meer,\nich bin neun und heiße Levke. Mein Vater ist der Leuchtturmwärter. Er sagt, du antwortest nie. Ich glaube, du bist nur schüchtern."],
 	[-331.0,341.0,"Flaschenpost 2","Liebes Meer,\nheute habe ich 214 Stufen gezählt. Vater sagt, es sind 212. Einer von uns lügt, und es ist nicht die Treppe."],
 	[-38.0,-140.0,"Flaschenpost 3","Liebes Meer,\nin der Kirche hängt ein Schiff von der Decke. Ich habe den Küster gefragt, ob es dort oben nass ist. Er musste sich setzen."],
-	[170.0,-296.5,"Flaschenpost 4","Liebes Meer,\nvom Wasserturm aus bist du nur ein grauer Strich. Ich habe dir trotzdem gewinkt."],
+	[175.4,-297.0,"Flaschenpost 4","Liebes Meer,\nvom Wasserturm aus bist du nur ein grauer Strich. Ich habe dir trotzdem gewinkt."],
 	[-148.0,-392.0,"Flaschenpost 5","Liebes Meer,\nim Tannenwald hört man dich noch, wenn man die Luft anhält. Ich habe es bis 41 geschafft."],
 	[-178.0,6.5,"Flaschenpost 6","Liebes Meer,\nin den Gängen zwischen den Häusern pfeift dein Wind. Großmutter nennt ihn Emil. Emil hat mir die Mütze gestohlen."],
 	[176.5,140.0,"Flaschenpost 7","Liebes Meer,\nheute kam ein Schiff aus Lissabon. Der Koch hat mir eine Apfelsine geschenkt. Sie schmeckte nach dir, nur süß."],

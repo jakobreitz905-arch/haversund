@@ -14,6 +14,7 @@ var wolken:=0.46
 var ziel_regen:=0.0
 var ziel_wolken:=0.46
 var sturm:=0.0
+var blitz:=0.0              # 0..1, hellt fuer einen Augenblick alles auf
 var wind:=Vector2(.75,.35)
 var lampen:=0.0
 var belichtung:=1.0
@@ -90,13 +91,15 @@ func aktualisiere()->void:
 	var ri:=atan2(hor.z,hor.x)/(PI/4.0);if ri<0.0:ri+=8.0
 	_v("sonne_ri",hor,clampf(ri,0.0,7.999));_v("himmel_wert",Vector3(_ebene(eg),clampf(wolken*.35+wk*.9,0,1),hell),tan(asin(clampf(hor.y,-.99,.99))))
 	_v("tages",Vector3(nass,clampf(nass*1.05-.25+regen*.4,0,1),lampen),stunde)
+	var E:=(ob.x*.3+ob.y*.5+ob.z*.2)+.45*(so.x*.3+so.y*.5+so.z*.2)*maxf(ns,.10)+lampen*.12
+	belichtung=clampf(.98*pow(E,-.78)*(1.0-.36*exp(-pow((eg-4.5)/6.0,2.0))),1.4,60.0)
+	if blitz>.001:
+		var bl:=Vector3(.62,.74,1.0)*blitz*1.5/belichtung;ob+=bl;hi+=bl*.75;we+=bl*.75;se2+=bl*.55;haus+=bl*.30;nb+=bl*.7
 	_v("amb_oben",ob,0);_v("amb_hin",hi,0);_v("amb_weg",we,0);_v("amb_seite",se2,0);_v("amb_unten",unten,0);_v("amb_haus",haus,0);_v("nacht_himmel",nb,nacht*(1.0-wk))
-	var dunst:=.00055+.0011*smoothstep(8.0,.0,absf(eg))+.0022*wk+.0035*regen
+	var dunst:=.00055+.0011*smoothstep(8.0,.0,absf(eg))+.0022*wk+.0024*regen
 	_v("nebel_wert",Vector3(dunst,70.0,maxf(regen,.0)),schattenweite)
 	_v("wolke_farbe",_bei(eg,"wolke")*(1.0-.75*wk)*(1.0-nacht),clampf(wolken,0,1));_v("mond_wert",mond,nacht)
 	_v("wind_wert",Vector3(wind.x,wind.y,fmod(_t,3600.0)),.35+.3*sin(_t*.23)+.2*sin(_t*.71)+sturm)
-	var E:=(ob.x*.3+ob.y*.5+ob.z*.2)+.45*(so.x*.3+so.y*.5+so.z*.2)*maxf(ns,.10)+lampen*.12
-	belichtung=clampf(.98*pow(E,-.78)*(1.0-.36*exp(-pow((eg-4.5)/6.0,2.0))),1.4,60.0)
 	if licht:
 		var d:=hor;licht.basis=Basis.looking_at(-d,Vector3.UP if absf(d.y)<.99 else Vector3.RIGHT)
 		if nacht<.5 and so.x>.0002:

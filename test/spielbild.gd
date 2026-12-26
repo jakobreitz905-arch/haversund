@@ -35,6 +35,18 @@ func lauf()->void:
 			"rennen":Input.action_press("vor");Input.action_press("rennen");await warte(1.4)
 			"zielen":Input.action_press("zielen");await warte(.8)
 			"ducken":Input.action_press("ducken");await warte(.7);Input.action_release("ducken")
+			"sturm":Zeit.setze(float(q[4]),1.0,.9,1.0);Zeit.sturm=1.0;await warte(2.5)
+			"zettel":Spiel.auftraege.zettel(Geheimnisse.FLASCHEN[3][2],Geheimnisse.FLASCHEN[3][3]);await warte(1.4)
+			"wahl":Spiel.auftraege.wahl("Birte Lönn: „Moin. Wie immer?“",["Kaffee zum Mitnehmen (4 Taler)","Gibt es was Neues?","Bis später"]);await warte(.7)
+			"foto":
+				for i4 in 4:await get_tree().process_frame
+				await RenderingServer.frame_post_draw;Spiel.hud.foto();await warte(.7)
+			"blitz":
+				Zeit.setze(float(q[4]),1.0,.9,1.0);Zeit.sturm=1.0;await warte(1.5);Zeit.blitz=.9
+			"tafel":Spiel.hud.tafel("21:36 Uhr. Der Sturm ist da.");await warte(1.0)
+			"fahndung":Spiel.fahndung_setzen(3);await warte(9.0)
+			"schwimmen":Input.action_press("vor");await warte(2.0)
+			"deckung":s.waffe_nehmen("pistole");Input.action_press("deckung");await warte(.1);Input.action_release("deckung");await warte(.8)
 			"karte":Spiel.menue.karte_zeigen();await warte(.4)
 			"pause":Spiel.menue.pause();await warte(.4)
 			"seite":Spiel.menue.pause();await warte(.2);Spiel.menue.auf(q[9]);await warte(.4)
@@ -56,7 +68,9 @@ func lauf()->void:
 		for n in ["vor","rennen","zielen","schlagen","gas"]:Input.action_release(n)
 		if Spiel.menue.offen:Spiel.menue.zu()
 		if s.z==Spieler.Z.AUTO:s.aussteigen(true)
-		if bef=="gespraech":Spiel.auftraege.abbruch()
+		if bef in ["gespraech","zettel","wahl"]:Spiel.auftraege.abbruch();Spiel.hud.zettel_={};Spiel.hud.wahl_={};Spiel.in_gespraech=false;Eingabe.gesperrt=false;s.fest(false)
+		if bef in ["sturm","blitz"]:Zeit.sturm=0.0;Zeit.blitz=0.0
+		if bef=="fahndung":Spiel.fahndung_leeren()
 		s.waffe_nehmen("faust")
 		for g in e:
 			if not is_instance_valid(g):continue
