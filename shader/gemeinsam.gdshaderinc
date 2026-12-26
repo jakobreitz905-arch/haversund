@@ -60,7 +60,8 @@ struct Ort{vec3 lampen;float sicht;vec3 lri;float lfokus;float y;vec4 ha;vec4 hb
 Ort ort_licht(vec3 p,vec3 n){
 	Ort o;vec3 q=p+n*.55;vec2 uv=welt_uv(q.xz);o.y=q.y-boden_y(q.xz);
 	float h=log(max(o.y-.35,0.0)/1.21+1.0)*2.38095;vec3 w=vec3(uv,(h+.5)*.125);
-	vec4 a=textureLod(licht_a,w,0.0);o.lampen=entpackt(a.rgb)*tages.z;o.sicht=a.a*a.a;o.sicht=a.a;
+	vec4 a=textureLod(licht_a,w,0.0);vec3 la=entpackt(a.rgb);o.lampen=la/(1.0+.7*max(la.r,max(la.g,la.b)))*tages.z;   // Spitzen neben Schaufenstern sanft stauchen
+	o.sicht=a.a*a.a;o.sicht=a.a;
 	vec4 b=textureLod(licht_b,w,0.0);o.lri=normalize(b.rgb*2.0-1.0+vec3(0.0,.0001,0.0));o.lfokus=b.a;
 	o.ha=textureLod(horizont_a,uv,0.0);o.hb=textureLod(horizont_b,uv,0.0);
 	vec2 rand=smoothstep(vec2(505.0),vec2(511.0),abs(q.xz));float r=max(rand.x,rand.y);o.lampen*=1.0-r;o.sicht=mix(o.sicht,1.0,r);o.ha*=1.0-r;o.hb*=1.0-r;
