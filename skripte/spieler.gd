@@ -406,7 +406,8 @@ func _im_auto(dt:float)->void:
 	if _klemmt>2.6:
 		_klemmt=minf(_klemmt,4.0);Spiel.hud.hinweis(Eingabe.text("Festgefahren? {laden} setzt das Auto auf die Straße."),1.0)
 		if Eingabe.eben("laden"):_auto_richten()
-	if Eingabe.eben("licht"):auto.licht_an=not auto.licht_an
+	if Eingabe.eben("licht"):auto.licht_an=not auto.licht_an;Ton.spiele("schalter",-10.0)
+	if Eingabe.eben("waffe") and Spiel.radio:Spiel.radio.weiter()
 	if Eingabe.eben("aktion") and auto.linear_velocity.length()<6.0 and not Spiel.auto_gesperrt:aussteigen()
 	_ruhe_t=0.0;fig.koerper.blick_ziel=Vector3.INF
 # ---- festgehalten (Gespraech, Zwischenszene) ------------------------------

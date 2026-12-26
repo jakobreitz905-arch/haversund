@@ -37,7 +37,9 @@ func lade(n:String,mit_baum:=false)->void:
 	netz.visibility_range_end=170.0;netz.lod_bias=1.4;netz.layers=3 # Ebene 2 empfaengt das Filmlicht der Gespraeche
 	ap=AnimationPlayer.new();ap.name="Spieler";ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL;add_child(ap);ap.root_node=NodePath("..");ap.add_animation_library("g",_bib.f if frau else _bib.m);ap.add_animation_library("k",_bib.k)
 	koerper=Koerperspiel.new();koerper.name="Koerperspiel";sk.add_child(koerper);koerper.einrichten(self)
-	if mit_baum:_baum_bauen()
+	# sofort eine Haltung einnehmen: ohne laufende Bewegung stuende das Modell mit ausgebreiteten Armen da
+	if mit_baum:_baum_bauen();baum.advance(.02)
+	else:ap.play(voll(["stehen1","stehen2","stehen3"][randi()%3]));ap.advance(randf()*2.5)
 func voll(n:String)->String:
 	if (info.f if frau else info.m).has(n):return "g/"+n
 	return ("k/"+n) if info.k.has(n) else "g/stehen2"

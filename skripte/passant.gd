@@ -85,7 +85,10 @@ func _physics_process(dt:float)->void:
 	if _n%2==0 or fern<25.0:_y=_boden(np.x,np.z)
 	np.y=lerpf(p.y,_y,1.0-exp(-dt*14.0));global_position=np;_anim()
 var _halt:=0.0
+var _sw:=0.0
 func _anim()->void:
+	if fern<11.0 and v>.4:
+		_sw+=v*(1.0/60.0);if _sw>(.74 if v<2.0 else 1.1):_sw=0.0;Ton.schritt(global_position,Welt.aktuell.bodenart(global_position.x,global_position.z),fest_y>-900.0,.16 if v<2.0 else .3)
 	if v<.12:fig.spiele(ruhe,.3)
 	elif t==T.FLIEHT or v>1.95:fig.geht(v,"sprint" if v>4.4 else ("laufen" if v>2.7 else "joggen"),.25)
 	else:fig.geht(v,geh_art,.3)
@@ -108,6 +111,14 @@ func _umsehen(f:Vector3)->void:
 					_halt=.25
 					if _gruss<=0.0 and sp.velocity.length()>2.0:_gruss=9.0;Spiel.ruf(self,["He, pass doch auf!","Vorsicht!","Na hör mal!","Augen auf!"][randi()%4])
 	if kante_quer and Spiel.verkehr and Spiel.verkehr.auto_kommt(global_position,f):_halt=.5
+	# Autos im Weg: um stehende herumgehen, vor fahrenden warten
+	if fern<60.0 and Spiel.verkehr:
+		for a in Spiel.verkehr.autos:
+			if not is_instance_valid(a) or absf(a.global_position.x-global_position.x)+absf(a.global_position.z-global_position.z)>9.0:continue
+			var l:Vector3=a.global_transform.affine_inverse()*(global_position+f*1.1);var W:=float(a.d.W)+.38;var L:=float(a.d.L)*.5+.38
+			if absf(l.x)>W or absf(l.z)>L or absf(l.y)>1.6:continue
+			if a._alt_v.length()>1.2:_halt=.6;break
+			var re:=f.cross(Vector3.UP);var s:=(a.global_position-global_position).dot(re);_ausweich=clampf(_ausweich-signf(s if absf(s)>.05 else .1)*.5,-2.4,2.4);break
 	# Blick zum Spieler, wenn er nah vorbeigeht
 	if fern<9.0 and sp and sp.global_position.distance_to(global_position)<4.5:fig.koerper.blick_ziel=sp.kopf()
 	else:fig.koerper.blick_ziel=Vector3.INF

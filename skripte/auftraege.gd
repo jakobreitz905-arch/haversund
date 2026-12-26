@@ -215,7 +215,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 			if a is Mensch:a.schau(b.global_position)
 			elif a is Passant and i==0 or x.size()>2:a.schau(b.global_position)
 			_einstellung(a,b,2 if i==0 else ([0,1,0,0,1][i%5]));a.fig.koerper.blick_ziel=_kopf(b);b.fig.koerper.blick_ziel=_kopf(a)
-		h.sage(n,t,0.0,true)
+		h.sage(n,t,0.0,true);Ton.rede(a,t,-14.0)
 		if a:
 			a.fig.koerper.spricht=true;var ge:String=["reden1","reden2","reden3","reden4"][(i+t.length())%4]
 			if a is Passant and not String(a.ruhe).begins_with("sitz") and a.ruhe!="tisch1" and a.ruhe!="hocken":a.fig.spiele(ge,.45)

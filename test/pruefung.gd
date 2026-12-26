@@ -492,3 +492,28 @@ func t_auftauchen()->void:
 							if not e[3]:hart["verschwindet %s"%tour[0]].append(int(e[2].distance_to(s.global_position)))
 	var z:=0;for t in hart:z+=hart[t].size();print("     ",t,"  Entfernungen ",hart[t])
 	ok(z<=3,"%d Bilder, %d weich eingeblendet, %d harte Wechsel im Bild"%[bilder,weich,z]);s.visible=true;s.collision_layer=2;s.fest(false)
+## Steht irgendwo jemand in T-Pose? Viele Orte und Uhrzeiten, dazu Szenen und Raeume
+func t_tpose()->void:
+	var t:Node=load("res://test/tpose.gd").new();add_child(t);var s:=Spiel.spieler;Spiel.stand.auftrag=8;Spiel.auftraege.rest.clear()
+	for h in [9.0,13.0,17.5,21.0,2.0]:
+		for o in [[0,-20],[0,110],[60,182],[-300,215],[-331,300],[-430,240],[-350,-60],[200,230],[-110,-200],[9,111],[19,167],[-30,-104],[228,-98],[-19,-424]]:
+			Zeit.setze(h);s.versetze(Vector3(o[0],Spiel.geheim._hoehe(Vector3(o[0],0,o[1]))+.1,o[1]),randf()*TAU);Spiel.kamera.setze(s,randf()*TAU);await w(1.3)
+	for z in Spiel.szenen.alle:Zeit.setze(fposmod((z.von+z.bis)*.5,24.0));s.versetze(Spiel.boden(z.p.x+3,z.p.z-3)+Vector3.UP*.1,0.0);await w(.8)
+	t.bericht();ok(t.funde.is_empty(),"%d Arten von T-Pose"%t.funde.size());t.queue_free()
+## Ein Auto steht quer auf der Strasse: Faehrt der Verkehr daran vorbei, und verschwindet es spaeter?
+func t_blockade()->void:
+	var s:=Spiel.spieler;Spiel.fahndung_aus=true;Zeit.setze(15.0);var p:=Spiel.boden(-60,-173.5);s.versetze(Spiel.boden(-60,-166.5)+Vector3.UP*.1,0.0);await w(1.0)
+	var e:=Spiel.netz.naechste_spur(p,Vector3(-1,0,0));var q:=Verkehr.punkt(Spiel.netz.spuren[e[0]].p,e[1]);var r:=(Verkehr.punkt(Spiel.netz.spuren[e[0]].p,float(e[1])+1.0)-q).normalized()
+	var a:=Fahrzeug.neu("kombi",2);Spiel.verkehr.add_child(a);Spiel.verkehr.autos.append(a);a.global_transform=Transform3D(Basis(Vector3.UP,atan2(-r.x,-r.z)),q+Vector3.UP*.15);a.gehoert_spieler=true;a.befreien();await w(1.0)
+	var durch:=0;var stau:=0
+	for i in 4:
+		var b:=Fahrzeug.neu("klein",i);Spiel.verkehr.add_child(b);Spiel.verkehr.autos.append(b);Spiel.verkehr.setze_auf_spur(b,e[0],maxf(1.0,float(e[1])-26.0));var t:=0.0
+		while t<24.0 and is_instance_valid(b) and (b.global_position-q).dot(r)<9.0:await get_tree().physics_frame;t+=1.0/60.0
+		if is_instance_valid(b) and (b.global_position-q).dot(r)>=9.0:durch+=1
+		else:stau+=1
+		if is_instance_valid(b):Spiel.verkehr.autos.erase(b);b.queue_free()
+	ok(durch==4,"%d von 4 Autos fahren am stehenden Wagen vorbei"%durch)
+	# angefahrener Wagen faehrt weiter
+	var c:=Fahrzeug.neu("limousine",3);Spiel.verkehr.add_child(c);Spiel.verkehr.autos.append(c);Spiel.verkehr.setze_auf_spur(c,e[0],maxf(1.0,float(e[1])+14.0));Spiel.verkehr._fahrer(c);c.befreien();c.linear_velocity=Vector3.ZERO;await w(1.0);var p0:=c.global_position;await w(9.0)
+	ok(is_instance_valid(c) and c.global_position.distance_to(p0)>6.0,"Angefahrener Wagen faehrt weiter: %.0f m"%(c.global_position.distance_to(p0) if is_instance_valid(c) else -1.0))
+	s.versetze(Spiel.boden(60,-20)+Vector3.UP*.1,0.0);await w(40.0);ok(not is_instance_valid(a),"Verlassener Wagen auf der Strasse ist weg")

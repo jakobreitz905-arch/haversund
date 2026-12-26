@@ -26,12 +26,37 @@ func _physics_process(dt:float)->void:
 		var a:=autos[i];if not is_instance_valid(a):autos.remove_at(i);continue
 		var d:=a.global_position.distance_to(p)
 		if a.gehoert_spieler or a.has_meta("fest"):
-			if d>260.0 and a.fahrer==null and not a.has_meta("fest"):autos.remove_at(i);a.queue_free()
+			if a.fahrer==null and not a.has_meta("fest") and _verlassen(a,d):autos.remove_at(i);_abholen(a)
 			continue
+		if a.frei and a.fahrer==null and not a.has_meta("park") and _verunfallt(a,d):_freigeben(a);autos.remove_at(i);Uebergang.entferne(a);continue
 		if d>215.0 or (d>95.0 and not _sichtbar(a.global_position,220.0)):_freigeben(a);autos.remove_at(i);Uebergang.entferne(a);continue
 		if not a.has_meta("park"):n+=1
 	if n<int(float(Einstellungen.wert("verkehr"))*dichte()+.4):_erzeuge(p,_fuell>0.0)
 	_parken(p)
+## Abgestellte Autos des Spielers: wer sie mitten auf der Strasse stehen laesst, findet sie bald nicht mehr dort (eigene stehen dann wieder zu Hause)
+func _verlassen(a:Fahrzeug,d:float)->bool:
+	var t:float=a.get_meta("steht",0.0)+_t_takt;a.set_meta("steht",t);if a==Spiel.spieler.auto or Spiel.auto_gesperrt:return false
+	if d>240.0:return true
+	var strasse:=welt.bodenart(a.global_position.x,a.global_position.z)==1
+	return t>(25.0 if strasse else 150.0) and d>(28.0 if strasse else 70.0) and not _sichtbar(a.global_position,220.0)
+func _abholen(a:Fahrzeug)->void:
+	if a.has_meta("eigen") and Spiel.leben:Spiel.leben.auto_heim(a)
+	else:Uebergang.entferne(a)
+## Nach einem Zusammenstoss faehrt der Verkehr von selbst weiter, statt die Strasse zu blockieren. true = weg damit
+func _verunfallt(a:Fahrzeug,d:float)->bool:
+	if a.linear_velocity.length()>1.0:a.set_meta("steht",0.0);return false
+	var t:float=a.get_meta("steht",0.0)+_t_takt;a.set_meta("steht",t)
+	if t>14.0 and d>16.0 and not _sichtbar(a.global_position,200.0):return true
+	if t<2.6 or a.leben<=0.0 or a.insasse==null and d<42.0 or a.global_basis.y.y<.8:return false
+	var vor:=-a.global_basis.z;var e:=netz.naechste_spur(a.global_position,vor);var q:PackedVector3Array=netz.spuren[e[0]].p;var o0:=punkt(q,e[1]);if o0.distance_to(a.global_position)>6.5:return false
+	var u:float=e[1]+9.0;var L:=Netz.l3(q);if u>L-3.0:return false
+	var z:=punkt(q,u);var r:=(punkt(q,u+1.0)-z).normalized();if r.dot(vor)<.25:return false
+	for b in autos:if b!=a and is_instance_valid(b) and b.global_position.distance_to(a.global_position+vor*4.5)<3.2:return false
+	var p0:=a.global_position-Vector3.UP*.02;var w:PackedVector3Array=[p0-vor*float(a.d.L)*.5];for i in 13:var t2:=i/12.0;var x:=p0.bezier_interpolate(p0+vor*4.0,z-r*4.0,z,t2);x.y=welt.hoehe(x.x,x.z);w.append(x)
+	var s:=0.0
+	for i in range(1,q.size()):s+=q[i].distance_to(q[i-1]);if s>u+.5:w.append(q[i])
+	a.starr();a.verkehr={"spur":int(e[0]),"p":w,"s":float(a.d.L)*.5,"v":.2,"naechste":-1,"knoten":-1,"halt":0.0,"warte":0.0,"i":1,"si":0.0};a.remove_meta("steht");_waehle(a);return false
+var _t_takt:=.4
 var _fuell:=0.0;var _letzt:=Vector3.INF
 func _erzeuge(p:Vector3,sofort:=false)->void:
 	for v in 12:
@@ -75,14 +100,15 @@ func _auf(v:Dictionary,s:float)->Vector3:
 	return punkt(v.p,s)
 func _freigeben(a:Fahrzeug)->void:
 	for k in belegt.keys():if belegt[k]==a:belegt.erase(k)
+var _wer:Fahrzeug=null
 func _hindernis(a:Fahrzeug,f:Vector3,weit:float)->float:
-	var o:=a.global_position;var L:=float(a.d.L)*.5;var best:=weit
+	var o:=a.global_position;var L:=float(a.d.L)*.5;var best:=weit;_wer=null;var um=a.verkehr.get("um_b")
 	for b in autos:
-		if b==a or not is_instance_valid(b):continue
+		if b==a or not is_instance_valid(b) or b==um:continue
 		var d:=b.global_position-o;d.y=0;var x:=d.dot(f);if x<0.0 or x>weit+4.0:continue
 		var q:=absf(d.dot(f.cross(Vector3.UP)));var schraeg:=absf(b.global_basis.z.dot(f));if q<(1.75 if schraeg>.7 else 2.6):
 			if b.verkehr.size()>0 and schraeg>.7 and b.global_basis.z.dot(f)>0.0 and q>1.2:continue
-			best=minf(best,x-L-float(b.d.L)*.5)
+			var ab:=x-L-float(b.d.L)*.5;if ab<best:best=ab;_wer=b
 	var sp:=Spiel.spieler;var leute:Array=Spiel.leute.nahe(o+f*(weit*.5),weit*.5+2.0) if Spiel.leute else [];leute.append_array(get_tree().get_nodes_in_group("gegner"));if sp.z!=Spieler.Z.AUTO:leute.append(sp)
 	for m in leute:
 		if not is_instance_valid(m):continue
@@ -109,11 +135,15 @@ func _fahre(a:Fahrzeug,dt:float)->void:
 				if belegt.has(kn) and (not is_instance_valid(belegt[kn]) or (belegt[kn] as Fahrzeug).frei):belegt.erase(kn)
 				if not belegt.has(kn) or belegt[kn]==a or v.has("eile"):belegt[kn]=a
 				else:soll=minf(soll,sqrt(maxf(0.0,2.0*3.0*(rest-.8))));v.warte+=.13;if v.warte>14.0:belegt[kn]=a;v.warte=0.0
+		if v.has("um_b"):soll=_umfahren(a,f,soll)
 		v.soll=soll
 		if soll<.4 and h<6.0:
 			v.halt+=.13
+			if v.halt>1.3 and _wer!=null and v.knoten<0:_ausscheren(a,f,_wer,h)
 			if v.halt>5.0 and randf()<.05 and Spiel.spieler.global_position.distance_to(a.global_position)<14.0:a.hupen();v.halt=0.0
 		else:v.halt=0.0
+	if v.get("um_rueck",0.0)>0.0:
+		var zr:=dt*1.3;v.um_rueck-=zr;v.s=maxf(0.2,v.s-zr);v.v=0.0;a._rad_dreh-=zr/float(a.d.rr);_lage(a,dt);a._alt_v=Vector3.ZERO;return
 	var ist:float=v.v;v.v=move_toward(ist,v.get("soll",5.0),dt*(3.6 if v.get("soll",5.0)<ist else 2.3));a._brems=v.v<ist-.02 or v.v<.3;v.s+=v.v*dt
 	if v.s>=L:
 		if v.naechste<0:v.s=L;return
@@ -125,12 +155,31 @@ func _fahre(a:Fahrzeug,dt:float)->void:
 	elif v.knoten<0 and L-float(v.s)<22.0 and v.naechste>=0:
 		var d1:=_ri_ende(netz.spuren[v.spur].p);var d2:Vector3=(netz.spuren[v.naechste].p[1]-netz.spuren[v.naechste].p[0]).normalized();var k:=d1.cross(d2).y;a.blinker=1 if k>.4 else (-1 if k<-.4 else 0)
 	_lage(a,dt)
+## Um ein stehendes Hindernis herum: erst Gegenverkehr pruefen, dann auf die andere Seite ausscheren
+func _ausscheren(a:Fahrzeug,f:Vector3,b:Fahrzeug,h:float)->void:
+	if not is_instance_valid(b) or b._alt_v.length()>.6 or (not b.verkehr.is_empty() and not b.frei and not b.has_meta("fest") and float(b.verkehr.get("halt",0.0))<9.0) or bahn and bahn.da and bahn.global_position.distance_to(a.global_position)<45.0:return
+	var re:=f.cross(Vector3.UP);var q:=(b.global_position-a.global_position).dot(re);var breit:=float(a.d.W)+float(b.d.W)+.45+absf(b.global_basis.x.dot(f))*float(b.d.L)*.35;var links:=q-breit;var rest:=float(a.verkehr.get("L",0.0))-float(a.verkehr.s)
+	if links<-5.2 or rest<16.0:return
+	for c in autos:
+		if c==a or c==b or not is_instance_valid(c):continue
+		var d:=c.global_position-a.global_position;var x:=d.dot(f);var qc:=d.dot(re)
+		if x>-2.0 and x<34.0 and absf(qc-links)<2.0 and (x<14.0 or c._alt_v.dot(f)<-.5):return
+	a.verkehr["um_b"]=b;a.verkehr["um_q"]=links;a.verkehr["um_rueck"]=maxf(0.0,3.6-h);a.verkehr["um_t"]=0.0;a.blinker=1
+func _umfahren(a:Fahrzeug,f:Vector3,soll:float)->float:
+	var v:=a.verkehr;var b=v.um_b;v.um_t+=.13
+	if not is_instance_valid(b) or v.um_t>14.0:_um_ende(a);return soll
+	var d:Vector3=b.global_position-a.global_position;var x:=d.dot(f);var breit:=float(a.d.W)+float(b.d.W)+.15
+	if x<-float(a.d.L)*.5-float(b.d.L)*.5-1.0:_um_ende(a);return soll
+	var q:=absf(d.dot(f.cross(Vector3.UP)));var ab:=x-float(a.d.L)*.5-float(b.d.L)*.5
+	if q<breit and ab<.7 and ab>-1.0:return .0 if ab<.3 else .5
+	return minf(soll,3.4 if q>breit else 1.7)
+func _um_ende(a:Fahrzeug)->void:for k in ["um_b","um_q","um_t","um_rueck"]:a.verkehr.erase(k)
 func _lage(a:Fahrzeug,dt:float)->void:
 	var v:=a.verkehr;var vo:=_auf(v,v.s+float(a.d.radV));var hi:=_auf(v,v.s+float(a.d.radH));var nv:=_auf(v,v.s+float(a.d.radV)+1.2);var x:=(vo-hi).normalized();if x.length()<.5:return
 	var pl:float=v.get("platz",0.0);var qa:float=v.get("quer",0.0);var qh:float=v.get("quer_h",0.0)
 	if pl>0.0:v["platz"]=pl-dt
-	if pl>0.0 or absf(qa)>.001 or absf(qh)>.001:
-		qa=move_toward(qa,-.62 if pl>0.0 else 0.0,dt*minf(.75,float(v.v)*.12));qh=lerpf(qh,qa,1.0-exp(-dt*float(v.v)*.5));v["quer"]=qa;v["quer_h"]=qh;var rr:=x.cross(Vector3.UP);vo+=rr*qa;hi+=rr*qh;x=(vo-hi).normalized()
+	if pl>0.0 or v.has("um_q") or absf(qa)>.001 or absf(qh)>.001:
+		qa=move_toward(qa,float(v.um_q) if v.has("um_q") else (-.62 if pl>0.0 else 0.0),dt*(minf(1.5,absf(float(v.v))*.55) if v.has("um_q") or absf(qa)>.7 else minf(.75,float(v.v)*.12)));qh=lerpf(qh,qa,1.0-exp(-dt*float(v.v)*.5));v["quer"]=qa;v["quer_h"]=qh;var rr:=x.cross(Vector3.UP);vo+=rr*qa;hi+=rr*qh;x=(vo-hi).normalized()
 	var alt:=a.global_position;var m:=hi-x*float(a.d.radH);var b:=Basis.looking_at(x,Vector3.UP);a._lw=lerpf(a._lw,clampf(angle_difference(atan2(-x.x,-x.z),atan2(-(nv-vo).x,-(nv-vo).z))*-1.6,-.55,.55),.2);a.global_transform=Transform3D(b,m)
 	if dt>0.0:a._alt_v=((m-alt)/dt).limit_length(float(v.v)*1.1+.6);a._rad_dreh+=v.v*dt/float(a.d.rr);a._t+=dt
 	var c:=get_viewport().get_camera_3d();var fern:=c.global_position.distance_to(m) if c else 99.0
