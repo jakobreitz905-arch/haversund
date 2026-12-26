@@ -63,7 +63,7 @@ func lade_alles(nur_nah:Vector3=Vector3.INF)->void:
 	_wasser();_raeume();_kollision();fortschritt.emit(.95)
 	var oc:=OccluderInstance3D.new();oc.occluder=load(S+"verdecker.res");add_child(oc)
 	for m in ["welt","fahrzeug","wasser"]:lampen_m.append(load(S+"m_"+m+".tres"))
-	sichtweite(float(Einstellungen.wert("sicht")));bereit=true;fortschritt.emit(1.0)
+	add_child(Gras.new());sichtweite(float(Einstellungen.wert("sicht")));bereit=true;fortschritt.emit(1.0)
 ## Sichtweite aller Einzelteile je nach Grafikstufe; Nah- und Fernfassung der Haeuser wechseln an derselben Stelle
 var _sicht:=1.0
 func sichtweite(f:float)->void:

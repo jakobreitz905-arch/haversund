@@ -3,11 +3,11 @@ extends Node
 signal neu
 const DATEI:="user://einstellungen.cfg"
 const STUFEN:=["Niedrig","Mittel","Hoch","Sehr hoch"]
-## je Stufe: Bildskala min/max (bezogen auf "linien" Bildzeilen), Schattenkarte, Schattenweite, Detailgrenze, Passanten, Verkehr, SSAO, SSR, Schattenweichheit, Sichtweite der Details, Texturschaerfe schraeg (2^n)
-const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":1.8,"leute":24,"verkehr":6,"ssao":false,"ssr":false,"weich":0,"sicht":.8,"linien":1080,"aniso":2},
-	{"min":.58,"max":.80,"schatten":4096,"weite":78.0,"lod":1.3,"leute":42,"verkehr":10,"ssao":false,"ssr":false,"weich":0,"sicht":1.0,"linien":1080,"aniso":3},
-	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":66,"verkehr":14,"ssao":true,"ssr":true,"weich":1,"sicht":1.0,"linien":1080,"aniso":3},
-	{"min":.75,"max":1.0,"schatten":8192,"weite":150.0,"lod":.6,"leute":92,"verkehr":18,"ssao":true,"ssr":true,"weich":2,"sicht":1.5,"linien":1440,"aniso":4}]
+## je Stufe: Bildskala min/max (bezogen auf "linien" Bildzeilen), Schattenkarte, Schattenweite, Detailgrenze, Passanten, Verkehr, SSAO, SSR, Schattenweichheit, Sichtweite der Details, Texturschaerfe schraeg (2^n), Rasen (ab hier duenner, Ende, feine Halme bis; in Metern)
+const WERTE:=[{"min":.50,"max":.67,"schatten":2048,"weite":52.0,"lod":1.8,"leute":24,"verkehr":6,"ssao":false,"ssr":false,"weich":0,"sicht":.8,"linien":1080,"aniso":2,"gras":[0,0,0]},
+	{"min":.58,"max":.80,"schatten":4096,"weite":78.0,"lod":1.3,"leute":42,"verkehr":10,"ssao":false,"ssr":false,"weich":0,"sicht":1.0,"linien":1080,"aniso":3,"gras":[8.0,14.0,6.0]},
+	{"min":.67,"max":1.0,"schatten":4096,"weite":100.0,"lod":.9,"leute":66,"verkehr":14,"ssao":true,"ssr":true,"weich":1,"sicht":1.0,"linien":1080,"aniso":3,"gras":[13.0,22.0,9.0]},
+	{"min":.75,"max":1.0,"schatten":8192,"weite":150.0,"lod":.6,"leute":92,"verkehr":18,"ssao":true,"ssr":true,"weich":2,"sicht":1.5,"linien":1440,"aniso":4,"gras":[24.0,40.0,15.0]}]
 var stufe:=1
 var auto_skala:=true
 var ziel_fps:=60            # 30, 60 oder 0 (frei)

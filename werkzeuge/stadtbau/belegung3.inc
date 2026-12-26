@@ -50,4 +50,8 @@
    Xf u=ort(us.x,hg(us.x,us.y),us.y,us.z);setz("unterstand",u);for(auto q:{pair<const char*,V3>{"heuballen1",V3(3.6f,0,-.2f)},{"traenke",V3(-3.8f,0,.4f)},{"heuballen0",V3(1.5f,0,3.4f)}}){V3 p=u.p(q.second);setz(q.first,ort(p.x,hg(p.x,p.z),p.z,us.z+q.second.x*.1f));}
    marke("weide",string(art)+"_a",V3(x0,hg(x0,z0),z0),0);marke("weide",string(art)+"_b",V3(x1,hg(x1,z1),z1),0);marke("weide",string(art)+"_u",u.o,us.z);printf("Leben: Weide %s, %zu Baeume entfernt, %d belegte Stellen\n",art,weg,schlecht);};
   weide("schaf",-150,-258,-84,-210,2,V3(-141,-250,.5f));weide("kuh",64,-256,142,-206,2,V3(74,-248,.4f));weide("pferd",266,-26,326,46,3,V3(274,36,2.4f));weide("ziege",-338,-250,-290,-192,1,V3(-330,-240,.6f));}
+ // Unter Dingen, die auf dem Rasen stehen oder liegen, waechst nichts
+ {int frei=0;for(auto&I:INST){const string&n=PROTO[I.p].t.name;bool aus=false;for(const char*b:{"gras","blume","duene","farn","schilf","busch","ss_","wimpel","strassenbanner","laternenfahne","vogel","hecke","zaun"})if(!n.compare(0,strlen(b),b)&&n.compare(0,13,"blumenauslage"))aus=true;if(aus||mass(I.p)[2]>.8f)continue;Grund g=grund(I.p,I.f);float R=hypotf(g.hx,g.hz)+.6f;if(R>14)continue;
+  for(int j=(int)((g.c.y-R+512)*2);j<=(int)((g.c.y+R+512)*2);j++)for(int i=(int)((g.c.x-R+512)*2);i<=(int)((g.c.x+R+512)*2);i++){if(i<0||j<0||i>2047||j>2047)continue;V2 d=V2((i+.5f)*.5f-512,(j+.5f)*.5f-512)-g.c;if(fabsf(dot(d,g.x))<g.hx+.12f&&fabsf(dot(d,g.z))<g.hz+.12f){RASEN[((size_t)j*2048+i)*2]=0;frei++;}}}
+  FILE*f=fopen((ziel+"/rasen.raw").c_str(),"wb");fwrite(RASEN.data(),1,RASEN.size(),f);fclose(f);size_t v=0;for(size_t k=0;k<RASEN.size();k+=2)v+=RASEN[k]>128;printf("Rasen: %.0f m2, unter Dingen frei %.0f m2\n",v*.25,frei*.25);}
  printf("Leben: %d Dinge gesetzt\n",gesetzt);}

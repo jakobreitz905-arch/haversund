@@ -43,6 +43,7 @@ func licht()->void:
 	var hi:=Image.create_from_data(N,N,false,Image.FORMAT_RF,f.get_buffer(N*N*4));hi.convert(Image.FORMAT_RH);sp(hi,"boden_bild.res")
 	for k in ["horizont_a","horizont_b"]:sp(Image.create_from_data(N,N,false,Image.FORMAT_RGBA8,f.get_buffer(N*N*4)),k+".res")
 	sp(Image.create_from_data(N,N,false,Image.FORMAT_L8,f.get_buffer(N*N)),"boden_art.res")
+	var rf:=FileAccess.open(q+"/rasen.raw",FileAccess.READ);sp(Image.create_from_data(2048,2048,false,Image.FORMAT_RG8,rf.get_buffer(2048*2048*2)),"rasen.res")
 	var j:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://daten/himmel.json"));var d:=FileAccess.get_file_as_bytes("res://daten/himmel.bin");var na:=int(j.na);var ne:=int(j.ne);var ns:=int(j.ns)
 	sp(Image.create_from_data(na,ne*ns,false,Image.FORMAT_RGBAH,d),"himmel_lut.res")
 func kante(d:float)->float:return d*1.25/1920.0
