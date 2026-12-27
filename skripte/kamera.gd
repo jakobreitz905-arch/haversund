@@ -42,13 +42,25 @@ func _process(dt:float)->void:
 		M.FLUG:_fliegen(dt)
 		M.AUTO:_fahrt(dt)
 		_:_folgen(dt)
-	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.62 if zielen else .85)
+	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.40 if zielen else .58)
+	_figur_weg(dt)
 	if nw!=_nw:_nw=nw;RenderingServer.global_shader_parameter_set("nah_weg",nw)
 	if modus==M.FOLGEN or modus==M.AUTO:_koerpergefuehl(dt)
 	_schaerfe()
 	if _ruck>.001:
 		var k:=_ruck*_ruck*Einstellungen.wackeln;c.rotate_object_local(Vector3.RIGHT,sin(_t*47.0)*.022*k);c.rotate_object_local(Vector3.UP,sin(_t*39.0+1.3)*.022*k);c.rotate_object_local(Vector3.BACK,sin(_t*31.0+2.1)*.03*k);_ruck=maxf(0.0,_ruck-dt*1.9)
 	_auge(dt)
+## Steht die Kamera in engen Raeumen fast in der Spielfigur, blendet diese als Ganzes kurz aus: keine schwebenden Reste
+var _fw:=false;var _fa:=1.0
+func _figur_weg(dt:float)->void:
+	if not (ziel is Spieler) or (ziel as Spieler).fig==null:return
+	var s:=ziel as Spieler;var d:=9.0
+	if modus==M.FOLGEN and s.z!=Spieler.Z.KO:var o:=s.get_global_transform_interpolated().origin;d=c.global_position.distance_to(Geometry3D.get_closest_point_to_segment(c.global_position,o+Vector3.UP*.3,o+Vector3.UP*1.6))
+	if _fw:_fw=d<(.74 if zielen else .98)
+	else:_fw=d<(.60 if zielen else .84)
+	var a:=move_toward(_fa,0.0 if _fw else 1.0,dt*7.0);if a==_fa:return
+	_fa=a;s.fig.deckung(a)
+	for m in s.traglast():Uebergang.nah_menge(m,a)
 ## Landung: Die Kamera sackt kurz durch
 func sacke(tempo:float)->void:_sack_v-=clampf((tempo-2.5)*.16,0.0,1.1)
 ## Feine Bewegung aus dem Koerper heraus: Schritte beim Rennen, Neigung in Kurven, Nachgeben beim Landen

@@ -19,6 +19,9 @@ static func netz(m:Mesh)->Mesh:
 	var o:Mesh=ResourceLoader.load(m.resource_path,"",ResourceLoader.CACHE_MODE_IGNORE)
 	for s in o.get_surface_count():o.surface_set_material(s,material(m.surface_get_material(s)))
 	_netze[m]=o;return o
+## Loest sich dicht vor der Kamera auf, wie die Figur, die es traegt
+static func kamera_nah(m:GeometryInstance3D)->void:raster(m,true);m.set_instance_shader_parameter("blende",2.0)
+static func nah_menge(m:GeometryInstance3D,a:float)->void:m.set_instance_shader_parameter("blende",2.0 if a>=1.0 else a)
 static func raster(m:GeometryInstance3D,an:bool)->void:
 	if m is MeshInstance3D:
 		var mi:=m as MeshInstance3D

@@ -35,7 +35,8 @@ float rausch(vec2 p,float t){return fract(52.9829189*fract(dot(p,vec2(.06711056,
 // Weiches Ein- und Ausblenden (uebergang.gd): positiv = erscheint, negativ = verschwindet; beide Muster ergaenzen sich
 #ifdef BLENDE
 instance uniform float blende : instance_index(5)=1.0;
-#define BLENDEN {float bn=rausch(FRAGCOORD.xy,TIME);if(blende>=0.0?bn>=blende:bn<-blende)discard;}
+// blende=2: ganz da, loest sich aber wie die Figuren dicht vor der Kamera auf (Rucksack, Waffe der Spielfigur)
+#define BLENDEN {float bn=rausch(FRAGCOORD.xy,TIME);if(blende>=0.0?bn>=blende:bn<-blende)discard;if(blende>1.5&&length(VERTEX)<nah_weg&&bn>smoothstep(nah_weg*.55,nah_weg,length(VERTEX)))discard;}
 #else
 #define BLENDEN
 #endif

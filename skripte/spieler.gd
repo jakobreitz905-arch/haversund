@@ -21,9 +21,14 @@ func aufbauen(modell:String)->void:
 	koerper_bauen(modell,2);add_to_group("spieler");dreh_tempo=11.0
 	var b:=MeshInstance3D.new();b.mesh=load("res://stadt/vorlagen/rucksack.res");b.name="Rucksack";_rucksack_an()
 	_lampe=SpotLight3D.new();_lampe.spot_range=22.0;_lampe.spot_angle=26.0;_lampe.light_energy=.05;_lampe.light_color=Color(1,.93,.8);_lampe.visible=false;_lampe.position=Vector3(.12,1.35,-.25);_lampe.rotation.x=-.12;add_child(_lampe);b.free()
+var _sack:MeshInstance3D
+## Was die Figur sichtbar traegt (Rucksack, Waffe)
+func traglast()->Array[GeometryInstance3D]:
+	var o:Array[GeometryInstance3D]=[];for m in [_sack,_mesh]:if is_instance_valid(m):o.append(m)
+	return o
 func _rucksack_an()->void:
 	var g:=fig.hand("","Bip01 Spine2");for c in g.get_children():c.free()
-	var b:=MeshInstance3D.new();b.mesh=load("res://stadt/vorlagen/rucksack.res");b.visibility_range_end=80.0;g.add_child(b)
+	var b:=MeshInstance3D.new();b.mesh=load("res://stadt/vorlagen/rucksack.res");b.visibility_range_end=80.0;g.add_child(b);Uebergang.kamera_nah(b);_sack=b
 	var i:=fig.sk.find_bone("Bip01 Spine2");var r:=fig.sk.get_bone_global_rest(i);b.transform=r.affine_inverse()*Transform3D(Basis(),Vector3(0,r.origin.y+.02,r.origin.z+(.115 if fig.frau else .135)))
 func modell_wechseln(n:String)->void:figur_setzen(n);_rucksack_an()
 func frei()->bool:return z in [Z.FREI,Z.LUFT,Z.DECKUNG,Z.SCHWIMMEN]
