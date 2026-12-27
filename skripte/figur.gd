@@ -58,7 +58,7 @@ func geht(v:float,art:="gehen2",blend:=.3)->void:
 func fertig()->bool:return not ap.is_playing()
 func _process(dt:float)->void:
 	_rest+=dt;_n+=1
-	var alle:=1 if fern<14.0 else (2 if fern<32.0 else (4 if fern<70.0 else 8))
+	var alle:=1 if fern<30.0 else (2 if fern<60.0 else (3 if fern<95.0 else 6))
 	if (_n+int(get_instance_id()&7))%alle!=0:return
 	var s:=_rest;_rest=0.0
 	# Leute in der Ferne werfen keinen eigenen Schatten mehr: spart viele Zeichenaufrufe auf vollen Plaetzen

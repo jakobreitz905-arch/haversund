@@ -23,6 +23,11 @@ func splitter(ort:Vector3)->void:_los("splitter",ort,Vector3.UP,Color(.62,.70,.7
 func explosion(ort:Vector3)->void:
 	_los("feuer",ort,Vector3.UP,Color(1,.52,.16),9.0);_los("funken",ort,Vector3.UP,Color(1,.75,.4),7.0);_los("qualm",ort+Vector3.UP*.6,Vector3.UP,Color(.07,.065,.06,.85),.5);splitter(ort)
 	_licht.global_position=ort+Vector3.UP;_licht.omni_range=22.0;_licht.light_energy=26.0*Zeit.vor/maxf(Zeit.belichtung,1.0);_licht.visible=true;_lt=.22;get_tree().create_timer(.3).timeout.connect(func():_licht.omni_range=7.0)
+## Jeden Effekt einmal kurz zeigen (Vorwaermen beim Laden)
+func probe(o:Vector3)->void:
+	for n:String in _teile:_los(n,o,Vector3.UP,Color(1,1,1,.02),.01)
+	_loch[0].global_position=o;_loch[0].visible=true;var m:=_spur[0];m.global_position=o;m.visible=true;_licht.global_position=o;_licht.light_energy=.01;_licht.visible=true;_lt=.1
+	get_tree().create_timer(.4).timeout.connect(func():_loch[0].visible=false;m.visible=false)
 ## Schritte auf nassem Pflaster und Atem in kalter Luft
 func pfuetze(ort:Vector3,s:float)->void:_los("pfuetze",ort,Vector3.UP,Color(.85,.92,1.0,.5*s),.55)
 func atem(ort:Vector3,ri:Vector3)->void:_los("atem",ort,ri+Vector3.UP*.25,Color(.9,.94,1.0,.16),.42)

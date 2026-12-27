@@ -48,7 +48,7 @@ func kopf()->Vector3:return global_position+Vector3.UP*1.62
 func _boden(x:float,z:float)->float:return fest_y if fest_y>-900.0 else Welt.aktuell.boden_y(x,z)
 var _dt2:=0.0
 func _physics_process(dt:float)->void:
-	if fern>58.0 and t==T.WEG and (_n&1)==0:_n+=1;_dt2=dt;return
+	if fern>85.0 and t==T.WEG and (_n&1)==0:_n+=1;_dt2=dt;return
 	dt+=_dt2;_dt2=0.0;_n+=1;_t+=dt;_gruss=maxf(0.0,_gruss-dt)
 	if _n%10==0:
 		var c:=get_viewport().get_camera_3d();if c:fern=c.global_position.distance_to(global_position);fig.fern=fern

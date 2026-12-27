@@ -30,11 +30,11 @@ global uniform float vorbelichtung; // Mobile-Renderer: sein Farbspeicher fasst 
 #define VORBELICHTET_FLACH
 #endif
 global uniform vec4 wind_wert;     // xy Richtung*Staerke, z Zeit, w Boeen
-float rausch(vec2 p,float t){return fract(52.9829189*fract(dot(p+5.588238*floor(mod(t*60.0,64.0)),vec2(.06711056,.00583715))));}
+// Festes Muster: Ein mit jedem Bild wechselndes flimmert, sobald die Bildrate schwankt oder das Bild hochgerechnet wird
+float rausch(vec2 p,float t){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // Weiches Ein- und Ausblenden (uebergang.gd): positiv = erscheint, negativ = verschwindet; beide Muster ergaenzen sich
 #ifdef BLENDE
 instance uniform float blende : instance_index(5)=1.0;
-// Das Muster wechselt mit jedem Bild: bei 60 Bildern je Sekunde sieht das Auge eine glatte Ueberblendung
 #define BLENDEN {float bn=rausch(FRAGCOORD.xy,TIME);if(blende>=0.0?bn>=blende:bn<-blende)discard;}
 #else
 #define BLENDEN

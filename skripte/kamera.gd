@@ -14,7 +14,7 @@ var _ruck:=0.0;var _t:=0.0;var _ohne:=0.0
 var anpassung:=1.0;var _ap:=1.0;var _apt:=0.0
 var regie_p:=Vector3.ZERO;var regie_z:=Vector3.ZERO;var regie_f:=45.0;var _rp:=Vector3.ZERO;var _rz:=Vector3.ZERO;var _regie_weich:=0.0
 var flug:Array=[];var _flug_t:=0.0;var flug_dauer:=12.0
-var auto_v:=0.0
+var auto_v:=0.0;var _nah:=2.9;var _eng:=0.0;var _an_tuer:=false;var _tuer_t:=0.0
 var rundum:=0.0;var _nw:=0.0
 var _optik:=CameraAttributesPractical.new();var _schritt:=0.0;var _lauf:=0.0;var _schraeg:=0.0;var _sack:=0.0;var _sack_v:=0.0;var _gier_alt:=0.0
 func _ready()->void:
@@ -42,7 +42,7 @@ func _process(dt:float)->void:
 		M.FLUG:_fliegen(dt)
 		M.AUTO:_fahrt(dt)
 		_:_folgen(dt)
-	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.85 if zielen else 1.5)
+	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.62 if zielen else .85)
 	if nw!=_nw:_nw=nw;RenderingServer.global_shader_parameter_set("nah_weg",nw)
 	if modus==M.FOLGEN or modus==M.AUTO:_koerpergefuehl(dt)
 	_schaerfe()
@@ -80,8 +80,14 @@ func _folgen(dt:float)->void:
 	var p:=tp+Vector3.UP*_h
 	dreh_punkt.x=lerpf(dreh_punkt.x,p.x,1.0-exp(-dt*22.0));dreh_punkt.z=lerpf(dreh_punkt.z,p.z,1.0-exp(-dt*22.0));dreh_punkt.y=lerpf(dreh_punkt.y,p.y,1.0-exp(-dt*11.0))
 	if dreh_punkt.distance_to(p)>3.0:dreh_punkt=p
-	var w:=1.35 if zielen else (3.5 if schnell else weite);var innen:=Welt.aktuell!=null and not Welt.aktuell.raum_bei(tp).is_empty();if innen and not zielen:w=minf(w,2.1)
-	var s:=.52 if zielen else (.22 if schnell else seite);var f:=46.0 if zielen else (68.0 if schnell else (66.0 if innen else fov))
+	_tuer_t-=dt
+	if _tuer_t<=0.0:
+		_tuer_t=.08;_an_tuer=false
+		for t:Tuer in Spiel.tueren:
+			var o:=t.mitte()-tp;if absf(o.y)<1.5 and o.x*o.x+o.z*o.z<6.3 and not t.gesperrt():_an_tuer=true;break
+	_eng=move_toward(_eng,1.0 if _an_tuer and not zielen else 0.0,dt*3.2);var w:=1.35 if zielen else (3.5 if schnell else weite);var innen:=Welt.aktuell!=null and not Welt.aktuell.raum_bei(tp).is_empty();if innen and not zielen:w=minf(w,2.1)
+	w=lerpf(w,minf(w,1.75),_eng)
+	var s:=.52 if zielen else (.22 if schnell else seite);s*=1.0-_eng;var f:=46.0 if zielen else (68.0 if schnell else (66.0 if innen else fov))
 	_w=lerpf(_w,w,1.0-exp(-dt*(10.0 if zielen else 5.0)));_s=lerpf(_s,s*schulter,1.0-exp(-dt*8.0));_f=lerpf(_f,f,1.0-exp(-dt*8.0))
 	# Beim Laufen mit dem Controller dreht die Kamera sanft mit
 	if (Eingabe.controller or (ziel is Spieler and ziel.z==Spieler.Z.RAD)) and _ohne>.9 and not zielen and ziel is Spieler:
@@ -93,7 +99,9 @@ func _folgen(dt:float)->void:
 	if ziel is CollisionObject3D:aus.append((ziel as CollisionObject3D).get_rid())
 	var schul:=dreh_punkt+b.x*_s;var a:=_kugel(dreh_punkt,schul,.16,aus);schul=dreh_punkt+b.x*_s*a
 	var hin:=schul+b.z*_w+Vector3.UP*.10;var e:=_kugel(schul,hin,.16,aus)
-	if e<1.0:_w=maxf(_w*e,.45);hin=schul+(hin-schul)*e
+	# Hindernis: zuegig, aber nicht in einem einzigen Bild heranholen
+	var frei_:=maxf(_w*e,.45);_nah=minf(_nah,_w);_nah=lerpf(_nah,frei_,1.0-exp(-dt*(24.0 if frei_<_nah else 4.5)))
+	if e<1.0 or _nah<_w-.02:hin=schul+(hin-schul)*(_nah/maxf(_w,.01))
 	c.global_transform=Transform3D(b,hin);c.fov=_f
 func _fahrt(dt:float)->void:
 	if ziel==null:return
