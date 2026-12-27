@@ -250,6 +250,21 @@ func t_boden()->void:
 			for i in range(-12,13):z+="0FGMmHKwsXPWOB"[clampi(Spiel.welt.bodenart(f[0]+i*2.0,f[1]+j*2.0),0,13)]
 			print(z)
 	ok(true,"Karte")
+## Laeden kaufen, ausbauen, Tageslohn, Ueberfall abwehren und verlieren, herrichten
+func t_besitz()->void:
+	var s:=Spiel.spieler;var b:=Spiel.besitz;var h:=Spiel.hud;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.stand.auftrag=3;Spiel.fahndung_setzen(0);Zeit.setze(12.0);Spiel.stand.folgen={"wert":{},"merk":{},"post":[]}
+	for q in Besitz.LISTE:
+		var o:=b.ort(q);var r:=get_viewport().get_world_3d().direct_space_state;var f:=PhysicsShapeQueryParameters3D.new();var k:=SphereShape3D.new();k.radius=.35;f.shape=k;f.transform.origin=o+Vector3.UP*.9;f.collision_mask=1;ok(r.intersect_shape(f).is_empty(),"%s: Tafel steht frei bei %s"%[q.name,o.snapped(Vector3.ONE*.1)])
+		if not r.intersect_shape(f).is_empty():
+			for i in 60:var x:=o+Vector3((i%10-5)*1.0,0,floorf(i/10.0)*1.0-1.0);x.y=Spiel.welt.boden_y(x.x,x.z);f.transform.origin=x+Vector3.UP*.9;if r.intersect_shape(f).is_empty():print("      frei: ",x.snapped(Vector3.ONE*.1))
+	var q:Dictionary=Besitz.LISTE[0];var o:=b.ort(q);s.geld=1000;s.versetze(o+Vector3(1.1,.1,0),PI*.5);Spiel.kamera.gier=PI*.5;await w(1.2);tipp("aktion");await w(.5);ok(not h.wahl_.is_empty(),"Angebot offen: "+str(h.wahl_.get("t","")));tipp("weiter");await w(.6)
+	ok(Besitz.meins("fisch") and s.geld==1000-int(q.preis),"Gekauft, Geld %d, bringt %d"%[s.geld,Besitz.tageslohn()]);tipp("aktion");await w(.5);tipp("weiter");await w(.6);ok(Besitz.tageslohn()==27,"Ausgebaut: %d am Tag"%Besitz.tageslohn())
+	Spiel.folgen._tag=Zeit.tag;var g:=s.geld;Zeit.tag+=1;await w(1.5);ok(s.geld==g+27,"Tageseinnahmen %d"%(s.geld-g))
+	b.starte_aerger();await w(1.5);ok(b.trupp.size()==3 and not b.marken().is_empty(),"Ueberfall: %d Schlaeger"%b.trupp.size());await w(1.0);var kampf:=0;for e in b.trupp:if e.a==Gegner.A.KAMPF:kampf+=1
+	ok(kampf>0,"%d greifen an"%kampf);g=s.geld
+	for e in b.trupp:e.schaden(200.0,s,"schlag",e.brust())
+	await w(1.5);ok(b.ueberfall.is_empty() and s.geld>g,"Verteidigt, %d Taler"%(s.geld-g));b.starte_aerger();s.versetze(Spiel.boden(4.0,20.0)+Vector3.UP*.1,0.0);b._rest=1.0;await w(2.0)
+	ok(Besitz.tageslohn()==0,"Nicht gekommen: verwuestet, kein Ertrag");b.leeren();s.versetze(o+Vector3(1.1,.1,0),PI*.5);await w(1.2);tipp("aktion");await w(.5);tipp("weiter");await w(.6);ok(Besitz.tageslohn()==27,"Hergerichtet");Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand();ok(Besitz.tageslohn()==27 and Folgen.wert("hafen")>0,"Besitz und Ruf gespeichert und geladen")
 ## Jedes Zufallsereignis einmal starten und laufen lassen
 func t_ereignisse()->void:
 	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
@@ -268,7 +283,9 @@ func t_ereignisse()->void:
 ## Ereignisse bis zum Ende spielen: zum Ziel springen, Knopf druecken, bei Fragen die erste Antwort nehmen
 func t_ereignisse_ganz()->void:
 	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
-	for n:String in (OS.get_environment("EREIGNISSE").split(",") if OS.get_environment("EREIGNISSE")!="" else PackedStringArray(["taschendieb","panne","tourist","streit","ueber_bord","boerse","hund","notarzt","jagd","wettlauf"])):
+	for n:String in (OS.get_environment("EREIGNISSE").split(",") if OS.get_environment("EREIGNISSE")!="" else PackedStringArray(["taschendieb","panne","tourist","streit","ueber_bord","boerse","hund","notarzt","jagd","wettlauf","schutzgeld","begegnung","kontrolle"])):
+		Spiel.stand.folgen={"wert":{"hafen":3,"wache":-3},"merk":{"siggi_frei":true},"post":[]}
+		for m in OS.get_environment("WERT").split(",",false):Spiel.stand.folgen.wert[m.get_slice(":",0)]=int(m.get_slice(":",1));Spiel.stand.folgen.merk.clear()
 		Zeit.setze(14.0,0.0,.3,0.0);var da:=false;var g0:=s.geld;var h0:=int(Spiel.stand.get("ansehen",0));Spiel.fahndung_setzen(0)
 		for o in [Vector2(0,60),Vector2(-20,-150),Vector2(20,180),Vector2(-20,-40),Vector2(60,186)]:
 			s.versetze(Spiel.boden(o.x,o.y)+Vector3.UP*.1,0.0);await w(1.0);e.starte(n);await w(1.0);da=e.akt==n
@@ -282,7 +299,9 @@ func t_ereignisse_ganz()->void:
 			var z:Dictionary=e.ziel[0];letzter=str(z.get("text",""));var q:Vector3=z.node.global_position if z.has("node") and is_instance_valid(z.node) else z.get("ort",Vector3.INF)
 			if q==Vector3.INF:continue
 			if z.get("node") is Fahrzeug:q=z.node.global_transform*Vector3(0,0,float(z.node.d.L)*.5+.4)
-			if z.get("node") is Gegner:(z.node as Gegner).treffer(40.0,s) if z.node.has_method("treffer") else null;continue
+			if z.get("node") is Gegner:
+				for y in e.ziel:if is_instance_valid(y.node) and not y.node.ko:y.node.schaden(40.0,s,"schlag",y.node.brust())
+				continue
 			if q.distance_to(s.global_position)>1.5 and fmod(dauer,1.0)<.3:
 				var r:=(s.global_position-q)*Vector3(1,0,1);r=r.normalized()*1.1 if r.length()>.1 else Vector3(1.1,0,0);s.versetze(Vector3(q.x+r.x,maxf(q.y,Spiel.welt.boden_y(q.x+r.x,q.z+r.z))+.05,q.z+r.z),atan2(r.x,r.z));Spiel.kamera.gier=atan2(r.x,r.z)
 			elif fmod(dauer,.5)<.3:tipp("aktion")

@@ -40,7 +40,8 @@ func _tageslohn()->void:
 	if hat("ende_hafen"):n+=45
 	if hat("ende_nord"):n+=110
 	if hat("anteil_fisch"):n+=15
-	if n>0:Spiel.spieler.geld+=n;Ton.spiele("kasse",-8.0);Spiel.hud.hinweis("Dein Anteil vom Hafen: +%d Taler"%n,4.0)
+	n+=Besitz.tageslohn()
+	if n>0:Spiel.spieler.geld+=n;Ton.spiele("kasse",-8.0);Spiel.hud.hinweis("Tageseinnahmen: +%d Taler"%n,4.0)
 ## Wer sich die Nordlinie zum Feind macht, bekommt Besuch
 func _auflauern(dt:float)->void:
 	for i in range(bande.size()-1,-1,-1):

@@ -98,6 +98,7 @@ func uebersicht()->String:
 			if stand(q.id)==2:t+="%s: abgeschlossen\n"%q.name
 			elif offen(q):t+="%s: %s, %s\n"%[q.name,q.wer,q.wo]
 		t+="Ruf: "+", ".join(Folgen.NAMEN.keys().map(func(k:String)->String:return "%s %+d"%[Folgen.NAMEN[k],Folgen.wert(k)]))+"\n\nNEBENAUFTRÄGE\n"
+	t+=Besitz.uebersicht()
 	t+="Erledigt: %d von %d      Ansehen: %d\n\n"%[fertig,Nebenakte.LISTE.size(),int(Spiel.stand.get("ansehen",0))]
 	for q in Nebenakte.LISTE:
 		if stand(q.id)==2:t+="%s: erledigt%s\n"%[q.name,", jederzeit wieder möglich" if q.get("wieder",false) else ""]

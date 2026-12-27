@@ -5,7 +5,7 @@ signal schuss_gefallen(ort:Vector3)
 signal fahndung_neu(stufe:int)
 const MODELLE:=["Female_Adult_04","Male_Adult_20","Female_Adult_07","Male_Adult_04"]
 const DATEI:="user://spielstand.json"
-var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var folgen:Folgen;var neben:Neben;var radio:Radio;var leben:Leben
+var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var folgen:Folgen;var besitz:Besitz;var neben:Neben;var radio:Radio;var leben:Leben
 var laeuft:=false;var auto_gesperrt:=false;var in_auftrag:=false;var in_gespraech:=false
 var punkte:Array[Dictionary]=[]       # {ort/node, r, text, tu, wenn?, blick?}
 var tueren:Array[Tuer]=[]
@@ -25,7 +25,9 @@ func speichern(zeigen:=true)->bool:
 	if spieler==null:return false
 	stand.geld=spieler.geld;stand.rucksack=spieler.rucksack.daten();stand.munition=spieler.munition;stand.magazin=spieler.magazin;stand.besitz=spieler.besitz.duplicate();stand.stunde=Zeit.stunde;stand.tag=Zeit.tag;var p:=spieler.global_position if spieler.z!=Spieler.Z.AUTO else spieler.letzter_boden;stand.ort=[p.x,p.y,p.z];stand.blick=spieler.rotation.y;stand.modell=spieler.fig.modell
 	stand["wolken"]=Zeit.ziel_wolken;stand["regen"]=Zeit.ziel_regen;stand["nass"]=Zeit.nass
-	var e:=Ablage.schreibe(DATEI,stand)
+	var sicht:=stand   # mitten im Kapitel gilt noch der Stand von vorher
+	if auftraege and not auftraege._vorher.is_empty():sicht=stand.duplicate();sicht.folgen=auftraege._vorher.folgen;sicht.geld=mini(int(stand.geld),int(auftraege._vorher.geld))
+	var e:=Ablage.schreibe(DATEI,sicht)
 	if e!=OK:
 		push_warning("Speichern fehlgeschlagen: "+error_string(e));if hud:hud.hinweis("Speichern hat nicht geklappt. Ist der Speicherplatz voll?",6.0)
 		return false

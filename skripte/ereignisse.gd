@@ -3,12 +3,12 @@ class_name Ereignisse extends Node3D
 ## Dazu das Alltagsgerede: Leute unterhalten sich, gruessen, wundern sich ueber die Spielfigur.
 signal takt
 const FARBE:=Color(.55,.80,1.0)
-const ALLE:=["taschendieb","panne","tourist","streit","ueber_bord","boerse","hund","notarzt","jagd","wettlauf","tourist","boerse"]
+const ALLE:=["taschendieb","panne","tourist","streit","ueber_bord","boerse","hund","notarzt","jagd","wettlauf","tourist","boerse","schutzgeld","begegnung","kontrolle"]
 var akt:="";var _tok:=0;var _dt:=.016;var _t:=55.0;var _zuletzt:=[];var figuren:Array=[];var dinge:Array=[];var punkte:Array=[];var ziel:Array=[];var zahl:={}
 var _plausch:=8.0;var _komm:=6.0;var _rad_t:=0.0;var _nass:=0.0
 func _physics_process(dt:float)->void:
 	var sp:=Spiel.spieler;if sp==null:return
-	_dt=dt;takt.emit();Spiel.hud.neben=ziel+(Spiel.neben.marken() if Spiel.neben else [])
+	_dt=dt;takt.emit();Spiel.hud.neben=ziel+(Spiel.neben.marken() if Spiel.neben else [])+(Spiel.besitz.marken() if Spiel.besitz else [])
 	if akt!="" and (Spiel.auftraege.aktiv or not Spiel.laeuft or (Spiel.fahndung>0 and not akt in ["taschendieb","jagd","notarzt"])):ende(false)
 	if not _bereit():return
 	_alltag(dt)
@@ -115,6 +115,69 @@ static func pfad(von:Vector3,nach:int)->PackedVector3Array:
 		alt=i
 	return o
 func _rolle_geht(a:Passant,p:PackedVector3Array,v:float)->void:a.t=Passant.T.ROLLE;a.geh(p,v)
+# ---- Folgen auf der Strasse --------------------------------------------------------
+## Schutzgeld: Rolverings Leute (spaeter die der Nordlinie) nehmen jemanden aus. Eingreifen, zahlen oder mitverdienen
+func _schutzgeld()->bool:
+	if int(Spiel.stand.auftrag)<3 or Folgen.hat("ende_hafen") or Folgen.hat("ende_wache"):return false
+	var o:=_platz(24,50);if o==Vector3.INF:return false
+	var k:=_tok;var r:=Vector3(1,0,0).rotated(Vector3.UP,randf()*TAU);var x:=_figur(["Chef_Female_01","Male_Adult_16","Female_Adult_13"][randi()%3],o,0.0,"nervoes");var a:=_figur("Male_Adult_09",o+r*1.3,0.0,"reden_wut");var b:=_figur("Construction_Male_07",o+r.rotated(Vector3.UP,.9)*1.4,0.0,"warten");a.schau(o);b.schau(o);x.schau(a.global_position)
+	ziel=[{"node":a,"farbe":FARBE,"text":"Schutzgeld"}];var st:=[1.0,0];var l:=[[a,"Donnerstag war Zahltag. Heute ist Sonntag."],[x,"Ich habe doch letzte Woche schon!"],[b,"Schöner Laden. Brennbar."],[x,"Bitte. Ich habe Kinder. Und Heringe."]]
+	if not await _druck(a,"Einmischen",2.8,80.0,75.0,func(_t2:float)->bool:
+		st[0]-=_dt
+		if st[0]<=0.0:st[0]=4.0;Spiel.ruf(l[st[1]%4][0],l[st[1]%4][1],3.2);st[1]+=1
+		return not a.ko and not b.ko):return false
+	ziel=[];var w:=await Spiel.auftraege.wahl("Zwei Kerle kassieren Schutzgeld.",["Lasst den Laden in Ruhe","Ich zahle für heute (10 Taler)","Und wie viel bekomme ich?"]);if k!=_tok or w<0:return false
+	if w==1 and Spiel.spieler.geld>=10:Spiel.spieler.geld-=10;Ton.spiele("kasse",-8.0);Spiel.ruf(a,"Bis Donnerstag. Diesmal wirklich Donnerstag.",3.0);_laeuft_weg(a,1.0);_laeuft_weg(b,1.2);x.steh("ja");Folgen.plus({"hafen":1});_lohn(0,2,"Für heute ist Ruhe");return await warte(3.0)
+	if w==2:Spiel.ruf(a,"Endlich mal jemand mit Geschäftssinn.",3.0);Folgen.plus({"hafen":-2,"nord":1});_lohn(15,-3,"Mitkassiert");x.steh("nervoes");return await warte(3.0)
+	var g:=[]
+	for y:Passant in [a,b]:var m:=y.fig.modell;var p:=y.global_position;var d:=y.rotation.y;figuren.erase(y);Spiel.leute.leute.erase(y);y.queue_free();var e:=Gegner.neu(m,"schlaeger",58.0);Spiel.welt.add_child(e);e.setze(p+Vector3.UP*.05,d);dinge.append(e);e.alarm(false);g.append(e)
+	ziel=[{"node":g[0],"farbe":Hud.ROT,"text":""},{"node":g[1],"farbe":Hud.ROT,"text":""}];var t:=0.0
+	while g.any(func(e)->bool:return is_instance_valid(e) and not e.ko):
+		await takt;t+=_dt
+		if k!=_tok:return false
+		if t>75.0 or _abstand(o)>70.0:return true
+	ziel=[];Folgen.plus({"hafen":2,"nord":-1});_lohn(12,3,"Schutzgeld beendet","SCHUTZGELD-EINTREIBER BITTEN UM SCHUTZ")
+	if is_instance_valid(x) and not x.ko:x.steh("klatschen");Spiel.ruf(x,"Das vergesse ich dir nie! Nimm wenigstens einen Hering!",3.4)
+	return await warte(3.5)
+## Jemand erkennt die Spielfigur und reagiert auf das, was sie getan hat
+func _begegnung()->bool:
+	var siggi:=Folgen.hat("siggi_frei") and not Folgen.hat("siggi_dank") and int(Spiel.stand.auftrag)>=3;var h:=Folgen.wert("hafen");var an:=Gerede.ansehen()
+	if not siggi and absi(h)<2 and absi(an)<8:return false
+	var o:=_platz(26,55);if o==Vector3.INF:return false
+	var gut:=h>=2 or (an>=8 and h>-2);var a:=_figur("Male_Adult_11" if siggi else "",o,0.0,"warten");if siggi:a.name_anzeige="Siggi"
+	var t:=0.0;a.t=Passant.T.ROLLE;var k:=_tok
+	while _abstand(a.global_position)>2.3:   # kommt auf die Spielfigur zu
+		if fmod(t,.8)<_dt:
+			var w:=Navi.aktuell.weg(a.global_position,_sp());if w.size()<2:w=[a.global_position,_sp()]
+			a.geh(w,3.4 if siggi or gut else 2.0,"laufen" if siggi else "")
+		await takt;t+=_dt
+		if k!=_tok:return false
+		if t>40.0 or a.ko or _abstand(a.global_position)>95.0 or Spiel.spieler.z==Spieler.Z.AUTO:return false
+	a.pfad=[];a.t=Passant.T.STEHT;a.schau(_sp())
+	if siggi:
+		a.steh("reden_eifrig");Folgen.merke("siggi_dank");Spiel.ruf(a,"Mika! Ich schulde dir was! Hier! Frag nicht, woher. Bitte wirklich nicht.",4.0);var s:=Spiel.spieler;s.munition+=18;s.kaffee+=1;_lohn(25,0,"Siggis Dank: 18 Schuss, ein Kaffee");return await warte(4.0)
+	if gut:
+		a.steh("ja");Spiel.ruf(a,["Du bist doch Mika! Das hier ist von uns allen. Na ja, von mir.","Danke. Du weißt schon wofür. Ganz Haversund weiß wofür.","Meine Oma lässt grüßen. Sie sagt, du sollst mehr essen."].pick_random(),4.0);Spiel.spieler.kaffee+=1;_lohn(randi_range(3,9),0,"Ein kleines Dankeschön, dazu ein Kaffee");return await warte(4.0)
+	a.steh("reden_wut");Spiel.ruf(a,["Dass du dich noch auf die Straße traust!","Mein Bruder hat wegen euch die Arbeit verloren. Schönen Tag noch!","Früher hatten die Reents Anstand. Und einen Leuchtturm."].pick_random(),4.0);return await warte(4.0)
+## Die Wache merkt sich, mit wem sie es zu tun hat
+func _kontrolle()->bool:
+	var v:=Folgen.wert("wache");if absi(v)<2:return false
+	var o:=_platz(22,45);if o==Vector3.INF:return false
+	var k:=_tok;var a:=_figur("Police_Male_03",o,0.0,"warten");ziel=[{"node":a,"farbe":FARBE,"text":"Stadtwache"}]
+	if not await _druck(a,"Ansprechen: Stadtwache",2.4,70.0,75.0,_rufer(a,["Reents? Auf ein Wort!","Einen Moment, bitte!"],6.0)):
+		if k==_tok and v<0 and _abstand(a.global_position)<40.0:Spiel.ruf(a,"Schon notiert, Reents!",3.0)
+		return false
+	ziel=[]
+	if v>0:
+		a.steh("ja");Spiel.ruf(a,["Tietje sagt, wir sollen ein Auge zudrücken. Welches, hat sie nicht gesagt.","Falls Sie jemand ärgert: Wir sind in der Nähe. Meistens."].pick_random(),4.0);Spiel.spieler.munition+=6;Spiel.hud.hinweis("Fundsache mitbekommen: 6 Schuss",3.0);return await warte(3.5)
+	var w:=await Spiel.auftraege.wahl("„Taschen leeren, Reents. Routine.“",["Bitte sehr","Fünfzehn Taler, und Sie haben mich nie gesehen","Weglaufen"]);if k!=_tok or w<0:return false
+	match w:
+		0:Spiel.ruf(a,"Ein Kompass, Krümel, ein halbes Fischbrötchen. … Sie können gehen.",3.6);Folgen.plus({"wache":1})
+		1:
+			if Spiel.spieler.geld>=15 and randf()<.6:Spiel.spieler.geld-=15;Ton.spiele("kasse",-8.0);Spiel.ruf(a,"Wen gesehen?",2.5)
+			else:Spiel.ruf(a,"Beamtenbestechung! Mit so wenig!",2.6);Folgen.plus({"wache":-1});Spiel.fahndung_setzen(1);return true
+		2:Spiel.ruf(a,"Halt! Stehen bleiben! Immer dasselbe!",2.6);Folgen.plus({"wache":-1});Spiel.fahndung_setzen(1);return true
+	return await warte(3.5)
 # ---- 1 Taschendieb ----------------------------------------------------------------
 func _taschendieb()->bool:
 	var o:=_platz(20,48);if o==Vector3.INF:return false
