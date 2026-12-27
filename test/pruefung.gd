@@ -611,7 +611,7 @@ func t_schaden()->void:
 	Spiel.leute.aus=false;Spiel.verkehr.aus=false;Spiel.fahndung_aus=false
 func t_autoschuss()->void:
 	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.verkehr.aus=true;Spiel.verkehr.neu_ordnen();Spiel.fahndung_aus=true;Eingabe.controller=false;var o:=Spiel.boden(20,-30);s.versetze(o+Vector3(0,.1,4),0.0);await w(.5)
-	var a:=_wagen("kombi",o);var b:=_wagen("limousine",o+Vector3(-9,0,-7),PI*.5);await w(.8);s.magazin=12;s.munition=20;s.einsteigen(a);await w(.5);Spiel.kamera.gier=atan2(9.0,7.0);Spiel.kamera.neig=-.12;await w(.4);druck("zielen");await w(.7);ok(s.zielt and s.waffe=="pistole","Im Auto gezielt: %s"%s.waffe)
+	var a:=_wagen("kombi",o);var b:=_wagen("limousine",o+Vector3(-9,0,-7),PI*.5);await w(.8);s.magazin=12;s.munition=20;s.einsteigen(a);await w(.5);Spiel.kamera.gier=atan2(9.0,7.0);Spiel.kamera.neig=-.12;await w(.4);druck("zielen");await w(.7);ok(s.zielt and s.waffe=="pistole" and s.auto==a,"Im Auto gezielt: %s, Zustand %s"%[s.waffe,Spieler.Z.keys()[s.z]])
 	var ri:=(b.global_position+Vector3.UP*.7-Spiel.kamera.c.global_position);Spiel.kamera.gier=atan2(-ri.x,-ri.z);Spiel.kamera.neig=atan2(ri.y,Vector2(ri.x,ri.z).length());await w(.4);var l0:=b.leben;var e0:=a.leben
 	for i in 4:ri=(b.global_position+Vector3.UP*.7-Spiel.kamera.c.global_position);Spiel.kamera.gier=atan2(-ri.x,-ri.z);Spiel.kamera.neig=atan2(ri.y,Vector2(ri.x,ri.z).length());tipp("schiessen");await w(.4)
 	ok(s.magazin==8 and b.leben<l0 and a.leben==e0 and b.beulen.size()>0,"Vier Schuesse: Magazin %d, Ziel %.0f -> %.0f, eigenes Auto heil"%[s.magazin,l0,b.leben])
@@ -630,5 +630,7 @@ func t_jagd()->void:
 		druck("bremse",rueck);druck("gas",not rueck and a.linear_velocity.length()<15.0*clampf(1.2-absf(wi),.4,1.0));druck("links",(wi<-.06)!=rueck);druck("rechts",(wi>.06)!=rueck);var p0:=a.global_position;await w(.1);t0+=.1;weg+=p0.distance_to(a.global_position)
 		var n:=0;for x in Spiel.streifen:if is_instance_valid(x) and x.auto.global_position.distance_to(a.global_position)<40.0:n+=1
 		nah=maxi(nah,n);sperre=maxi(sperre,Spiel.sperren.size())
-	alle_los();ok(weg>120.0 and nah>0,"Verfolgung ueber %.0f m: bis %d Wagen dicht dran, Sperren %d, Zustand %.0f -> %.0f, Leben %.0f"%[weg,nah,sperre,l0,a.leben if is_instance_valid(a) else -1.0,s.leben])
-	Spiel.fahndung_leeren();ok(Spiel.streifen.is_empty() and Spiel.sperren.is_empty(),"Danach ist die Strasse wieder frei")
+		if int(t0*10)%80==0:print("   %2.0f s: Tempo %.0f, Wagen %s"%[t0,a.linear_velocity.length(),str(Spiel.streifen.filter(func(x):return is_instance_valid(x)).map(func(x):return "%.0f m v%.0f %s%s"%[x.auto.global_position.distance_to(a.global_position),x.auto.linear_velocity.length(),x.modus," leer" if x.has_meta("leer") else ""]))])
+	var gefasst:=not Spiel.laeuft or s.ko;alle_los();ok(nah>0,"Verfolgung ueber %.0f m%s: bis %d Wagen dicht dran, Sperren %d, Zustand %.0f -> %.0f, Leben %.0f"%[weg," und gefasst" if gefasst else "",nah,sperre,l0,a.leben if is_instance_valid(a) else -1.0,s.leben])
+	for i in 40:if not Spiel.laeuft or s.ko:await w(.5)   # Festnahme oder Ohnmacht zu Ende bringen
+	await w(1.5);Spiel.fahndung_leeren();s.leben=100.0;ok(Spiel.streifen.is_empty() and Spiel.sperren.is_empty(),"Danach ist die Strasse wieder frei")

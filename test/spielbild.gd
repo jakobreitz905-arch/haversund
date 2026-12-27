@@ -46,6 +46,9 @@ func lauf()->void:
 						fz.beule(fz.global_transform*Vector3(-.5,.65,-float(fz.d.L)*.5),.08+.08*j2);fz.beule(fz.global_transform*Vector3(-float(fz.d.W),.7,-.6),.06*j2);fz.glas(.3*j2)
 						if j2==4:fz._brennen(.01)
 				await warte(1.0)
+			"autoschuss":   # im fahrenden Auto zielen, verfolgt von der Wache
+				var fa:=Fahrzeug.neu("limousine",0);Spiel.verkehr.add_child(fa);fa.global_transform=Transform3D(Basis(Vector3.UP,s.rotation.y),s.global_position+Vector3.UP*.2);fa.reset_physics_interpolation();s.einsteigen(fa);e.append(fa);var fb:=Fahrzeug.neu("wache");Spiel.verkehr.add_child(fb);fb.global_transform=fa.global_transform.translated_local(Vector3(-2.6,0,9.5));fb.reset_physics_interpolation();fb.sirene_an(true);Spiel.verkehr._fahrer(fb);fb.beule(fb.global_transform*Vector3(-.4,.6,-2.3),.2);fb.glas(.5);e.append(fb);await warte(.5)
+				Eingabe.controller=false;Spiel.kamera.gier=s.auto.rotation.y+PI+.28;Spiel.kamera.neig=-.05;Input.action_press("zielen");await warte(.9);Input.action_press("schiessen");await warte(.05);Input.action_release("schiessen")
 			"nebel":Zeit.nebel=.9;Zeit.ziel_nebel=.9;Zeit.aktualisiere();await warte(.3)
 			"sturm":Zeit.setze(float(q[4]),1.0,.9,1.0);Zeit.sturm=1.0;await warte(2.5)
 			"zettel":Spiel.auftraege.zettel(Geheimnisse.FLASCHEN[3][2],Geheimnisse.FLASCHEN[3][3]);await warte(1.4)
