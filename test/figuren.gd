@@ -9,6 +9,9 @@ func lauf()->void:
 	var figs:=[];var abst:=float(OS.get_environment("ABST")) if OS.get_environment("ABST")!="" else .95
 	for i in n:
 		var t:=a[4+i].split(":");var f:=Figur.neu(t[0].get_slice("@",0).get_slice("%",0));add_child(f);if "@" in t[0]:f.ergraue(t[0].get_slice("@",1))
+		if OS.get_environment("OHNE")!="":   # eine Oberflaeche ausblenden, um Fehler einzukreisen
+			for q in f.netz.mesh.get_surface_count():
+				if (f.netz.mesh as ArrayMesh).surface_get_name(q) in OS.get_environment("OHNE").split(","):var um:=StandardMaterial3D.new();um.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;um.albedo_color=Color(0,0,0,0);f.netz.set_surface_override_material(q,um)
 		if "%" in t[0]:Kleidung.anwenden(f,{"haar":t[0].get_slice("%",1)})   # Modell%b04a2a: Haare gefaerbt
 		var x:=(i-(n-1)*.5)*abst;f.global_position=Vector3(mitte.x+x,w.boden_y(x,mitte.z),mitte.z);f.rotation.y=PI+(float(t[3]) if t.size()>3 else .35);f.fern=1.0
 		f.spiele(t[1],0.0,1.0,float(t[2]));f.ap.advance(0.0);f.set_process(false);f.netz.set_instance_shader_parameter("raumlicht",Vector4.ZERO);figs.append(f)

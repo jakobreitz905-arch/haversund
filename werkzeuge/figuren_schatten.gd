@@ -66,7 +66,8 @@ func _figur(n:String)->void:
 			var p:Vector3=a[0][j]-ko;var nn:Vector3=a[1][j];if nn.z>-.45 or absf(p.x)>.055 or p.y<-.02 or p.y>.13 or a[Mesh.ARRAY_COLOR][j].r>.1 or a[Mesh.ARRAY_COLOR][j].b>.1:continue
 			var u:Vector2=a[Mesh.ARRAY_TEX_UV][j];var co:=bild.get_pixel(int(fposmod(u.x,1.0)*(bild.get_width()-1)),int(fposmod(u.y,1.0)*(bild.get_height()-1))).srgb_to_linear();li.append([co.get_luminance(),co])
 		li.sort_custom(func(x,y):return x[0]<y[0]);for j in range(li.size()*2/5,li.size()*4/5):var co:Color=li[j][1];su+=Vector3(co.r,co.g,co.b);za+=1.0
-		if za>0.0:(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("kopfhaut",su/za)
+		if za>0.0:
+			for k2 in alle.size():if m.surface_get_name(k2) in ["kopf","koerper"]:(m.surface_get_material(k2) as ShaderMaterial).set_shader_parameter("kopfhaut",su/za)
 		(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("haarfeld",_haarfeld(bild));(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("haarhell",maxf(_hell,.006));print("   Hautton ",(su/za).snapped(Vector3.ONE*.001)," aus ",za)
 	im.generate_lods(60.0,25.0,[]);var am:=im.get_mesh();am.custom_aabb=m.custom_aabb;nm.mesh=am
 	var ps:=PackedScene.new();ps.pack(w);ResourceSaver.save(ps,pf,ResourceSaver.FLAG_COMPRESS);print("%s dunkelste Stelle %.2f"%[n,mi]);w.free()
