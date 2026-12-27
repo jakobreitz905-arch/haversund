@@ -60,6 +60,16 @@ func t_wasser()->void:
 	s.versetze(Vector3(-100,.5,300),PI*.5);Spiel.kamera.gier=PI*.5;await w(1.2);druck("vor");z=0.0
 	while z<30.0 and s.global_position.y<2.0:await w(.4);z+=.4;tipp("springen")
 	alle_los();await w(.8);ok(s.global_position.y>2.2,"An der Mole hinauf nach %.0f s: %s"%[z,s.global_position.snapped(Vector3.ONE*.1)])
+## Aus dem Wasser kommt man ueberall im Hafenbecken wieder heraus, auch zwischen Stegen und Booten
+func t_ausstieg_wasser()->void:
+	var s:=Spiel.spieler;Einstellungen.set_meta("keine_ereignisse",true);var schlecht:=[]
+	for o:Vector2 in [Vector2(-90,214),Vector2(-94.2,193),Vector2(-97.8,193),Vector2(-59,193),Vector2(-90,207),Vector2(-77,206),Vector2(-50,210),Vector2(-30,206),Vector2(0,205),Vector2(60,204),Vector2(120,206),Vector2(-130,212),Vector2(-60,230)]:
+		s.versetze(Vector3(o.x,-1.1,o.y),0.0);Spiel.kamera.gier=0.0;await w(.4);var z:=0.0;druck("vor")
+		while z<24.0 and s.global_position.y<1.0:
+			await w(.4);z+=.4;tipp("springen")
+		alle_los();if s.global_position.y<1.0:schlecht.append([o,s.global_position.snapped(Vector3.ONE*.1),Spieler.Z.keys()[s.z],int(s.is_on_floor())])
+		else:print("     %s nach %.0f s oben bei %s"%[o,z,s.global_position.snapped(Vector3.ONE*.1)])
+	ok(schlecht.is_empty(),"Ueberall wieder heraus: %s"%[schlecht])
 func t_deckung()->void:
 	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_aus=true;var q:=Spiel.boden(26,-14);var b:=kiste(q+Vector3(0,0,-1.6),Vector3(4,1.0,.5));s.versetze(q+Vector3(0,.1,-.2),0.0);Spiel.kamera.gier=0.0;s.waffe_nehmen("pistole");await w(.5);tipp("deckung");await w(.7);ok(s.z==Spieler.Z.DECKUNG and s.geduckt>.8,"Niedrige Deckung: %s, geduckt %.1f"%[Spieler.Z.keys()[s.z],s.geduckt])
 	var m:=s.magazin;druck("zielen");await w(.7);ok(s.zielt and s.geduckt<.3,"Aus der Deckung zielen: %s, geduckt %.1f"%[s.zielt,s.geduckt]);tipp("schiessen")
@@ -318,7 +328,6 @@ func t_gang()->void:
 			for n in kn:
 				var q:Quaternion=fertig[n]
 				if alt.has(n):var d:=rad_to_deg((alt[n] as Quaternion).angle_to(q));if d>mx:mx=d;wo=n;wann=i/60.0
-				if name_ in ["Schleichen","Losgehen"] and alt.has(n) and n in ["R Calf","L Forearm"]:var d3:=rad_to_deg((alt[n] as Quaternion).angle_to(q));if d3>9.0:print("        %.2f %s %.0f Grad | va %.2f vz %.2f halt %s fest %s fw %s zehe %.3f %.3f"%[i/60.0,n,d3,s.fig._va,s.fig._vz,s.fig.koerper.fuss_halt,s.fig.koerper._fest,s.fig.koerper._fw,fertig.lz.y-s.global_position.y,fertig.rz.y-s.global_position.y])
 				alt[n]=q
 			var k:=s.fig.koerper;var fu:=[fertig.lz,fertig.rz]
 			for q2 in 2:   # Zehen am Boden = Standfuss

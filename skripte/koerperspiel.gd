@@ -32,8 +32,11 @@ func _traege(s:Skeleton3D,dt:float)->void:
 	_tt+=dt;var u:=clampf(_tt/_td,0.0,1.0) if _td>0.0 else 1.0;var w:=1.0-u*u*u*(u*(u*6.0-15.0)+10.0)
 	for i in _tk.size():
 		var q:=s.get_bone_pose_rotation(_tk[i])
-		if w>.001:q=q*Quaternion.IDENTITY.slerp(_tab[i],w);s.set_bone_pose_rotation(_tk[i],q)
-		_taus[i]=q
+		var neu:=q;if w>.001:neu=q*Quaternion.IDENTITY.slerp(_tab[i],w)
+		# Kein Gelenk dreht schneller, als Muskeln es koennen; Schlaege duerfen schneller sein
+		if i>1 and dt>0.0:var we:=_taus[i].angle_to(neu);var ma:=(TAU*5.2 if f.aktion_ende>0.0 else (TAU*1.9 if TRAEG[i].ends_with("arm") or TRAEG[i].ends_with("Arm") else TAU*2.9))*dt;if we>ma:neu=_taus[i].slerp(neu,ma/we)
+		if neu!=q:s.set_bone_pose_rotation(_tk[i],neu)
+		_taus[i]=neu
 	var p:=s.get_bone_pose_position(_tk[0]);if w>.001:p+=_tpos_ab*w;s.set_bone_pose_position(_tk[0],p)
 	_tpos=p
 # ---- Atem, Gewicht und Federn ----------------------------------------------------------

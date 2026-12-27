@@ -85,7 +85,13 @@ func bewege(dt:float)->void:
 	for i in get_slide_collision_count():
 		var k:=get_slide_collision(i);var b:=k.get_collider() as RigidBody3D
 		if b and not (b is Fahrzeug):b.apply_impulse(-k.get_normal()*.6*b.mass*dt*8.0,k.get_position()-b.global_position)
-func dreh(dt:float)->void:rotation.y=lerp_angle(rotation.y,ziel_blick,1.0-exp(-dt*dreh_tempo))
+var _dreh_v:=0.0
+## Drehen mit Schwung: anlaufen, hoechstens so schnell wie ein Mensch, weich auslaufen
+func dreh(dt:float)->void:
+	var flink:=dreh_tempo>=16.0;var d:=angle_difference(rotation.y,ziel_blick);var soll:=clampf(d*dreh_tempo,-(30.0 if flink else 12.5),30.0 if flink else 12.5)
+	_dreh_v=move_toward(_dreh_v,soll,(420.0 if flink or absf(soll)<absf(_dreh_v) or soll*_dreh_v<0.0 else 95.0)*dt)
+	if d*_dreh_v>0.0 and absf(_dreh_v*dt)>=absf(d):rotation.y=ziel_blick;_dreh_v=0.0
+	else:rotation.y=wrapf(rotation.y+_dreh_v*dt,-PI,PI)
 func schau(p:Vector3)->void:var d:=p-global_position;if Vector2(d.x,d.z).length()>.05:ziel_blick=atan2(-d.x,-d.z)
 func schritte(dt:float,v:float)->void:
 	if not is_on_floor() or v<.5:_schritt=.6;return

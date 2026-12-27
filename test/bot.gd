@@ -26,16 +26,18 @@ func _ready()->void:
 ## Ein Kapitel des zweiten Teils wirklich spielen: KAP=h3 MERKE=pakt,beweis WAHL=0,2 bot.sh name ab=8 bis=9 zeit=400
 var kap:="";var kap_n:=0;var schaden_s:=0.0;var _lp:=100.0;var _wnr:=0
 func _kapitel(id:String)->void:
-	if id.begins_with("z"):Spiel.stand.auftrag=6;_am=6;Spiel.auftraege.start_weg()
+	if id.begins_with("z"):Spiel.stand.auftrag=mini(6,int(Spiel.neben.finde(id).get("bis_auftrag",6)));_am=Spiel.stand.auftrag;Spiel.auftraege.start_weg()
 	Einstellungen.set_meta("keine_ereignisse",true)
 	for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
 	var q:=Spiel.neben.finde(id);for m in q.get("wenn",[]):Folgen.merke(m)
+	if id.begins_with("f"):for x in Kapitel.LISTE_H+Zwischenspiel.LISTE_Z+KaltesWasser.LISTE_K:Spiel.neben.setze_stand(x.id,2)
 	if id.begins_with("k"):
 		for x in KaltesWasser.LISTE_K:if x.id!=id and x.id<id:Spiel.neben.setze_stand(x.id,2)
 		for x in ["h1","h7","e1","e2","e3"]:Spiel.neben.setze_stand(x,2)
 	for x in Kapitel.LISTE_H:
 		if x.id==id or id.begins_with("z"):break
 		Spiel.neben.setze_stand(x.id,2)
+	if not Spiel.neben._zeit(q):Zeit.setze(fposmod(float(q.von)+1.0,24.0))
 	var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));Spiel.spieler.versetze(o+v*1.6+Vector3.UP*.1,d+PI);Spiel.spieler.geld=100
 	for i in 40:
 		await get_tree().create_timer(.25).timeout;if Spiel.neben.figur.has(id) and Spiel.neben.figur[id].global_position.distance_to(o)<1.0:break
@@ -163,6 +165,7 @@ func _zieltext(d:Dictionary)->bool:
 	if d.has("vorrang") and float(d.vorrang)>=1.5:return true
 	if d.has("node") and d.node is Passant and (d.node as Passant).rolle=="personal":return true
 	return false
+var _pend:=Vector3.INF
 func _gehe(o:Vector3,dt:float,nah:float)->void:
 	var s:=Spiel.spieler;var p:=s.global_position;var d:=o-p;var l:=Vector2(d.x,d.z).length()
 	if l<nah and absf(d.y)<2.0:druck("vor",false);druck("rennen",false);_steckt=0.0;return
@@ -172,6 +175,9 @@ func _gehe(o:Vector3,dt:float,nah:float)->void:
 	if _wz==Vector3.INF or _wz.distance_to(o)>1.5 or (_wt<=0.0 and (wi>=weg.size() or weg.size()<2)):_wz=o;_wt=2.0;_route(p,o)
 	while wi<weg.size() and Vector2(weg[wi].x-p.x,weg[wi].z-p.z).length()<.55:wi+=1
 	var q:=weg[wi] if wi<weg.size() else o;d=q-p;Spiel.kamera.gier=lerp_angle(Spiel.kamera.gier,atan2(-d.x,-d.z),.35);druck("vor");druck("rennen",l>5.0 and s.z!=Spieler.Z.SCHWIMMEN)
+	if _n%600==0:   # pendelt auf der Stelle, weil der Weg immer neu anders herum gesucht wird
+		if p.distance_to(_pend)<4.0 and l>8.0 and wi<weg.size():print("[%5.0f s] PENDELT bei %s nach %s"%[t,p.snapped(Vector3.ONE*.1),o.snapped(Vector3.ONE)]);s.versetze(weg[mini(wi+4,weg.size()-1)]+Vector3.UP*.1,s.rotation.y)
+		_pend=p
 	if _n%60==0:
 		if p.distance_to(_ap)<.5:
 			_steckt+=1.0;if _steckt==3.0:_wz=Vector3.INF

@@ -239,14 +239,14 @@ func q_k5(bs:Passant)->int:
 	Folgen.post("Hauke Tamms","Mika. Hauke. Komm zur Kaimauer. Es zieht Wind auf, richtiger. Und irgendetwas stimmt mit dem Turm nicht.",40.0);return 1
 # ==== 6 Feuer an, Feuer aus ===================================================
 func q_k6(hk:Passant)->int:
-	var jonte:=not Folgen.hat("jonte_bruch") or Folgen.hat("jonte_zurueck");var tietje:=Folgen.hat("pohl_wache") or Folgen.wert("wache")>=3;var falle:=Folgen.hat("lampe_falle")
+	var jonte:=not Folgen.hat("jonte_bruch") or Folgen.hat("jonte_zurueck");var hilfe:=jonte or Folgen.hat("hauke_freund");var tietje:=Folgen.hat("pohl_wache") or Folgen.hat("tietje_freund") or Folgen.wert("wache")>=3;var falle:=Folgen.hat("lampe_falle")
 	if not await a.gespraech(hk,[["Hauke Tamms","Die „Nordstern“ ist überfällig. Dreißig Leute an Bord. Und die Prüferin vom Land, mit einem Koffer voll Fragen an Dr. Harms."],["Hauke Tamms","Und jetzt schau zum Turm."],[ICH,"Er ist aus."],["Hauke Tamms","Seit zehn Minuten. Und jetzt schau zum Strand."]]):return 0
 	if not await a.zeitsprung(23.4,"23:24 Uhr, Sturm",b(-143,196),PI):return 0
 	Leuchtfeuer.aus();_sturm_an();Spiel.fahndung_aus=true;Ton.musik("finale");var k:=_lampe(b(-400,262))
 	var schiff:=a.ding("kutter1",Vector3(-60,-.2,760),0.0);schiff.scale=Vector3.ONE*3.6;(schiff as GeometryInstance3D).visibility_range_end=2000.0;var sl:=OmniLight3D.new();sl.omni_range=30.0;sl.light_color=Color(1,.75,.45);sl.light_energy=9.0*Zeit.vor/maxf(Zeit.belichtung*Zeit.anpassung,1.0);schiff.add_child(sl);sl.position.y=4.0
 	var kurs:=schiff.create_tween();kurs.tween_property(schiff,"global_position",Vector3(-240,-.2,520),260.0)
 	var zu:=func()->int:_sturm_aus();Leuchtfeuer.an(Spiel.welt);return 0
-	if not await a.rede([["Hauke Tamms",("Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!" if falle else "Er hat eine neue Lampe! Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!")]]+([["Hauke Tamms","Dein Onkel ist hier, Mika. Er sagt, 212 Stufen schafft er noch. Einmal."]] if jonte else [["Hauke Tamms","Ich würde ja selbst. Aber mein Rücken und 212 Stufen, das wird nichts vor Weihnachten."]])+([["Hauke Tamms","Und Tietje steht mit laufendem Motor an der Promenade."]] if tietje else [])):return zu.call()
+	if not await a.rede([["Hauke Tamms",("Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!" if falle else "Er hat eine neue Lampe! Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!")]]+([["Hauke Tamms","Dein Onkel ist hier, Mika. Er sagt, 212 Stufen schafft er noch. Einmal."]] if jonte else ([["Hauke Tamms","Ich gehe hoch, wenn du willst. 212 Stufen. Ich habe es dir beim Angeln versprochen. Du hast es nur nicht gemerkt."]] if hilfe else [["Hauke Tamms","Ich würde ja selbst. Aber mein Rücken und 212 Stufen, das wird nichts vor Weihnachten."]]))+([["Hauke Tamms","Und Tietje steht mit laufendem Motor an der Promenade."]] if tietje else [])):return zu.call()
 	var w:=await a.wahl("Draußen ein Schiff. Am Strand Dr. Harms.",["Zum Turm. Das Feuer muss an","Zum Strand. Harms darf nicht entkommen"]);if w<0:return zu.call()
 	var gut:=0
 	if w==0:gut=await _k6_turm(k,schiff)
@@ -257,7 +257,7 @@ func q_k6(hk:Passant)->int:
 		else:Folgen.merke("schiff_verloren")
 		if tietje:Folgen.merke("harms_gefasst")
 		else:Folgen.merke("harms_weg")
-	elif jonte:Folgen.merke("schiff_gerettet");Folgen.merke("jonte_feuer")
+	elif hilfe:Folgen.merke("schiff_gerettet");Folgen.merke("jonte_feuer" if jonte else "hauke_feuer")
 	else:Folgen.merke("schiff_verloren")
 	return await _wahltag(w==0,jonte,tietje)
 func _k6_turm(_k:Node3D,schiff:Node3D)->int:
@@ -306,6 +306,7 @@ func _wahltag(turm:bool,jonte:bool,tietje:bool)->int:
 	var pr:=maxi(p,100-p)
 	var z:=[["Inken Sörgel","Haversund! Die „Nordstern“ "+("liegt am Kai. Dreißig Leute, alle nass, alle da!" if Folgen.hat("schiff_gerettet") else "liegt auf den Steinen. Alle dreißig sind an Land. Die Akten nicht.")],["Inken Sörgel",harms_text]]
 	if Folgen.hat("jonte_feuer"):z.insert(1,["Inken Sörgel","Angezündet hat das Feuer Jonte Reents. 212 Stufen. Oben hat er sich hingesetzt und bis sechs gezählt. Die ganze Nacht."])
+	elif Folgen.hat("hauke_feuer"):z.insert(1,["Inken Sörgel","Angezündet hat das Feuer Hauke Tamms. 212 Stufen, mit Rücken. Er sitzt noch oben, weil er nicht mehr herunterkommt. Wir bringen ihm Suppe."])
 	z.append(["Inken Sörgel",{"Bürodiener Pohl":"Und jetzt die Wahl. Gewonnen hat mit %d Prozent: Dr. Harms. Er ist leider verhindert. Nach Paragraf neun übernimmt der dienstälteste Angestellte. Das ist … Herr Pohl?"%maxi(pr,51),"Dr. Harms":"Und jetzt die Wahl. Mit %d Prozent gewinnt … Dr. Harms. Er hält Kurs. Wohin, hat er nicht gesagt."%maxi(pr,51),"Mika Reents":"Und jetzt die Wahl. Mit %d Prozent gewinnt der Name mit dem Bleistift. Mika. Du musst jetzt etwas sagen."%maxi(pr,51)}.get(sieger,"Und jetzt die Wahl. Mit %d Prozent gewinnt: %s!"%[maxi(pr,51),sieger])])
 	if not await a.sprich("Hör dir das Ergebnis an",ik,z):return 0
 	for v in volk:if is_instance_valid(v):v.fig.spiele("jubeln" if sieger!="Dr. Harms" else "nein",.3)
@@ -334,7 +335,8 @@ static func bilanz3(_turm:bool,_jonte:bool,_tietje:bool)->PackedStringArray:
 	elif Folgen.hat("harms_geld"):o.append("Dr. Harms war die ganze Nacht zu Hause. Das bestätigt jemand, der es wissen muss.")
 	o.append("Die „Nordstern“ fährt wieder. Kapitän: „Euer Turm ist hässlich und wunderschön.“" if Folgen.hat("schiff_gerettet") else "Die „Nordstern“ wird abgewrackt. Der Steuermann behält das Ruder.")
 	if Folgen.hat("jonte_feuer"):o.append("Jonte Reents ist neuer Leuchtturmwärter. Er zählt nicht mehr im Schlaf.")
-	elif Folgen.hat("jonte_zurueck"):o.append("Der Knurrhahn liegt wieder im Bootshaus. Der Kapitän trinkt mit zwei Löffeln Zucker.")
+	elif Folgen.hat("hauke_feuer"):o.append("Hauke Tamms ist wieder vom Turm herunter. Er nennt es „meine Weltreise“.")
+	if Folgen.hat("jonte_zurueck") and not Folgen.hat("jonte_feuer"):o.append("Der Knurrhahn liegt wieder im Bootshaus. Der Kapitän trinkt mit zwei Löffeln Zucker.")
 	if Folgen.hat("log_swantje"):o.append("Swantje Petersen hat das Logbuch weitergeschrieben. Seite eins: „Lag nicht an dir.“")
 	if Folgen.hat("pohl_versteckt"):o.append("Levkes Kartoffelbuch, geführt von B. Pohl: 1.204 Stück, davon drei schief.")
 	if Folgen.hat("urne_gefaelscht"):o.append("Leserbrief: „Sechzig Kreuze mit demselben Schwung. Ich frage nur.“")

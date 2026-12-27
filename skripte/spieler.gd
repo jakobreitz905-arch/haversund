@@ -344,25 +344,28 @@ func _rollen(dt:float)->void:
 func _klettern_pruefen(schwung:bool)->bool:
 	var sp:=get_world_3d().direct_space_state;var f:=vorn();var e:=_richtung();if e.length()>.3:f=e.normalized()
 	var max_h:=2.35 if z!=Z.SCHWIMMEN else 4.45;var gef:={} # aus dem Wasser an Kaimauer und Mole hinauf
-	for d:float in ([.42,.62,.85] if z!=Z.SCHWIMMEN else [.42,.62,.85,1.15]):
-		var o:=global_position+f*d;var q:=PhysicsRayQueryParameters3D.create(o+Vector3.UP*(max_h+.15),o+Vector3.UP*.36,1,[get_rid()]);var h:=sp.intersect_ray(q)
-		if not h.is_empty() and h.normal.y>.7 and h.position.y-global_position.y<max_h:gef=h;gef["d"]=d;break
+	var seit:=f.cross(Vector3.UP).normalized()
+	for se:float in ([0.0] if z!=Z.SCHWIMMEN else [0.0,.55,-.55,1.1,-1.1]):   # aus dem Wasser auch halb neben einem Poller oder Pfahl hinauf
+		for d:float in ([.42,.62,.85] if z!=Z.SCHWIMMEN else [.42,.62,.85,1.15]):
+			var o:=global_position+f*d+seit*se;var q:=PhysicsRayQueryParameters3D.create(o+Vector3.UP*(max_h+.15),o+Vector3.UP*.36,1,[get_rid()]);var h:=sp.intersect_ray(q)
+			if not h.is_empty() and h.normal.y>.7 and h.position.y-global_position.y<max_h and _platz_oben(sp,h.position+f*.28):gef=h;gef["d"]=d;break
+		if not gef.is_empty():break
 	if gef.is_empty():return false
 	var kante:Vector3=gef.position;var hh:=kante.y-global_position.y
 	if hh<.4:return false
-	# Platz oben?
-	var k:=CapsuleShape3D.new();k.radius=.24;k.height=1.1;var q2:=PhysicsShapeQueryParameters3D.new();q2.shape=k;q2.collision_mask=1;var oben:=kante+f*.28;q2.transform=Transform3D(Basis(),oben+Vector3.UP*.62)
-	if not sp.intersect_shape(q2,1).is_empty():return false
+	var oben:=kante+f*.28
 	# Schmal genug zum Drueberspringen?
 	var ende:=oben;var drueber:=false
 	if hh<1.3:
 		for d:float in [.75,1.05,1.35]:
 			var o:=global_position+f*(float(gef.d)+d);var h:=sp.intersect_ray(PhysicsRayQueryParameters3D.create(o+Vector3.UP*(hh+.5),o+Vector3.DOWN*1.2,1,[get_rid()]))
 			if not h.is_empty() and h.position.y<kante.y-.35:
-				q2.transform=Transform3D(Basis(),h.position+Vector3.UP*.7)
-				if sp.intersect_shape(q2,1).is_empty():ende=h.position;drueber=true;break
+				if _platz_oben(sp,h.position+Vector3.UP*.08):ende=h.position;drueber=true;break
 	var quer:=f.cross(Vector3.UP).normalized();_kl={"t":0.0,"dauer":(.42 if drueber and schwung else .52)+hh*.22,"von":global_position,"kante":kante,"ende":ende,"drueber":drueber,"f":f,"l":kante-quer*.20-f*.02,"r":kante+quer*.20-f*.02,"v":Vector2(velocity.x,velocity.z).length()}
 	z=Z.KLETTERN;velocity=Vector3.ZERO;ziel_blick=atan2(-f.x,-f.z);fig.zustand("duck_ruhe" if hh<.95 else "sprung_luft",.14);fig.koerper.hand_l=_kl.l;fig.koerper.hand_r=_kl.r;fig.koerper.hand_menge=1.0;zielt=false;_schlag={};Ton.stimme(self,"sprung");_duck_toggle=false;return true
+## Passt die Figur geduckt an diese Stelle? Vom Wasser aus zaehlt so auch das Kajuetendach, wenn das Deck zu schmal ist
+func _platz_oben(sp:PhysicsDirectSpaceState3D,p:Vector3)->bool:
+	var k:=CapsuleShape3D.new();k.radius=.24;k.height=1.1;var q:=PhysicsShapeQueryParameters3D.new();q.shape=k;q.collision_mask=1;q.transform=Transform3D(Basis(),p+Vector3.UP*.62);return sp.intersect_shape(q,1).is_empty()
 func _klettern(dt:float)->void:
 	_kl.t+=dt/float(_kl.dauer);var t:float=minf(_kl.t,1.0);dreh(dt);var von:Vector3=_kl.von;var ka:Vector3=_kl.kante;var en:Vector3=_kl.ende
 	var y:=lerpf(von.y,ka.y+(.12 if _kl.drueber else .02),smoothstep(0.0,.62,t));if t>.62:y=lerpf(ka.y+(.12 if _kl.drueber else .02),en.y,smoothstep(.62,1.0,t))
