@@ -30,8 +30,9 @@ func vorrat_setze(n:int)->void:
 	var m:=String(WAFFEN[waffe].get("mun","kugel"));if m=="kugel":munition=n
 	else:patronen[m]=n
 func patronen_dazu(m:String,n:int)->void:
-	if m=="kugel":munition=mini(munition+n,240)
+	if m=="kugel":munition=maxi(munition,mini(munition+n,240))
 	else:patronen[m]=mini(int(patronen.get(m,0))+n,80)
+func vorrat_voll(m:String)->bool:return munition>=240 if m=="kugel" else int(patronen.get(m,0))>=80
 func ladezeit()->float:return koennen.ladezeit()
 func waffen_schaden()->float:return super.waffen_schaden()*(1.2 if hat_teil(waffe,"lauf") else 1.0)
 func ruhe_hand()->float:return koennen.streuung()*(.67 if hat_teil(waffe,"griff") else 1.0)

@@ -55,6 +55,9 @@ func neben_ende(gut:bool,anders:=false)->void:
 	Ton.musik("");Spiel.speichern(false);vorbereiten()
 ## Ein abgebrochenes Kapitel hat nie stattgefunden: Entscheidungen und Vorschuss gelten erst am Ende
 var _vorher:={}
+## Einkauf mitten im Kapitel: Die Ware bleibt auch nach einem Abbruch, also bleibt auch das Geld weg
+func bezahlt(p:int)->void:
+	if not _vorher.is_empty():_vorher.geld=maxi(0,int(_vorher.geld)-p)
 func _zurueck()->void:
 	if _vorher.is_empty():return
 	Spiel.stand.folgen=_vorher.folgen;Spiel.spieler.geld=int(_vorher.geld);_vorher={}

@@ -40,7 +40,7 @@ func anwenden_stand()->void:
 	spieler.geladen={"revolver":6,"flinte":2,"leuchtpistole":1};spieler.patronen={"schrot":0,"leucht":0};spieler.teile={}
 	for p in [["geladen",spieler.geladen],["patronen",spieler.patronen]]:if stand.get(p[0]) is Dictionary:for k in stand[p[0]]:p[1][k]=int(stand[p[0]][k])
 	if stand.get("teile") is Dictionary:spieler.teile=(stand.teile as Dictionary).duplicate(true)
-	spieler.besitz.assign(spieler.besitz.filter(func(w:String)->bool:return Mensch.WAFFEN.has(w)));spieler.leben_max_neu();spieler.leben=spieler.leben_max
+	spieler.besitz.assign(spieler.besitz.filter(func(w:String)->bool:return Mensch.WAFFEN.has(w)));spieler.waffe_nehmen("faust");spieler.leben_max_neu();spieler.leben=spieler.leben_max
 	if spieler.fig.modell!=stand.modell and stand.modell in Kleidung.FIGUREN:spieler.modell_wechseln(stand.modell)
 	else:spieler._rucksack_an();spieler.aussehen_neu()
 	if (stand.ort as Array).size()==3:spieler.versetze(Vector3(stand.ort[0],stand.ort[1]+.1,stand.ort[2]),float(stand.blick))
@@ -140,7 +140,7 @@ func anhalten(dauer:float)->void:_an=maxf(_an,dauer);_frisch=true;_tempo()
 func normales_tempo()->void:_zl=0.0;_an=0.0;_tempo()
 func _tempo()->void:Engine.time_scale=minf(_zl_f if _zl>0.0 else 1.0,ANHALTEN if _an>0.0 else 1.0)
 func fallen_lassen(art:String,p:Vector3)->void:
-	if spieler.hat_waffe("pistole") or art!="munition":
+	if spieler.hat_waffe("pistole") or spieler.hat_waffe("revolver") or art!="munition":
 		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/paket.res");m.scale=Vector3.ONE*.5;welt.add_child(m);m.global_position=p+Vector3(.5,.02,.2);var d:=punkt(m,"Munition nehmen",func():pass,1.6);d.tu=func():punkt_weg(d);m.queue_free();spieler.munition+=9;Ton.spiele("nehmen",-4.0);hud.hinweis("+9 Schuss",1.8)
 		m.tree_exiting.connect(punkt_weg.bind(d));get_tree().create_timer(90.0,false).timeout.connect(m.queue_free)
 # ---- Fahndung -------------------------------------------------------------

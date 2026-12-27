@@ -61,7 +61,7 @@ func _look()->Dictionary:
 func _aussehen()->void:
 	m.titel="Aussehen";m.schau="figur";var l:=_look();var fw:=Kleidung.FARBEN.map(func(x:Array)->String:return x[1]);var fn:=Kleidung.FARBEN.map(func(x:Array)->String:return x[0]);m.liste=[]
 	var nam:=[];for i in Kleidung.FIGUREN.size():nam.append("%d von %d"%[i+1,Kleidung.FIGUREN.size()])
-	m.liste.append(_wert("Figur",Kleidung.FIGUREN,nam,func()->Variant:return s().fig.modell,func(v:Variant)->void:Spiel.stand.modell=v;s().modell_wechseln(v)))
+	m.liste.append(_wert("Figur",Kleidung.FIGUREN,nam,func()->Variant:return s().fig.modell,func(v:Variant)->void:Spiel.stand.modell=v;s().modell_wechseln(v);neu("aussehen")))
 	for x in [["Oberteil","oben"],["Hose, Rock","unten"],["Schuhe","schuhe"]]:m.liste.append(_wert(x[0],fw,fn,_hol.bind(x[1]),_setz.bind(x[1]),"",fw))
 	if Kleidung.hat_haar(s().fig):var hw:=Kleidung.HAARE.map(func(x:Array)->String:return x[1]);m.liste.append(_wert("Haare",hw,Kleidung.HAARE.map(func(x:Array)->String:return x[0]),_hol.bind("haar"),_setz.bind("haar"),"",hw))
 	m.liste.append(_wert("Rucksack",[0,1,2,3,4,-1],["Segeltuch","Marine","Rot","Schwarz","Grün","Ohne"],func()->Variant:return int(l.get("sack",0)),func(v:Variant)->void:_look()["sack"]=v;s()._rucksack_an()))
@@ -94,15 +94,21 @@ func _w_kauf()->void:
 func _kauf(art:String)->void:
 	if Garage.liste().size()>=8:m.unten="Mehr als acht Autos passen nicht auf den Hof.";return
 	if not Spiel.garage.kaufe(art):m.unten="Dir fehlen %d Taler."%(Folgen.preis(Garage.PREISE[art])-s().geld);Ton.spiele("leer",-10.0);return
-	Ton.spiele("kasse",-3.0);m.stapel.pop_back();m.auf("w_auto:%d"%(Garage.liste().size()-1));m.stapel.pop_back();m.unten="Gehört jetzt dir."
+	Ton.spiele("kasse",-3.0);m.auf("w_auto:%d"%(Garage.liste().size()-1));m.stapel.pop_back();m.unten="Gehört jetzt dir."
 func _w_auto(i:int)->void:
 	if i<0 or i>=Garage.liste().size():m.liste=[m._k("Zurück",m.zurueck)];return
 	var e:Dictionary=Garage.liste()[i];m.titel=Garage.NAMEN[e.art];m.text_=Garage.INFO[e.art]+"\n"+_taler();m.schau="auto";Spiel.garage.schau_auf(e,i);m.liste=[]
 	for t:String in Garage.UMBAU:var st:=int(e.get(t,0));m.liste.append({"t":Garage.UMBAU[t].name,"punkte":[st,3],"wert":"%d Taler"%Garage.kosten(e,t) if st<3 else "voll","info":Garage.UMBAU[t].info,"f":_umbau.bind(i,t)})
 	m.liste.append(_wert("Lack",Garage.LACK.map(func(x:Array)->String:return x[1]),Garage.LACK.map(func(x:Array)->String:return x[0]),func()->Variant:return String(e.farbe),func(v:Variant)->void:Spiel.garage.lackiere(i,v),"Lackieren geht aufs Haus.",Garage.LACK.map(func(x:Array)->String:return x[1])))
-	m.liste.append(m._k("Abholen",func():Spiel.garage.hole(i);m.zu();Spiel.speichern(false),"Der Wagen steht auf dem Hof bereit."));m.liste.append(m._k("Verkaufen",_verkauf.bind(i),"Bringt etwa die Hälfte. Zweimal drücken."))
+	m.liste.append(m._k("Abholen"+("  (Reparatur 30 Taler)" if e.get("hin",false) else ""),_abholen.bind(i),"Der Wagen steht auf dem Hof bereit."));m.liste.append(m._k("Verkaufen",_verkauf.bind(i),"Bringt etwa die Hälfte. Zweimal drücken."))
 	m.liste.append(m._k("Zurück",m.zurueck));_sicher=false
 var _sicher:=false
+func ruhe()->void:_sicher=false   # Auswahl bewegt: Rueckfrage beim Verkaufen beginnt neu
+func _abholen(i:int)->void:
+	if Garage.liste()[i].get("hin",false):
+		if s().geld<30:m.unten="Dir fehlen %d Taler."%(30-s().geld);return
+		s().geld-=30;Ton.spiele("kasse",-8.0)
+	Spiel.garage.hole(i);m.zu();Spiel.speichern(false)
 func _umbau(i:int,t:String)->void:
 	var e:Dictionary=Garage.liste()[i]
 	if int(e.get(t,0))>=3:m.unten="Mehr geht nicht.";return
@@ -127,7 +133,8 @@ func _laden()->void:
 func _kaufe(was:String,grund:int)->void:
 	var sp:=s();var p:=Folgen.preis(grund)
 	if sp.geld<p:m.unten="Das reicht nicht. Dir fehlen %d Taler."%(p-sp.geld);Ton.spiele("leer",-10.0);return
-	sp.geld-=p;Ton.spiele("kasse",-5.0);var satz:="Gekauft."
+	if was.begins_with("mun:") and sp.vorrat_voll(was.get_slice(":",1)):m.unten="Mehr kannst du nicht tragen.";return
+	sp.geld-=p;Spiel.auftraege.bezahlt(p);Ton.spiele("kasse",-5.0);var satz:="Gekauft."
 	if was=="verband":sp.rucksack.nimm("verband")
 	elif was=="weste":sp.ruestung=50.0;satz="Sitzt. Atmen kannst du auch noch."
 	elif was=="weste2":sp.ruestung=100.0;satz="Schwer wie ein Anker. Aber einer, der dich mag."
@@ -143,5 +150,5 @@ func _teile()->void:
 func _teil(w:String,t:String)->void:
 	var sp:=s();if sp.hat_teil(w,t):m.unten="Ist schon eingebaut.";return
 	var p:=Folgen.preis(Spieler.TEILE[t].preis);if sp.geld<p:m.unten="Dir fehlen %d Taler."%(p-sp.geld);Ton.spiele("leer",-10.0);return
-	sp.geld-=p;if not sp.teile.has(w):sp.teile[w]=[]
+	sp.geld-=p;Spiel.auftraege.bezahlt(p);if not sp.teile.has(w):sp.teile[w]=[]
 	(sp.teile[w] as Array).append(t);Ton.spiele("eisen",-8.0,1.3);Spiel.speichern(false);neu("laden_teile");m.unten="Eingebaut."

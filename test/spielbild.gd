@@ -32,7 +32,7 @@ func lauf()->void:
 		match bef:
 			"gegner":
 				for j in 3:var g:=Gegner.neu(["Security_Male_01","Male_Adult_09","Construction_Male_07"][j],"schlaeger",70.0);Spiel.welt.add_child(g);var v:=s.vorn();g.setze(s.global_position+v*(2.0+j*.8)+v.cross(Vector3.UP)*(j-1)*1.5,atan2(v.x,v.z));e.append(g)
-			"zielen":s.waffe_nehmen("pistole")
+			"zielen":var zw:=OS.get_environment("WAFFE") if OS.get_environment("WAFFE")!="" else "pistole";s.gib(zw,12);s.waffe_nehmen(zw)
 		await warte(float(q[7]))
 		match bef:
 			"laufen":Input.action_press("vor");await warte(1.2)

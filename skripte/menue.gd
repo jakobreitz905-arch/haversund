@@ -26,6 +26,7 @@ func _schau_kamera()->void:
 ## Seite direkt aus dem Spiel oeffnen (Laden, Werkstatt)
 func seite_auf(s:String)->void:pause();stapel.clear();seite="";auf(s)
 func _gewaehlt()->void:
+	mehr.ruhe()
 	if wahl>=0 and wahl<liste.size() and liste[wahl].has("neu"):(liste[wahl].neu as Callable).call()
 func icon(n:String)->Texture2D:
 	if not _bilder.has(n):var p:="res://texturen/bilder/%s.webp"%n;_bilder[n]=load(p) if ResourceLoader.exists(p) else null

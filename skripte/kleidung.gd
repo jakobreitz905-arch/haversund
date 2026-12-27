@@ -37,6 +37,7 @@ static func _netz(f:Figur)->ArrayMesh:
 			for i in c.size():var m:=maske(a,i,g);c[i]=Color(m.r,m.g,m.b,1.0)
 			a[Mesh.ARRAY_COLOR]=c
 		neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);neu.surface_set_material(s,alt.surface_get_material(s))
+	if alt is ArrayMesh:neu.custom_aabb=(alt as ArrayMesh).custom_aabb   # gross genug fuer jede Haltung
 	_netze[f.modell]=neu;return neu
 static func _lin(h:String)->Color:return Color(h).srgb_to_linear()
 static func farbig(l:Dictionary)->bool:
