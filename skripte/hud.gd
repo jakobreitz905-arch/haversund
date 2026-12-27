@@ -214,7 +214,8 @@ func _gegner(g:Vector2,_s2:Spieler)->void:
 		var q:=_projekt(e.global_position+Vector3.UP*2.08);if q[1]:continue
 		var p:Vector2=q[0];if p.x<0 or p.y<0 or p.x>g.x or p.y>g.y:continue
 		if _warn.has(e):bild.draw_circle(p,17,Color(ROT,.95));_s(f_fett,p+Vector2(-5,12),"!",34,HELL,false);continue
-		if ka:if e.sicht_t<4.0 and d<30.0:bild.draw_circle(p,5,Color(ROT,.8))
+		if ka:
+			if e.sicht_t<4.0 and d<30.0:bild.draw_circle(p,5,Color(ROT,.8))
 		else:
 			bild.draw_arc(p,14,0,TAU,28,Color(0,0,0,.55),6.0,true);bild.draw_arc(p,14,-PI*.5,-PI*.5+TAU*clampf(gw,0,1),28,GOLD.lerp(SIGNAL,gw),4.5,true)
 			if e.a!=Gegner.A.RUHE:_s(f_fett,p+Vector2(-6,8),"?",23,HELL)

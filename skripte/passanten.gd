@@ -330,7 +330,8 @@ func _bewohner_takt()->void:
 			a.set_meta("soll",s)
 		elif a.t==Passant.T.WEG and a.pfad.is_empty() or (a.t==Passant.T.FLIEHT and a._flucht<=0.0):
 			var so:Array=a.get_meta("soll",s)
-			if a.get_meta("heim",false):if not _sichtbar(a.global_position):leute.erase(a);a.queue_free();b.node=null
+			if a.get_meta("heim",false):
+				if not _sichtbar(a.global_position):leute.erase(a);a.queue_free();b.node=null
 			else:a.ruhe=so[3];a.steh(so[3]);a.ziel_blick=so[4];a.dreht=true
 func _gehe_weit(a:Passant,z:Vector3)->void:
 	var w:=netz.fussweg(netz.gehknoten(a.global_position),netz.gehknoten(z));var p:PackedVector3Array=[]

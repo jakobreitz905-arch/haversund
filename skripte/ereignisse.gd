@@ -186,7 +186,8 @@ func _streit()->bool:
 		return not a.ko and not b.ko
 	if not await _druck(a,"Dazwischengehen",2.6,80.0,70.0,je):return false
 	ziel=[];var l:Array=(z[2] as Array).duplicate();l.shuffle();var i:=await Spiel.auftraege.wahl("Was sagst du?",l);if k!=_tok or i<0:return false
-	if l[i]==z[2][0]:a.steh("lachen");b.steh("ja");Spiel.ruf(a,z[3],3.6);for g in figuren.slice(2):if is_instance_valid(g):g.fig.spiele("klatschen",.3)
+	if l[i]==z[2][0]:
+		a.steh("lachen");b.steh("ja");Spiel.ruf(a,z[3],3.6);for g in figuren.slice(2):if is_instance_valid(g):g.fig.spiele("klatschen",.3)
 	else:
 		var m:=a.fig.modell;var p:=a.global_position;var d:=a.rotation.y;Spiel.ruf(b,"Oha. Jetzt hast du ihn wütend gemacht. Also dich. Er dich!",2.6);if not await warte(.7):return false
 		figuren.erase(a);Spiel.leute.leute.erase(a);a.queue_free();var e:=Gegner.neu(m,"schlaeger",55.0);Spiel.welt.add_child(e);e.setze(p+Vector3.UP*.05,d);dinge.append(e);e.alarm(false);ziel=[{"node":e,"farbe":Hud.ROT,"text":""}];var t:=0.0
@@ -327,7 +328,8 @@ func _wettlauf()->bool:
 		if k!=_tok:return false
 		var sp_da:=_abstand(z)<3.4 and Spiel.spieler.z!=Spieler.Z.AUTO;var a_da:=a.global_position.distance_to(z)<2.4
 		if Spiel.spieler.z==Spieler.Z.AUTO:Spiel.ruf(a,"Mit dem Auto?! Das zählt nicht!",3.0);return true
-		if sp_da:ziel=[];_lohn(10,1,"Wettlauf gewonnen");await warte(2.5);if is_instance_valid(a):Spiel.ruf(a,"Ich hatte … Gegenwind!",3.0)
+		if sp_da:
+			ziel=[];_lohn(10,1,"Wettlauf gewonnen");await warte(2.5);if is_instance_valid(a):Spiel.ruf(a,"Ich hatte … Gegenwind!",3.0)
 		elif a_da:ziel=[];a.t=Passant.T.STEHT;a.steh("jubeln");Spiel.spieler.geld-=10;Spiel.hud.hinweis("Verloren   −10 Taler",3.0);Ton.spiele("scheitern",-8.0)
 		elif t<90.0:continue
 		return await warte(3.0)

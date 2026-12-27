@@ -299,12 +299,14 @@ func _sturmnacht(ab:int)->bool:
 		ki.route=_fluchtweg(19,rund);ki.ziel_ort=Vector3(0,0,0);h.fortschritt_name="Rolverings Wagen";fl.leben=70.0;var zeit:=0.0;a._ziel("Ramm Rolverings Wagen, bis er stehen bleibt",fl,{"farbe":Hud.SIGNAL,"hoch":2.4,"nah":0.0})
 		while fl.leben>0.0:
 			if not await a.warte(.05):return false
+			if not is_instance_valid(ki) or fl.leben<=0.0:break
 			zeit+=.05;h.fortschritt_=fl.leben/70.0;var e:=fl.global_position.distance_to(sp.global_position);ki.tempo=lerpf([14.5,17.5,19.0][Einstellungen.schwer],9.5,clampf((e-12.0)/60.0,0,1)) if e<95.0 else 4.0;if e<7.0:fl.leben-=.05*2.2
 			if zeit>75.0:fl.leben-=.05*1.2
 			if ki.fertig or ki.ri>=ki.route.size()-1:ki.fertig=false;ki.route=_fluchtweg(14,rund);ki.ri=0
 			if au.leben<=5.0:au.leben=5.0
 			if e>240.0:a.scheitere("Rolvering ist entkommen.");return false
-		h.fortschritt_=-1.0;ki.queue_free();fl.steuern(0,0,true);fl.verkehr={};fl.linear_velocity*=.2;Wirkung.rauch(fl.global_position+Vector3.UP);Ton.spiele3d("krach",fl.global_position,2.0,.9,90.0);Ton.musik("");Zeit.ziel_regen=.25
+		h.fortschritt_=-1.0;if is_instance_valid(ki):ki.queue_free()
+		fl.steuern(0,0,true);fl.verkehr={};fl.linear_velocity*=.2;Wirkung.rauch(fl.global_position+Vector3.UP);Ton.spiele3d("krach",fl.global_position,2.0,.9,90.0);Ton.musik("");Zeit.ziel_regen=.25
 		if not await a.warte(1.6):return false
 		await h.blende(1.0,.6);Spiel.auto_gesperrt=false;if sp.auto:sp.aussteigen(true)
 		fl.leeren()
@@ -330,4 +332,6 @@ func _fluchtweg(von:int,rund:Array)->PackedVector3Array:
 	return o
 ## Nach dem Ende: Jonte sitzt wieder am Kai
 func nachher()->void:
+	Spiel.hud.auftrag("","")
+	if Folgen.hat("jonte_bruch") or Folgen.hat("jonte_aussage") or Spiel.neben.offen(Spiel.neben.finde("h5")):return
 	var j:=a.person("Jonte",b(-118.5,187.6),0.0,"stehen1");j.ansprechbar=true;j.t=Passant.T.STEHT;j.rolle="bewohner";j.zeilen=["Der Knurrhahn wird wieder schwimmen. Hauke streitet schon mit der Farbe.","Ich trinke ihn ohne Zucker. Frag Birte nicht.","Schau abends mal zum Turm. Dreht sich schön, was?","Levke hat angerufen. Sie sucht noch Flaschen. Oder die Flaschen suchen sie."];j.set_meta("soll",[0,-118.5,187.6,"stehen1",0.0]);Spiel.hud.auftrag("","")

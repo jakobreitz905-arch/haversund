@@ -282,7 +282,8 @@ func q_maexchen(p:Passant)->int:
 				if sag==r:er-=1;a.rede([["Würfel-Onno",["Das glaube ich dir nicht! … Oh. Doch.","Lüge! Zeig her! … Hm. Schöne Würfel.","Niemals! … Na so was."][randi()%3]]]);Ton.spiele("fund",-6.0)
 				else:ich-=1;a.rede([["Würfel-Onno",["Ha! Deine Nase! Die Nase verrät dich!","Zeig mal. … Dachte ich mir. Du blinzelst.","Gelogen! Und nicht einmal schön."][randi()%3]]]);Ton.spiele("leer",-4.0)
 				an=-1;if not await a.warte(3.2):return 0
-			elif sag==20:er-=1;an=-1;a.rede([["Würfel-Onno","Einundzwanzig? Ich glaube es. Mist."]]);if not await a.warte(3.0):return 0
+			elif sag==20:
+				er-=1;an=-1;a.rede([["Würfel-Onno","Einundzwanzig? Ich glaube es. Mist."]]);if not await a.warte(3.0):return 0
 			else:an=sag;a.rede([["Würfel-Onno","%s? Glaube ich."%wurfname(WURF[sag])]]);if not await a.warte(1.6):return 0
 		else:
 			var sag:=r if r>an else mini(20,an+1+randi()%3)
@@ -292,7 +293,8 @@ func q_maexchen(p:Passant)->int:
 				if sag==r:ich-=1;a.rede([["Würfel-Onno","Die reine Wahrheit! %s! Tut sie weh?"%wurfname(wurf)]]);Ton.spiele("leer",-4.0)
 				else:er-=1;a.rede([["Würfel-Onno","Erwischt. Da liegt nur eine %s. Woher wusstest du das?"%wurfname(wurf)]]);Ton.spiele("fund",-6.0)
 				an=-1;if not await a.warte(3.2):return 0
-			elif sag==20:ich-=1;an=-1;a.rede([["Würfel-Onno","Einundzwanzig überbietet keiner. Ein Leben, bitte."]]);if not await a.warte(3.0):return 0
+			elif sag==20:
+				ich-=1;an=-1;a.rede([["Würfel-Onno","Einundzwanzig überbietet keiner. Ein Leben, bitte."]]);if not await a.warte(3.0):return 0
 			else:an=sag
 		dran=not dran
 	if ich>0:s().geld+=12;Ton.spiele("kasse",-4.0);Spiel.hud.hinweis("Gewonnen: +12 Taler",3.0);a.rede([["Würfel-Onno","Du lügst wie ein Seemann. Das ist das Netteste, was ich zu dir sagen kann."]]);await a.warte(3.0);return 1

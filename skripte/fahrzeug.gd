@@ -50,11 +50,16 @@ func setz_hinein(f:Figur,i:int)->void:
 	f.position=platz(f,i);add_child(f);f.spiele("fahren",0.0,1.0,randf());f.netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if i==0:insasse=f;_haende();return
 	mitfahrer.append(f);var k:=f.koerper;var p:=f.position;k.hand_bezug=self;k.hand_l=p+Vector3(-.13,.67,-.27);k.hand_r=p+Vector3(.12,.67,-.29);k.hand_menge=1.0
-func leeren()->void:
+## Mitfahrer der Geschichte: bleibt sitzen, auch wenn die Spielfigur ein- oder aussteigt
+var gast:Figur
+func fahrgast(modell:String)->void:gast=Figur.neu(modell);setz_hinein(gast,1)
+func leeren(alle:=true)->void:
 	if insasse and is_instance_valid(insasse):insasse.queue_free()
 	insasse=null
-	for m in mitfahrer:if is_instance_valid(m):m.queue_free()
+	for m in mitfahrer:if is_instance_valid(m) and (alle or m!=gast):m.queue_free()
 	mitfahrer.clear()
+	if not alle and is_instance_valid(gast):mitfahrer.append(gast)
+	else:gast=null
 func ausstieg()->Vector3:
 	var sp:=get_world_3d().direct_space_state;var W:=float(d.W)
 	for p:Vector3 in [Vector3(-W-.55,0,-.2),Vector3(W+.55,0,-.2),Vector3(-W-.55,0,1.2),Vector3(W+.55,0,1.2),Vector3(0,0,-float(d.L)*.5-.6),Vector3(0,0,float(d.L)*.5+.6)]:
@@ -132,7 +137,7 @@ func befreien()->void:
 func starr()->void:frei=false;freeze_mode=RigidBody3D.FREEZE_MODE_KINEMATIC;freeze=true
 func fahrer_rein(s:Node3D)->void:
 	fahrer=s;befreien();gehoert_spieler=true;ruhig=0.0
-	leeren();licht_an=Zeit.lampen>.02;_toene();Ton.spiele3d("autotuer",global_position,-3.0)
+	leeren(false);licht_an=Zeit.lampen>.02;_toene();Ton.spiele3d("autotuer",global_position,-3.0)
 	if _strahl.is_empty():
 		for s2 in [-1.0,1.0]:var l:=SpotLight3D.new();l.position=Vector3(s2*.6,.66,-float(d.L)*.5+.1);l.rotation.x=-.07;l.spot_range=34.0;l.spot_angle=32.0;l.spot_attenuation=1.2;l.light_color=Color(1,.92,.76);l.light_energy=.07;l.shadow_enabled=false;add_child(l);_strahl.append(l)
 func fahrer_raus()->void:

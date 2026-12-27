@@ -71,7 +71,8 @@ func _physics_process(dt:float)->void:
 	# seitlich versetzt gehen, Hindernissen ausweichen
 	var z:=pfad[pi];var p:=global_position;var ri:=Vector3(z.x-p.x,0,z.z-p.z)
 	var q:=quer+_ausweich
-	if absf(q)>.01 and pi<pfad.size()-1 and t!=T.ROLLE:var s:=pfad[pi]-pfad[maxi(pi-1,0)];if s.length()<.1:s=ri
+	if absf(q)>.01 and pi<pfad.size()-1 and t!=T.ROLLE:
+		var s:=pfad[pi]-pfad[maxi(pi-1,0)];if s.length()<.1:s=ri
 	elif t==T.ROLLE:q=0.0
 	if absf(q)>.01:
 		var s2:=(pfad[pi]-pfad[maxi(pi-1,0)]) if pi>0 else ri;s2.y=0

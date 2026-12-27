@@ -37,19 +37,26 @@ func _fertig(i:int)->void:
 ## Ein Anliegen aus der Stadt (neben.gd): keine Zwischenstaende, beim Scheitern einfach noch einmal fragen
 func starte_neben(q:Dictionary,wer:Passant)->void:
 	start_weg();_tok+=1;aktiv=true;nr=-1;aktiv_wieder=-1;cp=0;cpd={};neben_akt=q;titel_akt=q.name;Spiel.fahndung_aus=false;Spiel.hud.ziele=[];Spiel.hud.auftrag("","");var t:=_tok
-	rollen[q.wer]=wer;dinge.append(wer);wer.t=Passant.T.ROLLE;var e:int=await Spiel.neben.lauf(q,wer)
+	rollen[q.wer]=wer;dinge.append(wer);wer.t=Passant.T.ROLLE;_vorher={"folgen":(Spiel.stand.folgen as Dictionary).duplicate(true),"geld":Spiel.spieler.geld} if q.get("haupt",false) else {};var e:int=await Spiel.neben.lauf(q,wer)
 	if t!=_tok:return
 	neben_ende(e>=1,e==2)
 ## anders: das Kapitel ist zu Ende, aber es ist nicht gut ausgegangen. Die Geschichte geht trotzdem weiter
 func neben_ende(gut:bool,anders:=false)->void:
+	if gut:_vorher={}
+	else:_zurueck()
 	var q:=neben_akt;_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);var s:=Spiel.spieler
 	if gut:
 		var erst:bool=Spiel.neben.stand(q.id)<2;Spiel.neben.setze_stand(q.id,2);var l:int=int(q.lohn) if erst else int(q.get("lohn2",0));s.geld+=l;Ton.spiele("erfolg",-3.0);Spiel.hud.titel(q.name,("Es kam anders" if anders else ("Kapitel abgeschlossen" if q.get("haupt",false) else "Nebenauftrag erledigt"))+("   +%d Taler"%l if l>0 else ""),4.0)
 		if erst:
 			Spiel.ansehen(int(q.get("ruhm",3)));if q.has("meldung"):Spiel.meldung(q.meldung)
 	Ton.musik("");Spiel.speichern(false);vorbereiten()
+## Ein abgebrochenes Kapitel hat nie stattgefunden: Entscheidungen und Vorschuss gelten erst am Ende
+var _vorher:={}
+func _zurueck()->void:
+	if _vorher.is_empty():return
+	Spiel.stand.folgen=_vorher.folgen;Spiel.spieler.geld=mini(Spiel.spieler.geld,int(_vorher.geld));_vorher={}
 func gescheitert_still()->void:
-	if not neben_akt.is_empty():_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);if Spiel.in_gespraech:_gespraech_ende()
+	if not neben_akt.is_empty():_zurueck();Ton.musik("");_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);if Spiel.in_gespraech:_gespraech_ende()
 	if not aktiv:return
 	_tok+=1;aktiv=false;aktiv_wieder=nr;_aufraeumen(true);if Spiel.in_gespraech:_gespraech_ende()
 func scheitere(grund:String)->void:

@@ -90,11 +90,12 @@ func q_h2b(fr:Passant)->int:
 # ==== 3 Der Zeuge =============================================================
 func q_h3(ti:Passant)->int:
 	if not await a.gespraech(ti,[["Wachtmeisterin Tietje","Friedo Janssen will aussagen. Unser alter Wachführer. Gegen seinen Bruder im Geiste und gegen die ganze Nordlinie."],[ICH,"Und das glauben Sie ihm?"],["Wachtmeisterin Tietje","Ich glaube seiner Angst. Die Hälfte meiner Leute hat Umschläge genommen. Ich weiß nur nicht, welche Hälfte. Deshalb fahren Sie."],["Wachtmeisterin Tietje","Zum Museum am Markt. Da wartet der Richter. Er wollte es unauffällig. Er trägt einen Zylinder."]]):return 0
-	var v:=a.auto("kombi",b(243,-90),PI,3);v.kraft=6900.0;v.v_max=34.0;v.robust=1.7;v.setz_hinein(Figur.neu("Male_Adult_08"),1);var ver:Array[Streifenwagen]=[];var t:=[0.0,0];var aus:=[false]
+	var v:=a.auto("kombi",b(243,-90),PI,3);v.kraft=6900.0;v.v_max=34.0;v.robust=1.7;v.fahrgast("Male_Adult_08");var ver:Array[Streifenwagen]=[];var t:=[0.0,0];var aus:=[false]
 	var je:=func()->bool:
 		if s().auto!=v:return true
 		t[0]+=.05
-		if t[1]==0 and v.global_position.distance_to(b(243,-90))>55.0:t[1]=1;ver.append(_verfolger(v.global_position+v.global_basis.z*55.0,19.0));Ton.musik("jagd");a.rede([["Friedo Janssen","Hinter uns! Schwarze Limousine! Das sind die mit den Umschlägen!"]]);if s().hat_waffe("pistole"):h().hinweis("Im Auto: {auto_zielen} zielen, {auto_schuss} schießen",6.0)
+		if t[1]==0 and v.global_position.distance_to(b(243,-90))>55.0:
+			t[1]=1;ver.append(_verfolger(v.global_position+v.global_basis.z*55.0,19.0));Ton.musik("jagd");a.rede([["Friedo Janssen","Hinter uns! Schwarze Limousine! Das sind die mit den Umschlägen!"]]);if s().hat_waffe("pistole"):h().hinweis("Im Auto: {auto_zielen} zielen, {auto_schuss} schießen",6.0)
 		elif t[1]==1 and t[0]>26.0:t[1]=2;ver.append(_verfolger(v.global_position-v.global_basis.z*70.0,20.0));a.rede([["Friedo Janssen","Noch einer! Ich hätte Bäcker werden sollen!"]])
 		return true
 	# Der Umweg ist Absicht: erst nach Westen zum Wall, dann zurueck zum Markt
@@ -187,7 +188,7 @@ func q_h5(jo:Passant)->int:
 	return 1
 # ==== 6 Rauch ueber der Ankergasse ============================================
 func q_h6(bi:Passant)->int:
-	Spiel.fahndung_aus=true;var fl:=[];var tresen:=Spiel.ort("cafe","theke");a.offen.append("cafe");Spiel.leute.gesperrt.append("cafe");Ton.musik("jagd")
+	Spiel.fahndung_aus=true;var fl:=[];var tresen:=Spiel.ort("cafe","theke");a.offen.append("cafe");Spiel.leute.gesperrt.append("cafe");Spiel.leute.raum_leeren("cafe");Ton.musik("jagd")
 	for o:Vector3 in [Vector3(7.2,0,106.8),Vector3(9.5,0,105.6),Vector3(12.8,0,105.4),Vector3(15.0,0,110.8),Vector3(8.4,0,115.6),Vector3(14.6,0,115.2)]:
 		var f:=Szenen.flamme(randf_range(1.0,1.7));Spiel.welt.add_child(f);f.global_position=Vector3(o.x,tresen.y,o.z);a.dinge.append(f);var li:=OmniLight3D.new();li.light_color=Color(1,.5,.18);li.omni_range=6.0;li.light_energy=.8*Zeit.vor/maxf(Zeit.belichtung*.2,1.0);f.add_child(li);li.position.y=1.0;fl.append(f)
 	if not await a.gespraech(bi,[["Birte Lönn","Es ging so schnell! Eine Flasche, durchs Fenster! Malte ist noch drin, und zwei Gäste!"],[ICH,"Bleib hier. Zähl laut bis hundert."],["Birte Lönn","Bis hundert?!"],[ICH,"Dann hast du was zu tun."]]):return 0
@@ -208,7 +209,7 @@ func q_h6(bi:Passant)->int:
 		Spiel.ruf(p,["Hier! Hier bin ich!","Meine Torte!","Danke! Danke!"][rette%3],2.0);p.fest_y=-999.0;p.t=Passant.T.ROLLE;p.geh([p.global_position,Vector3(5.6,tresen.y,111.0),b(2.6,111.0),b(1.0+rette*1.6,100.0)],3.6,"laufen");rette+=1
 	h().zeit_bis=-1.0
 	if rette==3 and t[0]>0.0:if not await a.gehe("Raus hier!",b(1.5,107.0),4.5):return 0
-	Ton.musik("");Spiel.leute.gesperrt.erase("cafe");Spiel.leute.raum_leeren("cafe") if false else null
+	Ton.musik("");Spiel.leute.gesperrt.erase("cafe")
 	if not await a.zeitsprung(fmod(Zeit.stunde+2.0,24.0),"Zwei Stunden später",b(1.2,104.5),PI*.5):return 0
 	for f in fl:if is_instance_valid(f):f.queue_free()
 	var b2:=a.person("Birte Lönn",b(3.0,104.5),-1.57,"stehen1")
@@ -257,7 +258,8 @@ func _ende_hafen()->int:
 	Ton.musik("");var ve:=a.person("Vesna Rolvering",Spiel.ort("halle7","buero"),0.0,"stehen1",true)
 	if not await a.sprich("Stell Vesna zur Rede",ve,[["Vesna Rolvering","Sie prügeln sich quer durch meine Halle, um sie zu kaufen?"],[ICH,"Um neun gehört sie der Stadt."],["Vesna Rolvering","Für wie viel? … Ach, das ist ja niedlich. Das sind Münzen."]]):return 0
 	var w:=await a.wahl("Vesnas Koffer liegt offen auf dem Tisch.",["Gehen Sie. Die Fähre legt um sechs ab","Den Koffer nehmen. Der Rest ist Verhandlung"]);if w<0:return 0
-	if w==0:Folgen.merke("vesna_weg");if not await a.gespraech(ve,[["Vesna Rolvering","Sie lassen mich gehen. Mein Bruder hätte darüber gelacht."],[ICH,"Ihr Bruder sitzt."],["Vesna Rolvering","… Gut. Behalten Sie Ihren Hafen. Er riecht ohnehin."]]):return 0
+	if w==0:
+		Folgen.merke("vesna_weg");if not await a.gespraech(ve,[["Vesna Rolvering","Sie lassen mich gehen. Mein Bruder hätte darüber gelacht."],[ICH,"Ihr Bruder sitzt."],["Vesna Rolvering","… Gut. Behalten Sie Ihren Hafen. Er riecht ohnehin."]]):return 0
 	else:Folgen.merke("koffer");s().geld+=300;Ton.spiele("kasse",-3.0);if not await a.gespraech(ve,[["Vesna Rolvering","Das ist Diebstahl."],[ICH,"Das ist Bergelohn. Fragen Sie Quast."]]):return 0
 	Folgen.merke("ende_hafen");return await _nachspiel("HALLE 7 GEHÖRT DER STADT: GENOSSENSCHAFT ERSTEIGERT FRACHTHAFEN")
 func _ende_wache(beweise:int)->int:
@@ -273,13 +275,15 @@ func _ende_wache(beweise:int)->int:
 	var f:=a.auto("limousine",Vector3(266,Spiel.welt.hoehe(266,185.2),185.2),PI*.5,4);f.licht_an=true;f.setz_hinein(Figur.neu("Business_Female_02"),0);var ki:=Streifenwagen.neu(f,"flucht");ki.tempo=17.0;ki.route=Spiel.auftraege.g._fluchtweg(19,[14,13,12,17,16,11,6,1,2,7,8,13,18,17,12,11,10,5,0,1,2,3,8,9,14]);f.leben=85.0;f.linear_velocity=Vector3(-9,0,0);h().fortschritt_name="Vesnas Wagen";var t:=0.0;a._ziel("Stopp Vesnas Wagen: rammen oder auf die Reifen schießen",f,{"farbe":Hud.SIGNAL,"hoch":2.4,"nah":0.0});if s().hat_waffe("pistole"):h().hinweis("Im Auto: {auto_zielen} zielen, {auto_schuss} schießen",6.0)
 	while f.leben>0.0:
 		if not await a.warte(.05):return 0
+		if not is_instance_valid(ki) or f.leben<=0.0:break
 		t+=.05;h().fortschritt_=f.leben/85.0;var e:=f.global_position.distance_to(s().global_position);var pl:=0;for x in f.platt:if x:pl+=1
 		ki.tempo=(lerpf([15.0,18.0,19.5][Einstellungen.schwer],10.0,clampf((e-12.0)/60.0,0,1))-pl*2.5) if e<95.0 else 4.0;if e<7.0:f.leben-=.05*2.0
 		if t>80.0:f.leben-=.05*1.2
 		if ki.fertig or ki.ri>=ki.route.size()-1:ki.fertig=false;ki.route=Spiel.auftraege.g._fluchtweg(14,[13,12,17,16,11,6,1,2,7,8,13]);ki.ri=0
 		if au.leben<=5.0:au.leben=5.0
 		if e>240.0:a.scheitere("Vesna ist entkommen.");return 0
-	h().fortschritt_=-1.0;ki.queue_free();f.steuern(0,0,true);f.verkehr={};f.linear_velocity*=.2;Ton.musik("");if not await a.warte(1.5):return 0
+	h().fortschritt_=-1.0;if is_instance_valid(ki):ki.queue_free()
+	f.steuern(0,0,true);f.verkehr={};f.linear_velocity*=.2;Ton.musik("");if not await a.warte(1.5):return 0
 	Spiel.auto_gesperrt=false;if not await a.zeitsprung(5.2,"Kurz darauf",b(226,-88),-1.57):return 0
 	var ve:=a.person("Vesna Rolvering",b(222,-88),1.57,"nervoes");var t2:=a.person("Wachtmeisterin Tietje",b(222.6,-86),1.9,"stehen1")
 	if not await a.gespraech(ve,[["Vesna Rolvering","Ein Anruf, Reents, und ich bin in einer Stunde draußen."],["Wachtmeisterin Tietje","Das Telefon ist kaputt. Schon länger. Eine Schande."],[ICH,"Ein Jammer."]]):return 0
