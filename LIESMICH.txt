@@ -1,5 +1,5 @@
 ﻿HAVERSUND
-Version 0.5
+Version 0.6
 
 Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
 
@@ -34,6 +34,7 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    Schießen                  ZR                       linke Maustaste
    Schleichen                L                        C
    Rolle                     R                        X
+   Tauchen (im Wasser)       L ab, B auf              C ab, Leertaste auf
    Kamera nach vorn          rechten Stick drücken    V
    Nachladen                 Steuerkreuz links        R
    Waffe wechseln            Steuerkreuz rechts       Tab
@@ -105,6 +106,12 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    Goldene Zeichen führen die Geschichte weiter. Nach dem ersten Teil sind
    oft mehrere gleichzeitig offen, und deine Antworten ändern, was kommt.
    Hafenleute, Stadtwache, Nordlinie und Zeitung merken sich alles.
+   Nach dem zweiten Teil wartet Swantje an der Kaimauer. Abends stehen
+   manchmal Freunde am Kai, an der Wache oder vor der Zeitung. Hingehen
+   lohnt sich: Wer Freunde hat, ist in der Sturmnacht nicht allein.
+
+   Beim Tauchen zeigt der Balken oben die Luft. Mit mehr Ausdauer reicht
+   sie länger.
 
    An Kreidetafeln vor vier Läden kannst du das Geschäft kaufen. Es bringt
    jeden Tag Taler. Ruft die Aushilfe an, fahr schnell hin.

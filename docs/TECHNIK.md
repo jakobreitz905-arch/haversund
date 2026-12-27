@@ -33,6 +33,9 @@ Die wichtigsten Skripte:
 | `szenen.gd`, `gerede.gd` | feste Straßenszenen und Gespräche der Passanten |
 | `ereignisse.gd` | zufällige Ereignisse in der Nähe |
 | `neben.gd`, `nebenakte.gd` | Auftraggeber und Ablauf der 14 Nebenaufträge |
+| `kapitel.gd`, `zwischenspiel.gd`, `kaltes_wasser.gd`, `freunde.gd` | zweiter Teil, Zwischenspiele, dritter Teil, freiwillige Abende; jede Datei erbt von der davor, die Listen stehen oben |
+| `folgen.gd` | gemerkte Entscheidungen, Ruf, Anrufe, Gerede |
+| `kleidung.gd` | Farben von Stoff und Haar |
 | `radler.gd`, `fahrrad.gd` | Radfahrer im Verkehr und das eigene Fahrrad |
 | `tier.gd`, `fauna.gd` | Tiere und Vögel |
 | `rucksack.gd`, `ablage.gd` | Vorräte der Spielfigur; Spielstände absturzsicher schreiben und lesen |
@@ -89,12 +92,17 @@ werkzeuge/skripte/zeichenzeit.sh                   # Zeichenzeit an zehn Orten v
 werkzeuge/skripte/ausgabe.sh Haversund-Mac.zip     # Mac-App erzeugen
 godot --headless --path . -s werkzeuge/kleider_messen.gd   # Hautton und Stoffhelligkeit der wählbaren Figuren -> daten/kleider.json
 godot --path . res://test/skript.tscn -- werkzeuge/bilder_machen.gd   # Bilder für Inventar und Läden (braucht Grafik)
+werkzeuge/skripte/film.sh sprung                   # Bilderfolge einer Bewegung (Liste der Szenen im Skript)
+werkzeuge/skripte/portraet.sh a 11 "Female_Adult_04%b04a2a:stehen1:0:.3"   # Nahaufnahme, hier mit gefärbtem Haar
+godot --headless --path . -s werkzeuge/figuren_schatten.gd   # Verschattung, Augen- und Haarmasken der Figuren; nach figuren.gd immer laufen lassen
 werkzeuge/skripte/packen.sh <eingang.zip> <ziel.zip>   # dichter packen, falls die Zip zum Verschicken zu groß ist
 # noch kleiner: Ordner entpacken und mit "tar -cf - Haversund | xz -T0 -6" packen; der Mac entpackt .tar.xz per Doppelklick
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
-Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd puppe hechten koennen besitz fuesse abbruch`. `neben` spielt auch die Kapitel des zweiten Teils: `NEBEN=h1,h7` wählt aus, `WAHL=0,2` gibt die Antworten vor (der Reihe nach), `MERKE=pakt,beweis` setzt frühere Entscheidungen, `WERT=hafen:3,wache:-4` den Ruf für `ereignisse_ganz`
+Teile der Prüfung: `gang stolpern ausstieg_wasser bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd puppe hechten koennen besitz fuesse abbruch`. `neben` spielt auch die Kapitel des zweiten Teils: `NEBEN=h1,h7` wählt aus, `WAHL=0,2` gibt die Antworten vor (der Reihe nach), `MERKE=pakt,beweis` setzt frühere Entscheidungen, `WERT=hafen:3,wache:-4` den Ruf für `ereignisse_ganz`
+
+`gang` misst jede Grundbewegung: größter Sprung eines Gelenks je Bild und wie weit der Standfuß rutscht. Unter 20 Grad und 60 cm/s wirkt es flüssig (Schlag und Rolle dürfen mehr).
 
 `neben` spielt alle 14 Nebenaufträge durch (`NEBEN="rennen,post"` wählt einzelne aus), `ereignisse_ganz` alle zehn Ereignisse.
 

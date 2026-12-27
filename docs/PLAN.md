@@ -1,6 +1,6 @@
 # Haversund: Plan und Stand
 
-Stand: 27. Dezember 2026, Version 0.3 in Arbeit
+Stand: 27. Dezember 2026, Version 0.6
 
 **Kurz gesagt:** ein eigenes 3D-Open-World-Actionspiel in einer nordischen Hafenstadt. Mika Reents kommt nach Hause, weil Onkel Jonte verschwunden ist. Der Leuchtturm ist dunkel, und jemand verdient daran.
 
@@ -32,6 +32,8 @@ Du hast mir erlaubt, alle Etappen am Stück zu bauen. Einen Zwischenstand hast d
 | 7 | Lebendige Stadt, Straßenszenen, Nebenaufträge, Grafikstufe „Sehr hoch“ | ja | offen |
 | 8 | Rucksack, Kartenrand, Stimmung, Sprechstimmen, Autos mit Schäden und Verfolgungsjagden | ja | offen |
 | 9 | Echter Autoinnenraum, Fallphysik im Kampf, zweiter Teil der Geschichte mit Entscheidungen und drei Enden, Ruf, Läden | ja | offen |
+| 10 | Ruf, Läden, Fähigkeiten, Ausrüstung, eigene Autos, Aussehen | ja | offen |
+| 11 | Neue Bewegungen und Personen, Tauchen, dritter Teil der Geschichte, Abende mit Freunden | ja | offen |
 
 ## Die Stadt
 
@@ -122,9 +124,34 @@ Schon in Teil 1 zählen Entscheidungen: was aus Siggi, dem Dieb, wird und was mi
 
 Nach dem Schluss hat jedes Ende sein eigenes Nachspiel: „Erster Arbeitstag“ (Genossenschaft), „Der letzte Umschlag“ (Wache, mit Ermittlung) oder „Stuhl mit Aussicht“ (Nordlinie, mit einer letzten Gelegenheit zur Umkehr).
 
+## Dritter Teil: Kaltes Wasser
+
+Er beginnt nach jedem der drei Nachspiele. Swantjes Vater ist mit der „Swantje Marie“ auf die Mole gelaufen, aber nicht, weil das Feuer aus war.
+
+| Kapitel | Öffnet sich nach | Was davon abhängt |
+|---|---|---|
+| Sechs Meter tief | Nachspiel | Tauchgang zum Wrack; wer das Logbuch bekommt |
+| Die andere Lampe | Sechs Meter tief | belauschen oder kämpfen; Lampe mitnehmen, zerstören oder präparieren |
+| Harms hält Kurs | Sechs Meter tief | wen du bei der Bürgermeisterwahl unterstützt (auch dich selbst); Plakate und Rede |
+| Der Mann mit dem Knie | Die andere Lampe | wem Pohl seine Aussage macht |
+| Nacht der Stimmen | beide davor | gestohlene Wahlurne: abliefern, fälschen oder versenken |
+| Feuer an, Feuer aus | Nacht der Stimmen | Schiff retten oder Harms stellen; mit Freunden geht beides |
+
+Wer am Ende regiert, wird aus Ruf, Rede, Beweisen und Urne gerechnet. Es gibt vier mögliche Bürgermeister, und die Preise, das Gerede und die Tageseinnahmen richten sich danach.
+
+**Abende mit Freunden** (freiwillig): Angeln mit Hauke, Streife mit Tietje, die Schlagzeile mit Inken, die Glocke mit Swantje. Hauke und Tietje helfen dafür in der Sturmnacht.
+
 **Ruf:** Hafenleute, Stadtwache, Nordlinie und Bote merken sich, was du tust. Davon hängen Ladenpreise, Gerede auf der Straße, Schlagzeilen, Anrufe, Kontrollen, die Dauer der Fahndung und Hinterhalte ab.
 
 **Besitz:** Vier Läden kann man kaufen, ausbauen und bei Überfällen verteidigen. Sie bringen jeden Tag Taler.
+
+## Bewegung und Personen (Version 0.6)
+
+- **Laufen, Drehen, Springen, Schleichen** sind neu: Füße bleiben beim Auftreten stehen, der Körper dreht mit Schwung, jeder Haltungswechsel gleitet
+- **Autotüren** gehen auf und zu, die Figur steigt sichtbar ein und aus; besetzte Wagen: erst Tür auf, dann Fahrer heraus
+- **Waffen** werden mit beiden Händen gehalten, die Flinte an der Schulter
+- **Tauchen** überall im tiefen Wasser, mit Luftvorrat, Lichtspiel und gedämpftem Ton
+- **Personen:** Haut mit Poren und weichem Licht, feuchte Augen, Strähnen im Haar, Stoffstruktur, Verschattung an Kinn, Kragen und Achseln; 31 wichtige Gesichter in doppelter Auflösung
 
 ## Ausrüstung und Figur
 
