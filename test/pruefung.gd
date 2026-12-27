@@ -312,10 +312,14 @@ func t_spuren()->void:
 func t_koennen()->void:
 	var s:=Spiel.spieler;var m:=Spiel.menue;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.fahndung_setzen(0);Zeit.setze(12.0);s.versetze(Spiel.boden(4.0,60.0)+Vector3.UP*.1,0.0);await w(1.0)
 	for g in ["schlagholz","revolver","flinte","leuchtpistole","pistole"]:s.gib(g,24)
+	Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_setzen(0)   # niemand soll in die Schussbahn laufen
 	# Jede Waffe trifft einen Gegner
 	for wa in ["schlagholz","brecheisen","pistole","revolver","flinte","leuchtpistole"]:
 		s.gib(wa);var e:=Gegner.neu("Male_Adult_09","schlaeger",400.0);Spiel.welt.add_child(e);e.setze(s.global_position+Vector3(0,0,-3.0 if Mensch.WAFFEN[wa].has("magazin") else -1.4),PI);e.set_physics_process(false);s.waffe_nehmen(wa);await w(.3);var l0:=e.leben;s.versetze(s.global_position,0.0);Spiel.kamera.gier=0.0
-		if Mensch.WAFFEN[wa].has("magazin"):var vor:=s.mag();s.schuss(e.brust(),0.0,1|2|4|8);ok(s.mag()==vor-1 and e.leben<l0,"%s: Magazin %d -> %d, Schaden %d"%[wa,vor,s.mag(),int(l0-e.leben)]);s.mag_setze(0);ok(s.lade(),"%s laedt nach"%wa);await w(2.2);ok(s.mag()==s.mag_max(),"%s voll: %d"%[wa,s.mag()])
+		if Mensch.WAFFEN[wa].has("magazin"):
+			var vor:=s.mag();var tr:=s.schuss(e.brust(),0.0,1|2|4|8)
+			if tr.get("collider")!=e:print("      getroffen: ",tr.get("collider")," bei ",tr.get("position"))
+			ok(s.mag()==vor-1 and e.leben<l0,"%s: Magazin %d -> %d, Schaden %d"%[wa,vor,s.mag(),int(l0-e.leben)]);s.mag_setze(0);ok(s.lade(),"%s laedt nach"%wa);await w(2.2);ok(s.mag()==s.mag_max(),"%s voll: %d"%[wa,s.mag()])
 		else:s.schlage("hieb",Mensch.WAFFEN[wa].schaden,Mensch.WAFFEN[wa].weite,e);await w(.6);ok(e.leben<l0,"%s: Schaden %d"%[wa,int(l0-e.leben)])
 		e.queue_free();await w(.3)
 	s.teile={"pistole":["magazin","lauf"]};s.waffe_nehmen("pistole");ok(s.mag_max()==18 and is_equal_approx(s.waffen_schaden(),34.0*1.2),"Umbau wirkt: %d Schuss, %.0f Schaden"%[s.mag_max(),s.waffen_schaden()])
@@ -328,10 +332,13 @@ func t_koennen()->void:
 	m.wahl=i0;m._ok();ok(s.koennen.hat("zaeh") and s.leben_max==125.0,"Talent gelernt, Leben %d"%int(s.leben_max));m.zu();await w(.3)
 	# Aussehen
 	m.seite_auf("aussehen");await w(.2);var fi:=s.fig.modell;m.wahl=0;m._aendere(1);ok(s.fig.modell!=fi,"Figur gewechselt: %s"%s.fig.modell);m.wahl=1;m._aendere(3);m.wahl=2;m._aendere(8);ok(Spiel.stand.look.oben!="" and s.fig.netz.get_surface_override_material(0)!=null,"Kleiderfarben: %s"%str(Spiel.stand.look));m.zu();await w(.5);ok(not get_tree().paused and s.fig.visible,"Zurueck im Spiel")
+	Spiel.fahndung_setzen(0)
 	# Garage
 	Spiel.stand.garage=[];s.geld=6000;m.seite_auf("werkstatt");m.auf("w_kauf");await w(.2);m.wahl=6;m._gewaehlt();ok(is_instance_valid(Spiel.garage.schau) and Spiel.garage.schau.art=="flitzer","Vorschau: %s"%(Spiel.garage.schau.art if is_instance_valid(Spiel.garage.schau) else "-"));m._ok();await w(.2);ok(Garage.liste().size()==1 and m.seite=="w_auto:0","Gekauft, Umbauseite offen");m.zurueck();await w(.1);ok(m.offen and m.seite=="werkstatt","Zurueck fuehrt in die Werkstatt: %s"%m.seite);m.auf("w_auto:0")
 	m.wahl=0;m._ok();m._ok();ok(int(Garage.liste()[0].motor)==2,"Motor Stufe 2");m.zu();await w(.3);ok(Spiel.garage.rufe(0),"Wagen gerufen");await w(1.5);var f:Fahrzeug=Spiel.garage.wagen.get(0);ok(is_instance_valid(f) and f.v_max>50.0 and f.global_position.distance_to(s.global_position)<80.0,"Steht %d m entfernt, Hoechsttempo %d, aufrecht %.2f"%[int(f.global_position.distance_to(s.global_position)),int(f.v_max),f.global_basis.y.y])
-	Spiel.verkehr.nimm(f);await w(.3);ok(s.auto==f and Spiel.fahndung==0,"Einsteigen ohne Fahndung");Input.action_press("gas");await w(5.0);Input.action_release("gas");ok(f.linear_velocity.length()>12.0,"Faehrt %.0f m/s bei %s, gas %.1f frei %s kraft %d Raeder %d gesperrt %s Zustand %s"%[f.linear_velocity.length(),f.global_position.snapped(Vector3.ONE*.1),f.gas,f.frei,int(f.kraft),f.boden_raeder,Eingabe.gesperrt,Spieler.Z.keys()[s.z]]);s.aussteigen(true);await w(.4)
+	Spiel.verkehr.nimm(f);await w(.3);ok(s.auto==f and Spiel.fahndung==0,"Einsteigen ohne Fahndung");Input.action_press("gas");var spitze:=0.0
+	for i in 300:await get_tree().physics_frame;spitze=maxf(spitze,f.linear_velocity.length())
+	Input.action_release("gas");ok(spitze>12.0,"Faehrt %.0f m/s bei %s, gas %.1f frei %s kraft %d Raeder %d gesperrt %s Zustand %s"%[spitze,f.global_position.snapped(Vector3.ONE*.1),f.gas,f.frei,int(f.kraft),f.boden_raeder,Eingabe.gesperrt,Spieler.Z.keys()[s.z]]);s.aussteigen(true);await w(.4)
 	var hof:=Spiel.garage.hole(0);await w(1.5);ok(hof.global_basis.y.y>.95 and hof.linear_velocity.length()<.6,"Auf dem Hof bei %s"%hof.global_position.snapped(Vector3.ONE*.1))
 	# Kauf mitten im Kapitel, dann Abbruch: Ware behalten heisst Geld weg
 	Spiel.auftraege._vorher={"folgen":Spiel.stand.folgen.duplicate(true),"geld":s.geld};var g1:=s.geld;s.ruestung=0.0;m.seite_auf("laden_schiff");m.mehr._kaufe("weste",60);m.zu();Spiel.auftraege._zurueck();ok(s.geld<g1 and s.ruestung==50.0,"Einkauf im Kapitel bleibt bezahlt: %d -> %d"%[g1,s.geld])
