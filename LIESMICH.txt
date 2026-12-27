@@ -37,7 +37,8 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    Kamera nach vorn          rechten Stick drücken    V
    Nachladen                 Steuerkreuz links        R
    Waffe wechseln            Steuerkreuz rechts       Tab
-   Kaffee trinken (heilt)    Steuerkreuz oben         H
+   Stärkung nehmen (heilt)   Steuerkreuz oben         H
+   Rucksack öffnen           im Pausenmenü            I
    Taschenlampe, Licht       Steuerkreuz unten        L
    Karte                     -                        M
    Pause                     +                        Esc
@@ -47,6 +48,8 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    Bremse, rückwärts         ZL                       S
    Handbremse                B oder R                 Leertaste
    Hupe                      linken Stick drücken     G
+   Mit der Pistole zielen    L halten                 rechte Maustaste
+   Schießen                  Y                        linke Maustaste
    Aussteigen                A                        E
 
    Auf dem Fahrrad

@@ -268,7 +268,7 @@ func t_ereignisse()->void:
 ## Ereignisse bis zum Ende spielen: zum Ziel springen, Knopf druecken, bei Fragen die erste Antwort nehmen
 func t_ereignisse_ganz()->void:
 	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
-	for n in OS.get_environment("EREIGNISSE").split(","):
+	for n:String in (OS.get_environment("EREIGNISSE").split(",") if OS.get_environment("EREIGNISSE")!="" else PackedStringArray(["taschendieb","panne","tourist","streit","ueber_bord","boerse","hund","notarzt","jagd","wettlauf"])):
 		Zeit.setze(14.0,0.0,.3,0.0);var da:=false;var g0:=s.geld;var h0:=int(Spiel.stand.get("ansehen",0));Spiel.fahndung_setzen(0)
 		for o in [Vector2(0,60),Vector2(-20,-150),Vector2(20,180),Vector2(-20,-40),Vector2(60,186)]:
 			s.versetze(Spiel.boden(o.x,o.y)+Vector3.UP*.1,0.0);await w(1.0);e.starte(n);await w(1.0);da=e.akt==n
@@ -314,7 +314,7 @@ func _kapsel(o:Vector3)->PhysicsShapeQueryParameters3D:
 ## Nebenauftraege ganz durchspielen (NEBEN="id,id"): Wege werden abgekuerzt, alles andere laeuft ueber echte Eingaben
 func t_neben()->void:
 	var s:=Spiel.spieler;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();var af:=Spiel.auftraege;var h:=Spiel.hud
-	for id in OS.get_environment("NEBEN").split(","):
+	for id:String in (OS.get_environment("NEBEN").split(",") if OS.get_environment("NEBEN")!="" else PackedStringArray(Nebenakte.LISTE.map(func(x:Dictionary)->String:return x.id))):
 		var q:=Spiel.neben.finde(id);Spiel.stand.auftrag=int(q.get("bis_auftrag",8));if id=="licht" and OS.get_environment("DUNKEL")!="":Spiel.stand.auftrag=3
 		s.geld=100;s.leben=100.0;Zeit.setze(fposmod(maxf(float(q.von)+1.0,minf(12.0,float(q.bis)-2.0)),24.0),0.0,.2,0.0);Spiel.fahndung_setzen(0);var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*1.5;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);Spiel.kamera.gier=d+PI;await w(2.4);tipp("aktion");await w(.4)
 		var lief:=af.aktiv;var t0:=0.0;var weg:=PackedVector3Array();var schritte:={};var n:=0;var st:=0.0;var probe:=0.0;var bild:=""
