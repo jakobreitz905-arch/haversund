@@ -95,9 +95,12 @@ vec3 ort_spiegel(Ort o,vec3 r,float rauh){
 	vec3 haus=amb_haus.rgb*(.55+.45*o.sicht)+o.lampen*.10+vec3(1.0,.62,.30)*tages.z*.10*(1.0-s);
 	return mix(haus,him,s*mix(1.0,o.sicht,rauh));
 }
+// Farbe des Wassers rundum, wenn die Kamera untergetaucht ist: oben heller, in der Tiefe dunkler
+vec3 unter_wasser(vec3 r,float y){vec3 h=himmel_farbe(vec3(.2,.95,.2));float l=dot(h,vec3(.33));l=l/(1.0+l*1.6);return vec3(.07,.55,.56)*l*(.40+.60*smoothstep(-.4,.95,r.y))*exp(y*.13);}
 // Dunst mit Sonnenschein
 vec4 nebel(vec3 p,vec3 cam){
 	vec3 d=p-cam;float l=length(d);vec3 r=d/max(l,1e-3);
+	if(cam.y<0.0)return vec4(unter_wasser(r,cam.y),1.0-exp(-l*(.085+.012*clamp(-p.y,0.0,6.0))));
 	float hm=max((p.y+cam.y)*.5,0.0);float t=nebel_wert.x*l*exp(-hm/nebel_wert.y);
 	float a=1.0-exp(-t);vec3 c=himmel_farbe(normalize(vec3(r.x,max(r.y,.02)+.05,r.z)));c=c/(1.0+dot(c,vec3(.33))*2.2);
 	return vec4(c*.92,clamp(a,0.0,.985));

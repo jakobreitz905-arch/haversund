@@ -33,6 +33,11 @@ func lauf(nn:Node)->void:
 				"satz":Input.action_press("vor");Input.action_press("rennen");await takte(40);Input.action_press("springen");await folge(16,4,kam)
 				"wende":
 					Input.action_press("vor");Input.action_press("rennen");await takte(40);Input.action_release("vor");Input.action_press("zurueck");await folge(16,3,kam)
+		"tauchen":
+			Eingabe.controller=false;var w0:=Szenen.WRACK+Vector3(7.5,4.9,7.0);s.versetze(w0,.75);await takte(30);Spiel.kamera.neig=-.35
+			Input.action_press("ducken");await takte(50);Input.action_release("ducken");Input.action_press("vor");await folge(6,16,func()->void:pass)
+			Input.action_release("vor");await folge(6,8,func()->void:var o:=s.global_position;Spiel.kamera.zeige(o+Vector3(4.2,.6,-2.2),o+Vector3(0,1.0,0),50.0))
+			print("tiefe %.2f luft %.1f taucht %s"%[s.global_position.y,s.luft,s.taucht])
 		"gehsteig":
 			var p:=Passant.neu("Male_Adult_01");Spiel.leute.add_child(p);Spiel.leute.leute.append(p);var o:=Spiel.boden(3.05,40);p.setze(o,0.0);p.steh("stehen1");s.versetze(o+Vector3(0,.1,3.4),0.0);await n.get_tree().create_timer(1.2).timeout
 			Spiel.kamera.zeige(o+Vector3(1.3,.7,-1.9),o+Vector3(0,.55,0),40.0);await takte(20);await knips()

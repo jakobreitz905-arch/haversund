@@ -34,6 +34,16 @@ func _ready()->void:
 	_leiser=AudioEffectAmplify.new();AudioServer.add_bus_effect(AudioServer.get_bus_index("Musik"),_leiser)
 # ---- Raumklang: Hall je nach Ort, gedaempfte Aussenwelt in Raeumen, Musik macht Gespraechen Platz --------
 const OFFEN:=18000.0
+var _wasser_f:Array[AudioEffectLowPassFilter]=[]
+## Unter Wasser klingt alles dumpf
+func unter_wasser(ja:bool)->void:
+	if _wasser_f.is_empty():
+		if not ja:return
+		for b in ["Umgebung","Effekte","Stimmen","Musik"]:var f:=AudioEffectLowPassFilter.new();f.cutoff_hz=420.0 if b!="Musik" else 900.0;AudioServer.add_bus_effect(AudioServer.get_bus_index(b),f);_wasser_f.append(f)
+	var i:=0
+	for b in ["Umgebung","Effekte","Stimmen","Musik"]:
+		var n:=AudioServer.get_bus_index(b);for k in AudioServer.get_bus_effect_count(n):if AudioServer.get_bus_effect(n,k)==_wasser_f[i]:AudioServer.set_bus_effect_enabled(n,k,ja)
+		i+=1
 ## Raum: [Groesse, Daempfung, Hallanteil]
 const HALL:={"kirche":[.92,.25,.34],"halle7":[.78,.35,.26],"fischhalle":[.72,.40,.22],"museum":[.55,.45,.16],"":[.30,.75,.07]}
 var _hall:AudioEffectReverb;var _dumpf:AudioEffectLowPassFilter;var _leiser:AudioEffectAmplify;var _hall_t:=0.0;var _hall_soll:Array=[.3,.8,0.0]

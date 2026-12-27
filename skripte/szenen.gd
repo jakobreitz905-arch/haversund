@@ -10,7 +10,17 @@ const LISTE:=[["akkordeon",10.0,185.3,15.5,22.5,1.0,72.0],["gitarre",9.5,-41.0,1
 var alle:Array=[];var _t:=0.0;var boote:Array=[]
 func _ready()->void:
 	for x in LISTE:alle.append({"n":x[0],"p":_ort(x),"von":x[3],"bis":x[4],"w":x[5],"r":x[6],"da":false,"leute":[],"dinge":[],"punkte":[],"d":0.0,"t":0.0,"takt":Callable(),"nr":alle.size(),"schluss":false})
-	_boote()
+	_boote();_wrack()
+## Das Wrack der „Swantje Marie“ liegt seit drei Jahren vor der Mole, sechs Meter tief
+const WRACK:=Vector3(-72.0,-6.0,338.0)
+func _wrack()->void:
+	var k:=Node3D.new();k.name="Wrack";add_child(k);k.global_position=WRACK
+	var d:=func(n:String,p:Vector3,r:Vector3,s:=1.0)->void:var m:=Requisit.mesh(n,60.0);k.add_child(m);m.position=p;m.rotation=r;m.scale=Vector3.ONE*s
+	d.call("kutter2",Vector3(0,.75,0),Vector3(.62,.35,.10),1.0)
+	for x in [["kiste2",3.2,.1,3.4,.4],["fischkiste1",-2.6,.0,4.2,1.1],["fischkiste0",-4.4,.05,3.1,2.2],["reuse",5.6,.0,2.2,.7],["tau",1.0,.0,5.1,.0],["stahlfass1",-6.3,.2,2.0,1.4]]:d.call(x[0],Vector3(x[1],x[2],x[3]),Vector3(.18,x[4],.12))
+	var z_:=RandomNumberGenerator.new();z_.seed=7
+	for i in 26:var w:=z_.randf()*TAU;var e:=z_.randf_range(5.0,17.0);d.call("felsen" if i%5==0 else "schilf",Vector3(cos(w)*e,-.15,sin(w)*e),Vector3(z_.randf_range(-.1,.1),z_.randf()*TAU,z_.randf_range(-.1,.1)),z_.randf_range(.5,1.1) if i%5==0 else z_.randf_range(1.0,1.9))
+	var sb:=StaticBody3D.new();sb.collision_layer=1;sb.collision_mask=0;var c:=CollisionShape3D.new();var bx:=BoxShape3D.new();bx.size=Vector3(9.0,2.4,3.0);c.shape=bx;c.rotation=Vector3(.62,.35,.10);c.position=Vector3(0,1.0,0);sb.add_child(c);k.add_child(sb)
 func _ort(x:Array)->Vector3:
 	if x[0] in ["schach","feuer"]:var p:=Spiel.ort("szene",x[0],int(x[1]));return p
 	return Vector3(x[1],Spiel.fauna._hoehe(x[1],x[2]),x[2])

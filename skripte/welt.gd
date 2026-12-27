@@ -71,6 +71,13 @@ func sichtweite(f:float)->void:
 	if uebergang:uebergang.weiten(f,float(Einstellungen.wert("fein")))
 func _wasser()->void:
 	var m:=MeshInstance3D.new();var p:=PlaneMesh.new();p.size=Vector2(5200,2600);p.subdivide_width=40;p.subdivide_depth=20;m.mesh=p;m.position=Vector3(0,0,2600/2.0+168);m.material_override=load(S+"m_wasser.tres");m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.name="Meer";add_child(m)
+	_grund=MeshInstance3D.new();var q:=PlaneMesh.new();q.size=Vector2(150,150);q.subdivide_width=74;q.subdivide_depth=74;_grund.mesh=q;var gm:=ShaderMaterial.new();gm.shader=load("res://shader/grund.gdshader");_grund.material_override=gm
+	_grund.custom_aabb=AABB(Vector3(-75,-12,-75),Vector3(150,16,150));_grund.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;_grund.visible=false;_grund.name="Meeresgrund";add_child(_grund)
+var _grund:MeshInstance3D
+## Der Meeresgrund ist nur da, wenn die Kamera untergetaucht ist
+func _grund_takt()->void:
+	if _grund==null or kamera_nah==null:return
+	var p:=kamera_nah.global_position;var u:=p.y<.4 and p.z>150.0;_grund.visible=u;if u:_grund.global_position=Vector3(snappedf(p.x,2.0),0.0,snappedf(p.z,2.0))
 func _raeume()->void:
 	for r in daten.raeume:
 		for reg in regionen:
@@ -165,7 +172,7 @@ func boden_y(x:float,z:float)->float:
 ## Bodenart: 0 Natur 1 Fahrbahn 2 Gehweg 3 Gasse 4 Markt 5 Hof 6 Kai 7 Wasser 8 Strand 9 Haus 10 Promenade 11 Weg 12 Mole 13 Park
 func bodenart(x:float,z:float)->int:return int(round(art.get_pixel(clampi(int(x+512),0,1023),clampi(int(z+512),0,1023)).r*255.0))
 func _process(dt:float)->void:
-	_lt-=dt
+	_grund_takt();_lt-=dt
 	if _lt<=0.0 and bereit and kamera_nah:_lt=.2;lampen_neu(kamera_nah.global_position)
 var licht_nah:=0.0 # Summe des Lampenlichts am Ort der Kamera, fuer die Augenanpassung
 func lampen_neu(p:Vector3)->void:

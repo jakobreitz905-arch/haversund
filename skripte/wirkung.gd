@@ -5,7 +5,7 @@ var _weich:GradientTexture2D;var _mat:={}
 func _ready()->void:
 	_weich=GradientTexture2D.new();_weich.width=64;_weich.height=64;_weich.fill=GradientTexture2D.FILL_RADIAL;_weich.fill_from=Vector2(.5,.5);_weich.fill_to=Vector2(.5,0.0);var g:=Gradient.new();g.set_color(0,Color(1,1,1,1));g.set_color(1,Color(1,1,1,0));g.add_point(.45,Color(1,1,1,.55));_weich.gradient=g
 	_licht=OmniLight3D.new();_licht.omni_range=7.0;_licht.visible=false;_licht.light_color=Color(1,.72,.38);_licht.shadow_enabled=false;add_child(_licht)
-	_bau("splitter",16,.8,Vector2(1.6,4.2),55.0,-9.8,.045,false,4);_bau("qualm",22,2.6,Vector2(1.0,3.4),70.0,1.1,1.15,false,2);_bau("feuer",26,.75,Vector2(2.5,7.5),80.0,1.0,.75,true,2);_bau("pfuetze",9,.42,Vector2(.7,1.9),52.0,-9.8,.032,false,4);_bau("atem",5,1.2,Vector2(.18,.42),14.0,.12,.13,false,3);_bau("funken",14,.35,Vector2(2.0,5.0),40.0,-9.0,.022,true,4);_bau("staub",9,.9,Vector2(.4,1.4),35.0,.3,.22,false,4);_bau("rauch",6,1.3,Vector2(.2,.7),20.0,.5,.16,false,4);_bau("spritzer",22,.7,Vector2(1.6,3.8),32.0,-9.8,.055,false,4);_bau("stoss",6,.22,Vector2(.3,1.0),180.0,0.0,.10,false,3)
+	_bau("splitter",16,.8,Vector2(1.6,4.2),55.0,-9.8,.045,false,4);_bau("qualm",22,2.6,Vector2(1.0,3.4),70.0,1.1,1.15,false,2);_bau("feuer",26,.75,Vector2(2.5,7.5),80.0,1.0,.75,true,2);_bau("pfuetze",9,.42,Vector2(.7,1.9),52.0,-9.8,.032,false,4);_bau("atem",5,1.2,Vector2(.18,.42),14.0,.12,.13,false,3);_bau("funken",14,.35,Vector2(2.0,5.0),40.0,-9.0,.022,true,4);_bau("blasen",12,1.9,Vector2(.25,.9),34.0,.9,.055,false,6);_bau("staub",9,.9,Vector2(.4,1.4),35.0,.3,.22,false,4);_bau("rauch",6,1.3,Vector2(.2,.7),20.0,.5,.16,false,4);_bau("spritzer",22,.7,Vector2(1.6,3.8),32.0,-9.8,.055,false,4);_bau("stoss",6,.22,Vector2(.3,1.0),180.0,0.0,.10,false,3)
 	for i in 26:
 		var d:=Decal.new();d.size=Vector3(.09,.12,.09);d.texture_albedo=_weich;d.modulate=Color(.03,.03,.03);d.albedo_mix=.95;d.visible=false;d.distance_fade_enabled=true;d.distance_fade_begin=18.0;d.distance_fade_length=8.0;add_child(d);_loch.append(d)
 	for i in 6:
@@ -38,6 +38,7 @@ func stoss(ort:Vector3)->void:_los("stoss",ort,Vector3.UP,Color(.9,.88,.84,.35),
 func staub(ort:Vector3,n:Vector3=Vector3.UP)->void:_los("staub",ort,n,Color(.66,.60,.52,.5),.42)
 func rauch(ort:Vector3)->void:_los("rauch",ort,Vector3.UP,Color(.30,.30,.32,.5),.35)
 func spritzer(ort:Vector3,s:float)->void:_los("spritzer",ort,Vector3.UP,Color(.85,.92,1.0,.6*clampf(s+.3,0,1)),.55)
+func blasen(ort:Vector3,s:=1.0)->void:_los("blasen",ort,Vector3.UP,Color(.80,.96,1.0,.75*s),.5)
 func einschlag(ort:Vector3,n:Vector3)->void:
 	staub(ort+n*.03,n);if randf()<.35:funken(ort,n)
 	var d:=_loch[_li];_li=(_li+1)%_loch.size();d.global_position=ort;d.global_basis=Basis(Quaternion(Vector3.UP,n)) if absf(n.dot(Vector3.UP))<.999 else Basis();d.visible=true

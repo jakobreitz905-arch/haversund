@@ -37,7 +37,7 @@ func _traege(s:Skeleton3D,dt:float)->void:
 	var p:=s.get_bone_pose_position(_tk[0]);if w>.001:p+=_tpos_ab*w;s.set_bone_pose_position(_tk[0],p)
 	_tpos=p
 # ---- Atem, Gewicht und Federn ----------------------------------------------------------
-var hocke:=0.0;var _ho:=0.0 # geduckter Gang: Huefte tief, Oberkoerper vor, Schritte wie beim Gehen
+var anschlag:=0.0;var _an:=0.0;var hocke:=0.0;var _ho:=0.0 # geduckter Gang: Huefte tief, Oberkoerper vor, Schritte wie beim Gehen
 var puste:=0.0;var _atem_t:=0.0;var _fed:=0.0;var _fed_v:=0.0;var in_luft:=false;var steht:=false;var _gew:=0.0
 ## Landung oder Aufsprung: Die Knie geben nach und federn zurueck
 func federe(tempo:float)->void:_fed_v-=clampf(tempo,0.0,11.0)*1.05
@@ -129,8 +129,15 @@ func _process_modification_with_delta(dt:float)->void:
 		var i:Array=_arm_i[key];_glied(s,i[0],i[1],i[2],z,Vector3(0,.5,-1.0) if bein_ else Vector3(-.5 if k=="L" else .5,-.8,.1),faust_menge)
 	_hm=lerpf(_hm,hand_menge,1.0-exp(-dt*14.0))
 	if hand_menge<=0.0 and _hm<.03 and _einzeln!="":_einzeln="";hand_bezug=null
+	_an=lerpf(_an,anschlag if ziel_menge>.02 else 0.0,1.0-exp(-dt*12.0))
+	if _an>.02 and ziel_ri!=Vector3.ZERO:   # lange Waffe an die Schulter ziehen, sonst reicht die linke Hand nicht an den Vorderschaft
+		if not _arm_i.has("R"):_arm_i["R"]=[s.find_bone("Bip01 R UpperArm"),s.find_bone("Bip01 R Forearm"),ihr]
+		var i:Array=_arm_i["R"];var soll:=(s.global_basis.inverse()*ziel_ri).normalized();_glied(s,i[0],i[1],i[2],s.get_bone_global_pose(i[0]).origin+soll*.30+Vector3(-.09,-.06,0),Vector3(.8,-1.0,.3),_an*ziel_menge)
+		var ist:=(s.get_bone_global_pose(ihr).basis*lauf_l).normalized();_drehe_global(s,ihr,Quaternion.IDENTITY.slerp(Quaternion(ist,soll),_an*ziel_menge))
 	if _hm>.02:
-		var inv:=s.global_transform.affine_inverse();if hand_bezug and is_instance_valid(hand_bezug):inv=inv*hand_bezug.global_transform
+		var inv:=s.global_transform.affine_inverse()
+		if hand_bezug and is_instance_valid(hand_bezug):   # Waffe in der rechten Hand: aus der Haltung dieses Bildes rechnen, nicht aus der des letzten
+			var gr:=hand_bezug.get_parent() as Node3D;inv=s.get_bone_global_pose(ihr)*gr.transform*hand_bezug.transform if _einzeln=="L" and gr and gr.get_parent() is BoneAttachment3D else inv*hand_bezug.global_transform
 		for x in [["L",hand_l,Vector3(-.6,-.9,.35)],["R",hand_r,Vector3(.6,-.9,.35)]]:
 			if _einzeln!="" and x[0]!=_einzeln:continue
 			if not _arm_i.has(x[0]):_arm_i[x[0]]=[s.find_bone("Bip01 %s UpperArm"%x[0]),s.find_bone("Bip01 %s Forearm"%x[0]),s.find_bone("Bip01 %s Hand"%x[0])]

@@ -22,6 +22,9 @@ void fragment(){
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.0)).xyz);vec3 rf=reflect(-v,n);rf.y=abs(rf.y);IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(ort_spiegel(o,rf,ROUGHNESS),1.0);
 	EMISSION=tages.z>.001?lampen_glanz(wpos,n,v,.17)*tages.z*(1.0-sch):vec3(0.0);
 	ALPHA=clamp(max(1.0-exp(-tiefe*1.5),f)+sch,0.0,1.0)*smoothstep(0.0,.05,tiefe);
+	if(v.y<0.0){   // von unten: heller Spiegel mit bewegtem Fenster zum Himmel
+		vec3 h=himmel_farbe(normalize(vec3(-v.x+s.x*1.4,max(-v.y,.05),-v.z+s.y*1.4)));float l=dot(h,vec3(.33));float fe=smoothstep(.50,.78,-v.y+(s.x+s.y)*.9);
+		ALBEDO=vec3(0.0);ROUGHNESS=1.0;SPECULAR=0.0;IRRADIANCE=vec4(0.0,0.0,0.0,1.0);RADIANCE=vec4(0.0,0.0,0.0,1.0);EMISSION=mix(vec3(.07,.50,.51)*l/(1.0+l*1.6),h/(1.0+l*1.2)*vec3(.62,.92,.92),fe);ALPHA=1.0;}
 	sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,dist));FOG=nebel(wpos,CAMERA_POSITION_WORLD);VORBELICHTET
 }
 #include "res://shader/licht.gdshaderinc"

@@ -94,6 +94,14 @@ void fragment(){BLENDEN
 	if(nass>.05&&oben>.5&&tages.z>.001)EMISSION=lampen_glanz(wpos,wn,wv,max(rau,.09))*tages.z*mix(.5,1.0,pf);
 	else if(met>.5||werte.w>.5)EMISSION=lampen_glanz(wpos,wn,wv,max(rau,.16))*tages.z;
 #endif
+#ifndef RAUM
+	if(wpos.y<-.35&&CAMERA_POSITION_WORLD.y<0.0){   // Alles Versunkene: Algen und wandernde Lichtnetze
+		vec2 q=wpos.xz;float t=wind_wert.z;vec4 sa=texture(rauschen,q*.21);
+		alb=mix(alb,vec3(.12,.17,.10),smoothstep(.35,.75,sa.g*.6+oben*.4)*.65);rau=.95;
+		float n1=texture(rauschen,q*.19+vec2(.020,.013)*t).r,n2=texture(rauschen,q*.23-vec2(.017,.021)*t+.37).r;float netz=pow(1.0-clamp(abs(n1-n2)*5.5,0.0,1.0),3.0)*exp(wpos.y*.10);
+		vec3 h=umgebung(vec3(0.0,1.0,0.0));Eu=h*vec3(.42,.95,.92)*(.50+.35*wn.y+2.2*netz*max(wn.y,0.0));L=vec3(0.0);EMISSION=vec3(0.0);
+	}
+#endif
 	alb/=1.0+max(max(alb.r,max(alb.g,alb.b))-.42,0.0)*.62;ALBEDO=clamp(alb,vec3(0.0),vec3(.92));ROUGHNESS=rau;METALLIC=met;SPECULAR=.5;AO=ao;AO_LIGHT_AFFECT=.35;
 	IRRADIANCE=vec4(Eu,1.0);RADIANCE=vec4(L*mix(1.0,ao,.7),1.0);
 	float dist=length(VERTEX);sonne_sicht=mix(1.0,sonne_frei(o),smoothstep(nebel_wert.w*.72,nebel_wert.w*.95,dist));

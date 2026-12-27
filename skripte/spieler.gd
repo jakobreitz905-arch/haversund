@@ -90,6 +90,7 @@ func _richtung()->Vector3:
 	var e:=Eingabe.lauf();if e.length()<.05:return Vector3.ZERO
 	var g:=kamera.gier;return Basis(Vector3.UP,g)*Vector3(e.x,0,e.y)
 func _physics_process(dt:float)->void:
+	if z!=Z.SCHWIMMEN and (taucht or _tauch_n!=0.0):_auftauchen();_tauch_n=0.0;fig.transform=Transform3D.IDENTITY
 	fig.koerper.fuss_menge=0.0;fig.koerper.fuss_halt=0.0;fig.koerper.in_luft=false;fig.koerper.hocke=0.0
 	if fig==null:return
 	unverwundbar=maxf(0.0,unverwundbar-dt);_heil+=dt;_abzug-=dt;_schlag_wunsch-=dt;lade_takt(dt);schlag_takt(dt,2|4);_kombi_t-=dt
@@ -212,7 +213,8 @@ func _anim(dt:float,h:Vector3)->void:
 	_unten=lerp_angle(_unten,dreh_unten,1.0-exp(-dt*9.0));fig.koerper.unten=_unten;k.hocke=geduckt if not (z==Z.DECKUNG and v<.3) else 0.0;fig.tempo_setzen(v,0.0 if k.hocke>0.0 else geduckt,rueck);fig.fern=1.0
 	_ziel_menge=move_toward(_ziel_menge,1.0 if zielt and schusswaffe() else 0.0,dt*6.0);fig.ziele(_ziel_menge,clampf(kamera.neig/1.1,-1,1)*.92)
 	fig.koerper.ziel_menge=_ziel_menge;fig.koerper.ziel_ri=(ziel_punkt-muendung()).normalized() if zielt else vorn()
-	if zielt and _mesh and lade_t<=0.0 and _ziel_menge>.35:k.hand_bezug=_mesh;k.nur_hand("L",Vector3(-.012,.006,.17) if waffe=="flinte" else Vector3(-.028,-.055,.012));k.hand_menge=_ziel_menge
+	k.anschlag=1.0 if waffe=="flinte" and lade_t<=0.0 else 0.0
+	if zielt and _mesh and lade_t<=0.0 and _ziel_menge>.35:k.hand_bezug=_mesh;k.nur_hand("L",Vector3(-.012,-.03,.20) if waffe=="flinte" else Vector3(-.028,-.055,.012));k.hand_menge=_ziel_menge
 	elif k._einzeln=="L":k.hand_menge=0.0
 	# Blick: beim Stehen schaut die Figur in Kamerarichtung oder zum naechsten Gespraechspartner
 	if naechstes.has("node") and is_instance_valid(naechstes.node) and naechstes.get("blick",false):fig.koerper.blick_ziel=(naechstes.node as Node3D).global_position+Vector3.UP*1.6
@@ -361,10 +363,43 @@ func _klettern(dt:float)->void:
 	var u:=smoothstep(.28,1.0,t);global_position=Vector3(lerpf(von.x,en.x,u),y,lerpf(von.z,en.z,u))
 	fig.koerper.hand_menge=1.0 if t<.68 else 0.0
 	if _kl.t>=1.0:z=Z.FREI;fig.zustand("",.22);velocity=(_kl.f as Vector3)*minf(float(_kl.v),4.5);hoehe_setzen(0.0);fig.koerper.hand_menge=0.0;Ton.schritt(global_position,2,false,.6)
-# ---- Schwimmen -----------------------------------------------------------
+# ---- Schwimmen und Tauchen ------------------------------------------------
+const LUFT_MAX:=42.0
+var _tauch_tipp:=false
+var taucht:=false;var luft:=LUFT_MAX;var _tauch_n:=0.0;var _blas:=0.0
+func _luft_max()->float:return LUFT_MAX*(1.0+.12*koennen.stufe("ausdauer"))
+func _tauchen(dt:float)->void:
+	var x:=Input.get_vector("links","rechts","zurueck","vor") if not Eingabe.gesperrt else Vector2.ZERO;var kb:=kamera.vorn();var ri:=kb*x.y+kamera.c.global_basis.x*x.x
+	var hoch:=(1.0 if Eingabe.gedrueckt("springen") else 0.0)-(1.0 if Eingabe.gedrueckt("ducken") else 0.0);var v:=2.9 if Eingabe.gedrueckt("rennen") or rennt else 2.1
+	luft-=dt*(1.35 if v>2.5 and ri.length()>.2 else 1.0);if luft<=0.0:hoch=1.0;ri*=.3
+	var soll:=ri.limit_length(1.0)*v+Vector3.UP*hoch*1.7;velocity=velocity.move_toward(soll,6.0*dt)
+	var fl:=Vector3(velocity.x,0,velocity.z).length();if fl>.35:ziel_blick=atan2(-velocity.x,-velocity.z)
+	dreh_tempo=4.5;dreh(dt)
+	var grund:=Welt.aktuell.hoehe(global_position.x,global_position.z);if global_position.y<grund-.45 and velocity.y<0.0:velocity.y=0.0
+	move_and_slide();fig.zustand("schwimmen" if velocity.length()>.5 else "schwimm_ruhe",.4);fig.fern=1.0
+	_tauch_neige(atan2(velocity.y,maxf(fl,.6))*clampf(velocity.length(),0.0,1.0),dt)
+	Spiel.hud.fortschritt_name="Luft";Spiel.hud.fortschritt_=clampf(luft/_luft_max(),0.0,1.0);_blas-=dt
+	if _blas<=0.0:_blas=randf_range(.9,2.2) if luft>9.0 else .5;Wirkung.blasen(kopf_ort()+vorn()*.15);Ton.spiele3d("plaetschern",kopf_ort(),-16.0,randf_range(.45,.6))
+	if luft<=0.0:
+		_ohne_luft+=dt;if _ohne_luft>1.0:_ohne_luft=0.0;schaden(9.0,null,"wasser",global_position)
+	if global_position.y>-1.25 and velocity.y>-.2:_auftauchen()
+var _ohne_luft:=0.0
+func _exit_tree()->void:if taucht:Ton.unter_wasser(false)
+func kopf_ort()->Vector3:return fig.sk.global_transform*fig.sk.get_bone_global_pose(fig.koerper.ih).origin if fig and fig.koerper.ih>=0 else kopf()
+## Koerper um seine Mitte neigen, der Schwimmrichtung nach
+func _tauch_neige(w:float,dt:float)->void:_tauch_n=lerpf(_tauch_n,w,1.0-exp(-dt*5.0));var b:=Basis(Vector3.RIGHT,_tauch_n);var m:=Vector3(0,1.0,0);fig.transform=Transform3D(b,m-b*m)
+func _abtauchen()->void:taucht=true;velocity.y=-2.2;Ton.spiele3d("platsch",global_position+Vector3.UP,-6.0,.8);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),.8);Ton.unter_wasser(true);Spiel.hud.hinweis("{ducken} tiefer   {springen} auftauchen",4.0)
+func _auftauchen()->void:
+	if not taucht:return
+	taucht=false;Ton.unter_wasser(false);Spiel.hud.fortschritt_=-1.0;Ton.spiele3d("platsch",global_position+Vector3.UP,-8.0,1.2);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),.7)
 func _ins_wasser()->void:
 	z=Z.SCHWIMMEN;fig.zustand("schwimm_ruhe",.3);zielt=false;fig.ziele(0,0);fig.koerper.ziel_menge=0.0;Ton.spiele3d("platsch",global_position+Vector3.UP,0.0);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),1.0);velocity.y*=.25;hoehe_setzen(0.0);_duck_toggle=false;waffe_nehmen("faust")
 func _schwimmen(dt:float)->void:
+	if taucht:_tauchen(dt);return
+	luft=minf(luft+dt*9.0,_luft_max())
+	if absf(_tauch_n)>.002:_tauch_neige(0.0,dt)
+	if Eingabe.eben("ducken") and Welt.aktuell.hoehe(global_position.x,global_position.z)<-2.4:_abtauchen();return
+	if luft>=_luft_max() and not _tauch_tipp and Welt.aktuell.hoehe(global_position.x,global_position.z)<-3.0:_tauch_tipp=true;Spiel.hud.hinweis("{ducken} abtauchen",4.0)
 	if velocity.length()>1.0:uebe("ausdauer",dt*1.6)
 	var ri:=_richtung();var st:=minf(ri.length(),1.0);var v:=0.0
 	if not Eingabe.controller:rennt=Eingabe.gedrueckt("rennen")

@@ -27,5 +27,5 @@ void sky(){
 #if CURRENT_RENDERER == RENDERER_MOBILE
 	c*=vorbelichtung;
 #endif
-	COLOR=c;
+	COLOR=c;if(POSITION.y<0.0)COLOR=unter_wasser(d,POSITION.y);
 }
