@@ -35,8 +35,8 @@ var mitfahrer:Array[Figur]=[]
 func _rad_z()->float:return float((d.sitz as Array)[2])+(.79 if float(d.h)>1.8 else .52)
 ## Platz einer Figur im Auto (0 Fahrer, 1 Beifahrer, 2 und 3 hinten): Arme erreichen das Lenkrad, der Kopf bleibt unter dem Dach
 func platz(f:Figur,i:=0)->Vector3:
-	var kopf:=1.15 if f.frau else 1.21;var z:=_rad_z()-.345 if i<2 else float((d.sitz as Array)[2])-.82
-	return Vector3(-.38 if i%2==0 else .38,minf(.06,float(d.h)-.245-kopf),-z)
+	var kopf:=(1.15 if f.frau else 1.21)+(.05 if f.modell.begins_with("Police") else 0.0);var z:=_rad_z()-.345 if i<2 else float((d.sitz as Array)[2])-.82
+	return Vector3(-.38 if i%2==0 else .38,minf(.06,float(d.h)-.285-kopf),-z)
 func sitz()->Transform3D:
 	var t:=get_global_transform_interpolated() if Engine.is_in_physics_frame()==false else global_transform
 	return t*Transform3D(Basis(),platz(fahrer.fig if fahrer is Mensch else insasse))

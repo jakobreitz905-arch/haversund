@@ -196,7 +196,7 @@ func _lage(a:Fahrzeug,dt:float)->void:
 func _fahrer(a:Fahrzeug,modell:="")->void:
 	var l:=Spiel.leute.modelle if a.art!="rolvering" else (Spiel.leute.hafen if Spiel.leute.hafen.size()>0 else Spiel.leute.modelle);if a.art=="wache":l=["Police_Male_03"]
 	var f:=Figur.neu(modell if modell!="" else l[randi()%l.size()]);a.setz_hinein(f,0)
-	if a.art=="wache":a.setz_hinein(Figur.neu("Police_Female_01"),1)
+	if a.art=="wache":a.setz_hinein(Figur.neu("Police_Female_02"),1)   # ohne Helm, der stiesse ans Dach
 	elif a.art=="taxi":
 		if randf()<.5:a.setz_hinein(Figur.neu(Spiel.leute.modelle.pick_random()),3)
 	elif Einstellungen.stufe>0 and a.art!="lieferwagen" and a.art!="rolvering" and randf()<.38:a.setz_hinein(Figur.neu(Spiel.leute.modelle.pick_random()),1)
