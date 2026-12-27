@@ -136,7 +136,9 @@ static func sieht(p:Vector3,weit:float)->bool:
 static func _frisch()->bool:return not Spiel.laeuft or Spiel.leute==null or Spiel.leute._fuell>-.6
 static func neu(x:Node3D)->void:
 	if not is_instance_valid(x) or not x.is_inside_tree() or _frisch():return
-	var c:=x.get_viewport().get_camera_3d();if c==null or c.global_position.distance_to(x.global_position)<5.0 or not sieht(x.global_position,260.0):return
+	var c:=x.get_viewport().get_camera_3d();if c==null or c.global_position.distance_to(x.global_position)<5.0:return
+	# Auch wer noch knapp ausserhalb des Bildes oder hinter einer Ecke steht, blendet ein: Im naechsten Augenblick kann die Kamera dort sein
+	var ri:=x.global_position-c.global_position;if ri.length()>260.0 or ri.normalized().dot(-c.global_basis.z)<.35:return
 	if x is Passant and (x as Passant).fig._ton.a>=1.0:(x as Passant).erscheine(1.0)
 	if x is Tier:(x as Tier).deckung(0.0);x.create_tween().tween_method((x as Tier).deckung,0.0,1.0,1.0)
 	else:for m in netze_von(x):if m.visible:Spiel.welt.uebergang.ein(m,.9)

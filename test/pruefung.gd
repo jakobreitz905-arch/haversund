@@ -394,6 +394,7 @@ func t_ereignisse()->void:
 	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
 	var namen:=[];for n in e.ALLE:if not n in namen:namen.append(n)
 	var teil:=OS.get_environment("EREIGNISSE");if teil!="":namen=Array(teil.split(","))
+	Folgen._d().wert["hafen"]=3;Folgen._d().wert["wache"]=-4   # Begegnung und Kontrolle gibt es nur, wenn die Stadt eine Meinung hat
 	for n in namen:
 		Zeit.setze(22.5 if n=="ueber_bord" and false else 14.0,0.0,.3,0.0);var da:=false
 		for o in [Vector2(0,60),Vector2(-20,-150),Vector2(20,180),Vector2(-20,-40),Vector2(60,186)]:
@@ -452,6 +453,7 @@ func t_geber()->void:
 		var a:Passant=Spiel.neben.figur.get(q.id);var ar:=Spiel.welt.bodenart(o.x,o.z);var eng:=0
 		if a:for x in Spiel.leute.leute:if x!=a and is_instance_valid(x) and x.global_position.distance_to(a.global_position)<.6:eng+=1
 		var frei_:=get_viewport().get_world_3d().direct_space_state.intersect_shape(_kapsel(o+Vector3.UP*.95)).size()
+		if eng>0:for x in Spiel.leute.leute:if x!=a and is_instance_valid(x) and x.global_position.distance_to(a.global_position)<.6:print("      eng: ",x.name_anzeige," ",x.modell if "modell" in x else x.fig.modell," ",x.rolle," ",x.t)
 		ok(a!=null and absf(a.global_position.y-o.y)<.2 and frei_==0 and eng==0 and (ar!=7 or q.has("fest")) and ar not in [1,9],"%-15s %s bei %s, Boden %d, Hindernisse %d, Hoehe %.2f, Weg davor %s"%[q.id,"steht" if a else "FEHLT",o.snapped(Vector3.ONE*.1),ar,frei_,a.global_position.y-o.y if a else 0.0,s.global_position.distance_to(p)<1.2])
 	Spiel.stand.auftrag=8
 func _kapsel(o:Vector3)->PhysicsShapeQueryParameters3D:
