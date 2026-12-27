@@ -382,7 +382,7 @@ func t_koennen()->void:
 	var hof:=Spiel.garage.hole(0);await w(1.5);ok(hof.global_basis.y.y>.95 and hof.linear_velocity.length()<.6,"Auf dem Hof bei %s"%hof.global_position.snapped(Vector3.ONE*.1))
 	# Kauf mitten im Kapitel, dann Abbruch: Ware behalten heisst Geld weg
 	Spiel.auftraege._vorher={"folgen":Spiel.stand.folgen.duplicate(true),"geld":s.geld};var g1:=s.geld;s.ruestung=0.0;m.seite_auf("laden_schiff");m.mehr._kaufe("weste",60);m.zu();Spiel.auftraege._zurueck();ok(s.geld<g1 and s.ruestung==50.0,"Einkauf im Kapitel bleibt bezahlt: %d -> %d"%[g1,s.geld])
-	Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand();Spiel.anwenden_stand();ok(s.waffe=="faust" and s.koennen.hat("zaeh") and s.hat_waffe("flinte") and Garage.liste().size()==1 and int(Garage.liste()[0].motor)==2 and String(Spiel.stand.look.oben)!="" and s.hat_teil("pistole","lauf"),"Alles gespeichert und geladen")
+	Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand();Spiel.anwenden_stand();ok(s.waffe=="faust" and s.koennen.hat("zaeh") and s.hat_waffe("flinte") and Garage.liste().size()==1 and int(Garage.liste()[0].motor)==2 and String(Spiel.stand.look.oben)!="" and s.hat_teil("pistole","lauf"),"Alles gespeichert und geladen");Spiel.leute.aus=false
 ## Laeden kaufen, ausbauen, Tageslohn, Ueberfall abwehren und verlieren, herrichten
 func t_besitz()->void:
 	var s:=Spiel.spieler;var b:=Spiel.besitz;var h:=Spiel.hud;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.stand.auftrag=3;Spiel.fahndung_setzen(0);Zeit.setze(12.0);Spiel.stand.folgen={"wert":{},"merk":{},"post":[]}
