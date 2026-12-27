@@ -77,7 +77,10 @@ func _kompass(ab:int)->bool:
 		return true
 	if not await a.nimm("Fang den Dieb",di,"Festhalten!",2.0,{"farbe":Hud.SIGNAL,"je":je,"nah":2.0}):return false
 	di.pfad=[];di.v=0.0;di.fig.spiele("treffer1",.1);Ton.stimme(di,"schmerz");Ton.musik("")
-	if not await a.gespraech(di,[["Dieb","Schon gut, schon gut! Nimm das Ding! Das wiegt ja mehr als ich."],[ICH,"Wer hat dich geschickt?"],["Dieb","Der mit der gelben Weste. Stang. Arbeitet für Rolvering. Zwanzig Taler hat er geboten. Zwanzig!"],[ICH,"Und was will Rolvering mit einem Kompass?"],["Dieb","Das hat er nicht gesagt. Er hat nur gesagt: Bevor es das Reents-Kind tut."]]):return false
+	if not await a.gespraech(di,[["Dieb","Schon gut, schon gut! Nimm das Ding! Das wiegt ja mehr als ich."],[ICH,"Wer hat dich geschickt?"],["Dieb","Der mit der gelben Weste. Stang. Arbeitet für Rolvering. Zwanzig Taler hat er geboten. Zwanzig!"],[ICH,"Und was will Rolvering mit einem Kompass?"],["Dieb","Das hat er nicht gesagt. Er hat nur gesagt: Bevor es das Reents-Kind tut."],["Dieb","Ich heiße Siggi. Falls das … hilft."]]):return false
+	var w0:=await a.wahl("Was machst du mit Siggi?",["Lauf. Du schuldest mir was","Du erklärst das der Stadtwache"]);if w0<0:return false
+	if w0==0:Folgen.merke("siggi_frei");Spiel.ruf(di,"Siggi vergisst nichts! Außer Geburtstage!",3.0)
+	else:Folgen.merke("siggi_wache");Folgen.plus({"wache":1});Spiel.ruf(di,"Och nö.",2.0)
 	var f:PackedVector3Array=[];var kn:=Spiel.netz.gehknoten(di.global_position);for e in Spiel.netz.gehk[kn]:f.append_array(e[1]);break
 	di.t=Passant.T.ROLLE;di.geh(f,3.4,"laufen");Ton.spiele("nehmen",-4.0);h.hinweis("Der Kompass des Knurrhahns erhalten",4.0);a.sicher(3)
 	var hk:=_hauke()
@@ -185,7 +188,11 @@ func _kaikampf(ab:int)->bool:
 	h.fortschritt_name="Dierk Stang"
 	if not await a.besiege("Besiege Stang und seine Leute",l,{"je":func()->bool:h.fortschritt_=st.leben/st.leben_max if not st.ko else -1.0;return true}):return false
 	h.fortschritt_=-1.0;Ton.musik("");hk.ruhe="stehen1";hk.fig.spiele("stehen1",.8);a.sicher(3)
-	if not await a.sprich("Sieh nach Hauke",hk,[["Hauke Tamms","Uff. Nicht schlecht für jemanden aus der Großstadt."],[ICH,"Bist du verletzt?"],["Hauke Tamms","Nur mein Stolz. Der ist aber auch schon alt."],["Hauke Tamms","Schau mal, was Stang verloren hat: sein Brecheisen. Und einen Schlüssel. Da steht «Leuchtturm» drauf."],[ICH,"Dann hat er ihn ausgemacht."],["Hauke Tamms","Und du machst ihn wieder an. Aber nicht heute. Erzähl es Inken."]]):return false
+	if not await a.sprich("Sieh nach Hauke",hk,[["Hauke Tamms","Uff. Nicht schlecht für jemanden aus der Großstadt."],[ICH,"Bist du verletzt?"],["Hauke Tamms","Nur mein Stolz. Der ist aber auch schon alt."],["Hauke Tamms","Und was machen wir mit dem da? Stang wacht gleich wieder auf."]]):return false
+	var w1:=await a.wahl("Dierk Stang liegt am Boden.",["Bindet ihn an den Poller. Die Wache soll ihn holen","Lass ihn laufen. Aber er verlässt die Stadt"]);if w1<0:return false
+	if w1==0:Folgen.merke("stang_haft");Folgen.plus({"wache":1})
+	else:Folgen.merke("stang_weg");Folgen.plus({"hafen":-1})
+	if not await a.gespraech(hk,[["Hauke Tamms","An den Poller. Mit Schleife. Das macht man hier so mit Dingen, die abgeholt werden." if w1==0 else "Du lässt ihn gehen? Na. Manche kommen als Freund zurück. Manche als Stang."],["Hauke Tamms","Schau mal, was Stang verloren hat: sein Brecheisen. Und einen Schlüssel. Da steht «Leuchtturm» drauf."],[ICH,"Dann hat er ihn ausgemacht."],["Hauke Tamms","Und du machst ihn wieder an. Aber nicht heute. Erzähl es Inken."]]):return false
 	s().gib("brecheisen");h.hinweis("Brecheisen und Leuchtturmschlüssel erhalten. {waffe} wechselt die Waffe.",6.0);Ton.spiele("nehmen",-4.0);return true
 # ==== 6 Heisse Fracht =========================================================
 func _fracht(ab:int)->bool:

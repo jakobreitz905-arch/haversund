@@ -19,7 +19,7 @@ func welt_bauen()->void:
 	var s:=Spieler.new();s.name="Spieler";s.kamera=k;s.aufbauen(Spiel.stand.modell);w.add_child(s);Spiel.spieler=s;s.fest(true)
 	Spiel.tueren.clear();for t in w.daten.tueren:var x:=Tuer.neu(t);w.add_child(x);Spiel.tueren.append(x)
 	var v:=Verkehr.new(w,Spiel.netz);v.name="Verkehr";w.add_child(v);Spiel.verkehr=v;var l:=Passanten.new(w,Spiel.netz);l.name="Leute";w.add_child(l);Spiel.leute=l
-	w.add_child(Regen.new());w.add_child(Grenze.new());Spiel.fauna=Fauna.new();w.add_child(Spiel.fauna);Spiel.geheim=Geheimnisse.new();w.add_child(Spiel.geheim);Spiel.auftraege=Auftraege.new();w.add_child(Spiel.auftraege);Spiel.szenen=Szenen.new();w.add_child(Spiel.szenen);Spiel.ereignisse=Ereignisse.new();w.add_child(Spiel.ereignisse);Spiel.neben=Neben.new();w.add_child(Spiel.neben);Spiel.radio=Radio.new();w.add_child(Spiel.radio);Spiel.menue.laden_zeigen(.97);s.global_position=Vector3(0,w.boden_y(0,120)+.1,120);k.setze(s,0.0);await get_tree().process_frame;await Vorwaermen.los(w,k.c);Spiel.menue.laden_zeigen(1.0)
+	w.add_child(Regen.new());w.add_child(Grenze.new());Spiel.fauna=Fauna.new();w.add_child(Spiel.fauna);Spiel.geheim=Geheimnisse.new();w.add_child(Spiel.geheim);Spiel.auftraege=Auftraege.new();w.add_child(Spiel.auftraege);Spiel.szenen=Szenen.new();w.add_child(Spiel.szenen);Spiel.ereignisse=Ereignisse.new();w.add_child(Spiel.ereignisse);Spiel.neben=Neben.new();w.add_child(Spiel.neben);Spiel.folgen=Folgen.new();w.add_child(Spiel.folgen);Spiel.radio=Radio.new();w.add_child(Spiel.radio);Spiel.menue.laden_zeigen(.97);s.global_position=Vector3(0,w.boden_y(0,120)+.1,120);k.setze(s,0.0);await get_tree().process_frame;await Vorwaermen.los(w,k.c);Spiel.menue.laden_zeigen(1.0)
 	for i in 3:await get_tree().process_frame
 func hauptmenue()->void:
 	Spiel.laeuft=false;Spiel.auftraege.abbruch();Spiel.fahndung_leeren();Spiel.hud.sichtbar=false;var s:=Spiel.spieler;s.versetze(Vector3(0,Spiel.welt.boden_y(4.2,120)+.05,120)+Vector3(4.2,0,0),0.0);s.fest(true);s.visible=false;Zeit.setze(18.3,.9,.46,0.0);Zeit.laeuft=false;Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();Spiel.kamera.fliege(FLUG,96.0);Ton.musik("titel");Spiel.menue.haupt();Spiel.hud.schwarz(1.0);Spiel.hud.blende(0.0,1.2);_flug_wache()
@@ -47,7 +47,7 @@ func _probe_zeigen()->void:
 	_probe=Figur.neu(Spiel.MODELLE[_nr]);Spiel.welt.add_child(_probe);_probe.global_position=Vector3(-.9,Spiel.welt.boden_y(-.9,104),104);_probe.rotation.y=PI-.25;_probe.spiele("stehen1",0.0);_probe.fern=1.0;_probe.koerper.blick_ziel=_probe.global_position+Vector3(1.05,1.6,3.0);Spiel.menue.liste[0]["nr"]=_nr
 func beginnen(neu:bool)->void:
 	await Spiel.hud.blende(1.0,.8);Spiel.menue.hauptmenue=false;Spiel.menue.zu();var s:=Spiel.spieler;s.visible=true;Zeit.laeuft=true;Spiel.anwenden_stand();if s.fig.modell!=Spiel.stand.modell:s.modell_wechseln(Spiel.stand.modell)
-	s.leben=s.leben_max;s.ko=false;s.fest(false);Spiel.kamera.setze(s,s.rotation.y);Spiel.hud.sichtbar=true;Spiel.neben.alle_weg();Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();Spiel.geheim.aufbauen();Fahrrad.aufstellen();Ton.musik("");Spiel.laeuft=true
+	s.leben=s.leben_max;s.ko=false;s.fest(false);Spiel.kamera.setze(s,s.rotation.y);Spiel.hud.sichtbar=true;Spiel.neben.alle_weg();Spiel.folgen.leeren();Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();Spiel.geheim.aufbauen();Fahrrad.aufstellen();Ton.musik("");Spiel.laeuft=true
 	if neu:Spiel.auftraege.starte(0)
 	else:
 		Spiel.auftraege.vorbereiten();for i in 20:await get_tree().process_frame

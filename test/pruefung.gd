@@ -315,14 +315,21 @@ func _kapsel(o:Vector3)->PhysicsShapeQueryParameters3D:
 func t_neben()->void:
 	var s:=Spiel.spieler;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();var af:=Spiel.auftraege;var h:=Spiel.hud
 	for id:String in (OS.get_environment("NEBEN").split(",") if OS.get_environment("NEBEN")!="" else PackedStringArray(Nebenakte.LISTE.map(func(x:Dictionary)->String:return x.id))):
-		var q:=Spiel.neben.finde(id);Spiel.stand.auftrag=int(q.get("bis_auftrag",8));if id=="licht" and OS.get_environment("DUNKEL")!="":Spiel.stand.auftrag=3
-		s.geld=100;s.leben=100.0;Zeit.setze(fposmod(maxf(float(q.von)+1.0,minf(12.0,float(q.bis)-2.0)),24.0),0.0,.2,0.0);Spiel.fahndung_setzen(0);var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*1.5;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);Spiel.kamera.gier=d+PI;await w(2.4);tipp("aktion");await w(.4)
-		var lief:=af.aktiv;var t0:=0.0;var weg:=PackedVector3Array();var schritte:={};var n:=0;var st:=0.0;var probe:=0.0;var bild:=""
+		var q:=Spiel.neben.finde(id);Spiel.stand.auftrag=int(q.get("bis_auftrag",8));for m in q.get("wenn",[]):Folgen.merke(m)
+		for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
+		for x in q.get("nach",[]):Spiel.neben.setze_stand(x,2)
+		if id=="licht" and OS.get_environment("DUNKEL")!="":Spiel.stand.auftrag=3
+		s.geld=100;s.leben=100.0;Zeit.setze(fposmod(maxf(float(q.von)+1.0,minf(12.0,float(q.bis)-2.0)),24.0),0.0,.2,0.0);Spiel.fahndung_setzen(0);var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*1.5;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);Spiel.kamera.gier=d+PI;await w(2.4)
+		for wart in 60:   # laeuft die Figur erst herbei?
+			if q.get("haupt",false) and Spiel.neben.figur.has(id) and is_instance_valid(Spiel.neben.figur[id]) and Spiel.neben.figur[id].global_position.distance_to(o)>1.0:await w(.5)
+		tipp("aktion");await w(.4)
+		var lief:=af.aktiv;var t0:=0.0;var weg:=PackedVector3Array();var schritte:={};var wn:=0;var n:=0;var st:=0.0;var probe:=0.0;var bild:=""
 		while af.aktiv and t0<float(OS.get_environment("LANG") if OS.get_environment("LANG").is_valid_float() else "400"):
 			await get_tree().physics_frame;t0+=1.0/60.0;n+=1;s.leben=maxf(s.leben,60.0)
 			if h.auftrag_text!=bild:bild=h.auftrag_text;schritte[bild]=int(t0)
 			if Spiel.in_gespraech:
-				alle_los()
+				alle_los();if not h.wahl_.is_empty() and OS.get_environment("WAHL")!="":if not h.wahl_.has("nr"):h.wahl_["nr"]=wn;wn+=1
+				if not h.wahl_.is_empty() and OS.get_environment("WAHL")!="":var wl2:=OS.get_environment("WAHL").split(",");h.wahl_.i=mini(int(wl2[mini(int(h.wahl_.nr),wl2.size()-1)]),(h.wahl_.l as Array).size()-1)
 				if n%12==0:tipp("weiter")
 				continue
 			if id=="angeln" and s.z==Spieler.Z.FEST:
@@ -354,6 +361,14 @@ func t_neben()->void:
 			if h.ziele.is_empty():continue
 			var z:Dictionary=h.ziele[0];var k:Variant=z.get("node");var zp:Vector3=k.global_position if k!=null and is_instance_valid(k) else z.get("ort",Vector3.INF)
 			if zp==Vector3.INF:continue
+			if id.begins_with("h") and id.length()<=3:   # Kapitel: Kampf und Fahrt sind anderswo geprueft, hier zaehlt der Ablauf
+				if Spiel.fahndung>0 and n%200==0:Spiel.fahndung_leeren()
+				if k is Gegner:
+					if n%25==0:s.versetze(k.global_position+Vector3(1.4,.1,0),0.0);k.schaden(60.0,s,"schlag",k.brust())
+					continue
+				if k is Fahrzeug and s.z==Spieler.Z.AUTO and s.auto!=k:
+					if n%20==0:s.auto.global_position=k.global_position+k.global_basis.z*6.0+Vector3.UP*.3;s.auto.linear_velocity=k.linear_velocity;s.auto.reset_physics_interpolation()
+					continue
 			if k is Fahrzeug:
 				if s.z!=Spieler.Z.AUTO and n%30==0:s.einsteigen(k)
 				continue
@@ -377,7 +392,7 @@ func t_neben()->void:
 			if fl>1.4 and n%30==0:
 				var r:=Vector3(-a.x,0,-a.z).normalized()*(1.2 if k!=null else .4);var y:=Spiel.fauna._hoehe(zp.x+r.x,zp.z+r.z);s.versetze(Vector3(zp.x+r.x,y+.06,zp.z+r.z),atan2(r.x,r.z));Spiel.kamera.gier=atan2(r.x,r.z)
 			elif n%30==15:Spiel.kamera.gier=atan2(-a.x,-a.z);tipp("aktion")
-		alle_los();ok(lief and Spiel.neben.stand(id)==2,"%s „%s“: %s nach %.0f s, Geld %+d, Zustand %s, Reste %d"%[id,q.name,"geschafft" if Spiel.neben.stand(id)==2 else ("NICHT geschafft" if lief else "NICHT begonnen"),t0,s.geld-100,Spieler.Z.keys()[s.z],af.dinge.size()]);print("        ",schritte);if af.aktiv:af.neben_ende(false)
+		alle_los();ok(lief and Spiel.neben.stand(id)==2,"%s „%s“: %s nach %.0f s, Geld %+d, Zustand %s, Reste %d"%[id,q.name,"geschafft" if Spiel.neben.stand(id)==2 else ("NICHT geschafft" if lief else "NICHT begonnen"),t0,s.geld-100,Spieler.Z.keys()[s.z],af.dinge.size()]);print("        ",schritte," ",Spiel.stand.folgen.wert," ",Spiel.stand.folgen.merk.keys());if af.aktiv:af.neben_ende(false)
 		await w(1.0)
 ## Tragende Flaeche der Seebruecke quer abtasten
 func t_steg()->void:

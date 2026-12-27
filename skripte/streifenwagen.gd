@@ -3,7 +3,7 @@ class_name Streifenwagen extends Node
 var auto:Fahrzeug;var modus:="jagd"  # jagd, flucht, ziel
 var ziel:Node3D;var route:PackedVector3Array=[];var ri:=0;var _t:=0.0;var _steck:=0.0;var _rueck:=0.0;var tempo:=17.0;var fertig:=false;var ruhe:=0.0;var ziel_ort:=Vector3.INF
 var _halt_t:=0.0;var eng:PackedByteArray=[] # 1 = enger Weg ueber Hof oder Hafenflaeche
-var _feuer_t:=2.5
+var _feuer_t:=2.5;var wild:=false # Verfolger der Nordlinie: rammen und schiessen unabhaengig von der Fahndung
 ## Ab dieser Fahndungsstufe wird gerammt und aus dem Fenster geschossen; waehrend der Auftraege und auf Leicht erst spaeter
 static func hart()->int:return 3+(1 if Einstellungen.schwer==0 else 0)+(1 if Spiel.auftraege and Spiel.auftraege.aktiv else 0)
 func _schiessen(dt:float,s:Spieler,d:float)->void:
@@ -41,7 +41,7 @@ func _physics_process(dt:float)->void:
 	if not direkt and ri<route.size()-1:
 		var a:=(route[ri]-p);a.y=0;var b:=route[mini(ri+2,route.size()-1)]-route[ri];b.y=0;if b.length()>.5 and a.length()>.5:var k:=a.normalized().angle_to(b.normalized());if a.length()<8.0+absf(v)*1.1:soll=minf(soll,lerpf(tempo,6.0,clampf(k/1.2,0.0,1.0)))
 	var abst:=4.5 if (ziel is Spieler and (ziel as Spieler).auto) else 9.0
-	if direkt and modus=="jagd" and ziel is Spieler and Spiel.fahndung>=hart():
+	if direkt and modus=="jagd" and ziel is Spieler and (wild or Spiel.fahndung>=hart()):
 		var s:=ziel as Spieler;_schiessen(dt,s,d)
 		# Rammen: auf das Heck des Fluchtwagens zielen, damit er sich dreht
 		if s.auto and s.auto.linear_velocity.length()>5.0:

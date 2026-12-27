@@ -119,11 +119,11 @@ func laden(l:Passant,raum:String)->void:
 	var s:=Spiel.spieler;var a:=Spiel.auftraege
 	match raum:
 		"cafe":
-			var i:=await a.wahl(l.name_anzeige+": „Moin. Wie immer?“",["Kaffee zum Mitnehmen (4 Taler)","Gibt es was Neues?","Bis später"])
+			var i:=await a.wahl(l.name_anzeige+": „Moin. Wie immer?“",["Kaffee zum Mitnehmen (%s)"%("geht aufs Haus" if Folgen.hat("cafe_gerettet") else "%d Taler"%Folgen.preis(4)),"Gibt es was Neues?","Bis später"]);var pk:=0 if Folgen.hat("cafe_gerettet") else Folgen.preis(4)
 			if i==0:
 				if s.kaffee>=5:Spiel.ruf(l,"Fünf Becher trägst du schon. Mehr Hände hast du nicht.",3.0)
-				elif s.geld<4:Spiel.ruf(l,"Anschreiben? Nur bei deinem Onkel. Und der schuldet mir noch elf Taler.",3.5)
-				else:s.geld-=4;s.kaffee+=1;Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Heiß! Nicht gleich trinken.",2.2);Spiel.hud.hinweis("Kaffee ×%d. {kaffee} trinkt einen und heilt dich."%s.kaffee,3.5)
+				elif s.geld<pk:Spiel.ruf(l,"Anschreiben? Nur bei deinem Onkel. Und der schuldet mir noch elf Taler.",3.5)
+				else:s.geld-=pk;s.kaffee+=1;Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Heiß! Nicht gleich trinken.",2.2);Spiel.hud.hinweis("Kaffee ×%d. {kaffee} trinkt einen und heilt dich."%s.kaffee,3.5)
 			elif i==1:Spiel.ruf(l,_geruecht(),6.0)
 		"anker":
 			var i:=await a.wahl(l.name_anzeige+": „Was darf's sein?“",["Labskaus (6 Taler, macht satt und gesund)","Was erzählt man sich so?","Nichts, danke"])
@@ -132,22 +132,22 @@ func laden(l:Passant,raum:String)->void:
 				else:s.geld-=6;s.leben=s.leben_max;Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Mit Spiegelei. Frag nicht, was drin ist.",3.0)
 			elif i==1:Spiel.ruf(l,_geruecht(),6.0)
 		"fisch":
-			var i:=await a.wahl(l.name_anzeige+": „Frisch von heute früh!“",["Fischbrötchen auf die Hand (3 Taler, heilt etwas)","Eins zum Mitnehmen (3 Taler)","Nur schauen"])
+			var i:=await a.wahl(l.name_anzeige+": „Frisch von heute früh!“",["Fischbrötchen auf die Hand (%d Taler, heilt etwas)"%Folgen.preis(3),"Eins zum Mitnehmen (%d Taler)"%Folgen.preis(3),"Nur schauen"]);var pf:=Folgen.preis(3)
 			if i==0:
-				if s.geld<3:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
-				else:s.geld-=3;s.leben=minf(s.leben_max,s.leben+40.0);Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Vorsicht vor den Möwen. Die kennen meine Tüten.",3.0)
+				if s.geld<pf:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
+				else:s.geld-=pf;s.leben=minf(s.leben_max,s.leben+40.0);Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Vorsicht vor den Möwen. Die kennen meine Tüten.",3.0)
 			elif i==1:
 				if s.rucksack.voll("broetchen"):Spiel.ruf(l,"Drei Stück im Rucksack? Das riecht man bis Dänemark.",3.0)
-				elif s.geld<3:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
-				else:s.geld-=3;s.rucksack.nimm("broetchen");Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Eingepackt. Heute noch essen, nicht morgen.",3.0);Spiel.hud.hinweis("Fischbrötchen ×%d im Rucksack."%s.rucksack.zahl("broetchen"),3.0)
+				elif s.geld<pf:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
+				else:s.geld-=pf;s.rucksack.nimm("broetchen");Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Eingepackt. Heute noch essen, nicht morgen.",3.0);Spiel.hud.hinweis("Fischbrötchen ×%d im Rucksack."%s.rucksack.zahl("broetchen"),3.0)
 		"schiff":
 			var o:=[];var c:=[]
-			if not s.hat_waffe("brecheisen"):o.append("Brecheisen (35 Taler)");c.append("eisen")
-			if s.hat_waffe("pistole"):o.append("12 Schuss Munition (15 Taler)");c.append("mun")
-			if not s.rucksack.voll("verband"):o.append("Verbandszeug (12 Taler, heilt vollständig)");c.append("verband")
+			if not s.hat_waffe("brecheisen"):o.append("Brecheisen (%d Taler)"%Folgen.preis(35));c.append("eisen")
+			if s.hat_waffe("pistole"):o.append("12 Schuss Munition (%d Taler)"%Folgen.preis(15));c.append("mun")
+			if not s.rucksack.voll("verband"):o.append("Verbandszeug (%d Taler, heilt vollständig)"%Folgen.preis(12));c.append("verband")
 			o.append("Taschenlampe? Hast du. Was noch?" if o.is_empty() else "Nichts, danke");var i:=await a.wahl("Herr Quast: „Alles, was schwimmt oder schwimmen soll.“",o)
 			if i<c.size() and i>=0:
-				var preis:int={"eisen":35,"mun":15,"verband":12}[c[i]]
+				var preis:int=Folgen.preis({"eisen":35,"mun":15,"verband":12}[c[i]])
 				if s.geld<preis:Spiel.ruf(l,"Das reicht nicht. Anfassen ist auch schon halb gekauft.",3.0)
 				else:
 					s.geld-=preis;Ton.spiele("kasse",-6.0)

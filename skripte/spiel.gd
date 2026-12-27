@@ -5,7 +5,7 @@ signal schuss_gefallen(ort:Vector3)
 signal fahndung_neu(stufe:int)
 const MODELLE:=["Female_Adult_04","Male_Adult_20","Female_Adult_07","Male_Adult_04"]
 const DATEI:="user://spielstand.json"
-var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var neben:Neben;var radio:Radio;var leben:Leben
+var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var folgen:Folgen;var neben:Neben;var radio:Radio;var leben:Leben
 var laeuft:=false;var auto_gesperrt:=false;var in_auftrag:=false;var in_gespraech:=false
 var punkte:Array[Dictionary]=[]       # {ort/node, r, text, tu, wenn?, blick?}
 var tueren:Array[Tuer]=[]
@@ -15,7 +15,7 @@ var fahndung:=0;var _druck:=0.0;var _ungesehen:=0.0;var _meldung:=-1.0;var _meld
 const ANHALTEN:=.06;var _zl:=0.0;var _zl_f:=1.0;var _an:=0.0;var _frisch:=false # der Zeitschritt des laufenden Bildes stammt noch vom alten Tempo
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS;laerm.connect(_laerm);schuss_gefallen.connect(_geschossen);neuer_stand()
-func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"rucksack":{"kaffee":1},"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[],"ansehen":0,"unfug":0,"neben":{},"meldungen":[]}
+func neuer_stand()->void:stand={"auftrag":0,"modell":MODELLE[0],"geld":40,"rucksack":{"kaffee":1},"munition":0,"magazin":12,"besitz":["faust"],"flaschen":[],"orte":[],"stunde":17.9,"tag":1,"ort":[],"blick":0.0,"zeit":0.0,"ko":0,"fertig":false,"dinge":[],"ansehen":0,"unfug":0,"neben":{},"folgen":{"wert":{},"merk":{},"post":[]},"meldungen":[]}
 func hat_stand()->bool:return Ablage.da(DATEI)
 var lade_fehler:="";var aus_sicherung:=false # Ergebnis des letzten Ladens, siehe Ablage.lies
 func laden_stand()->bool:
@@ -205,7 +205,7 @@ func _fahndung_takt(dt:float)->void:
 			var sp:Dictionary=netz.spuren.pick_random();for k in 12:
 				var c:Dictionary=netz.spuren.pick_random();if (c.p[0] as Vector3).distance_to(letzter_ort)<130.0:sp=c;break
 			s.ziel_ort=sp.p[sp.p.size()-1];s.fertig=false;s._t=0.0
-	var frist:=9.0+fahndung*6.0;hud.flucht(clampf(_ungesehen/frist,0.0,1.0))
+	var frist:=(9.0+fahndung*6.0)*Folgen.frist();hud.flucht(clampf(_ungesehen/frist,0.0,1.0))
 	if _ungesehen>frist:fahndung_setzen(0);_druck=0.0;hud.hinweis("Abgehängt. Die Wache hat deine Spur verloren.",3.5);Ton.spiele("entkommen",-4.0);return
 	if _wt<=0.0:
 		_wt=3.0;var aktiv:=0

@@ -58,6 +58,7 @@ static func satz(l:Passant)->String:
 	for b in BERUF:if l.fig.modell.begins_with(b):k.append([BERUF[b],2.2])
 	if l.hund:k.append([DABEI.hund,4.0])
 	elif DABEI.has(l.halt):k.append([DABEI[l.halt],2.6])
+	var fo:=Folgen.gerede();if fo.size()>0:k.append([fo,1.7])
 	var st:=int(Spiel.stand.auftrag);var s:=[];for x in STORY:if x[0]==st or x[0]==st-1:s.append(x[1])
 	if s.size()>0:k.append([s,1.1])
 	k.append([Spiel.SPRUECHE_TAG if not Zeit.ist_nacht() else Spiel.SPRUECHE_NACHT,.7]);var g:=0.0;for x in k:g+=x[1]

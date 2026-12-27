@@ -37,13 +37,14 @@ func _fertig(i:int)->void:
 ## Ein Anliegen aus der Stadt (neben.gd): keine Zwischenstaende, beim Scheitern einfach noch einmal fragen
 func starte_neben(q:Dictionary,wer:Passant)->void:
 	start_weg();_tok+=1;aktiv=true;nr=-1;aktiv_wieder=-1;cp=0;cpd={};neben_akt=q;titel_akt=q.name;Spiel.fahndung_aus=false;Spiel.hud.ziele=[];Spiel.hud.auftrag("","");var t:=_tok
-	rollen[q.wer]=wer;dinge.append(wer);wer.t=Passant.T.ROLLE;var e:int=await Spiel.neben.akte.lauf(q.id,wer)
+	rollen[q.wer]=wer;dinge.append(wer);wer.t=Passant.T.ROLLE;var e:int=await Spiel.neben.lauf(q,wer)
 	if t!=_tok:return
-	neben_ende(e==1)
-func neben_ende(gut:bool)->void:
+	neben_ende(e>=1,e==2)
+## anders: das Kapitel ist zu Ende, aber es ist nicht gut ausgegangen. Die Geschichte geht trotzdem weiter
+func neben_ende(gut:bool,anders:=false)->void:
 	var q:=neben_akt;_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);var s:=Spiel.spieler
 	if gut:
-		var erst:bool=Spiel.neben.stand(q.id)<2;Spiel.neben.setze_stand(q.id,2);var l:int=int(q.lohn) if erst else int(q.get("lohn2",0));s.geld+=l;Ton.spiele("erfolg",-3.0);Spiel.hud.titel(q.name,"Nebenauftrag erledigt"+("   +%d Taler"%l if l>0 else ""),4.0)
+		var erst:bool=Spiel.neben.stand(q.id)<2;Spiel.neben.setze_stand(q.id,2);var l:int=int(q.lohn) if erst else int(q.get("lohn2",0));s.geld+=l;Ton.spiele("erfolg",-3.0);Spiel.hud.titel(q.name,("Es kam anders" if anders else ("Kapitel abgeschlossen" if q.get("haupt",false) else "Nebenauftrag erledigt"))+("   +%d Taler"%l if l>0 else ""),4.0)
 		if erst:
 			Spiel.ansehen(int(q.get("ruhm",3)));if q.has("meldung"):Spiel.meldung(q.meldung)
 	Ton.musik("");Spiel.speichern(false);vorbereiten()
@@ -106,7 +107,7 @@ func person(n:String,ort:Vector3,blick:float,anim:="stehen1",innen:=false)->Pass
 		for x in rest:if is_instance_valid(x) and x is Passant and x.name_anzeige==n:a=x;rest.erase(x);break
 	Spiel.leute.sperre(n)
 	if a==null:
-		a=Passant.neu(MODELL.get(n,Nebenakte.MODELL.get(n,"Male_Adult_08")));Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
+		a=Passant.neu(_modell(n) if _modell(n)!="" else "Male_Adult_08");Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
 	elif a.global_position.distance_to(ort)>9.0:a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,.2)
 	a.t=Passant.T.ROLLE;a.ruhe=anim;a.pfad=[];rollen[n]=a;if not a in dinge:dinge.append(a)
 	return a
@@ -236,7 +237,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 		i+=1
 		if ueberspringen:break
 	_gespraech_ende();return true
-func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,""))
+func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,Kapitel.MODELL_H.get(n,"")))
 func _gespraech_ende()->void:
 	Ton.schweig()
 	if _film:_film.visible=false
@@ -294,7 +295,7 @@ func gehe(text:String,o:Variant,r:=2.5,opt:={})->bool:
 	Spiel.hud.ziele=[];return true
 ## Etwas benutzen oder nehmen
 func nimm(text:String,o:Variant,knopf:String,r:=1.8,opt:={})->bool:
-	var k:=_tok;_ziel(text,o,opt);var da:=[false];var p:=Spiel.punkt(o,knopf,func():da[0]=true,r,Callable(),2.5);p["blick"]=opt.get("blick",false);punkte.append(p)
+	var k:=_tok;_ziel(text,o,opt);var da:=[false];var p:=Spiel.punkt(o,knopf,func():da[0]=true,r,Callable(),2.5);p["blick"]=opt.get("blick",false);p["wasser"]=opt.get("wasser",false);punkte.append(p)
 	while not da[0]:
 		await takt
 		if k!=_tok:return false
