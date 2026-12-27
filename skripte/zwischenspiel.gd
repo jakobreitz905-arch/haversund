@@ -77,8 +77,8 @@ func q_z3(bo:Passant)->int:
 # ==== Nachspiel Genossenschaft ================================================
 func q_e1(je_:Passant)->int:
 	if not await a.gespraech(je_,[["Jette Brandt","Erster Auftrag der Genossenschaft! Drei Lieferungen. Fisch zum Markt, Kaffee zum Strand, und ein Grabstein zur Kirche. Bitte nicht verwechseln."],[ICH,"Wer fährt?"],["Jette Brandt","Wir haben abgestimmt. Du."],[ICH,"Ich war nicht dabei."],["Jette Brandt","Deshalb war es einstimmig."]]):return 0
-	var v:=a.auto("lieferwagen",strasse(250,190),PI*.5,2);v.kraft=6400.0;v.robust=1.4;var t:=[330.0 if Einstellungen.schwer<2 else 260.0]
-	var je:=func()->bool:t[0]=maxf(0.0,t[0]-.05);h().zeit_bis=t[0];return true
+	var v:=a.auto("lieferwagen",strasse(250,190),PI*.5,2);v.kraft=6400.0;v.robust=1.4;var t:=[380.0 if Einstellungen.schwer<2 else 290.0]
+	var je:=func()->bool:t[0]=maxf(0.0,t[0]-(.05 if Spiel.fahndung==0 else 0.0));h().zeit_bis=t[0];return true
 	for z in [["Fisch zum Markt",strasse(30,-70),"Der Fisch! Und er riecht nach Fisch! Rolvering hat immer Seife mitgeliefert."],["Kaffee zum Strand",strasse(-280,200),"Endlich Kaffee! Die Möwen haben mich schon bemitleidet."],["Grabstein zur Kirche",strasse(-60,-80),"Der ist für Eckhards Karriere, oder? Ich frage nur."]]:
 		if not await fahre(v,z[0],z[1],9.0,je):return 0
 		Ton.spiele("klotz",-6.0);if not await a.rede([["Kundschaft",z[2]]]):return 0

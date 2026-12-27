@@ -62,8 +62,7 @@ func _process(_dt:float)->void:
 			teile[0].position=r;teile[2].transform=Transform3D(b,l);teile[1].transform=Transform3D(b*Basis.from_scale(Vector3(d.length(),1,1)),l)
 		A.SEIL:
 			var von:=fig.get_global_transform_interpolated()*_lokal(h1,versatz);var nach:=ziel_ort
-			if ziel!=null:
-				if not is_instance_valid(ziel):queue_free();return
-				nach=ziel.get_global_transform_interpolated()*ziel_versatz
+			if is_instance_valid(ziel):nach=ziel.get_global_transform_interpolated()*ziel_versatz
+			elif not nach.is_finite():queue_free();return   # ein geloeschter Hund ist fuer Godot gleich null
 			var d:=nach-von;var l:=d.length();if l<.02:return
 			global_transform=Transform3D(Basis.looking_at(d/l,Vector3.UP if absf(d.y)<l*.98 else Vector3.RIGHT)*Basis.from_scale(Vector3(1,1,l)),von)

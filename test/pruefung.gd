@@ -288,6 +288,18 @@ func t_abbruch()->void:
 		else:af.neben_ende(false)
 		await w(1.5);ok(not Folgen.hat("ende_hafen") and Folgen.wert("hafen")==0 and int(Spiel.stand.geld if art=="hauptmenue" else s.geld)==100,"%s: Ruf und Geld wie vorher"%art)
 		ok(not Spiel.in_gespraech and not Eingabe.gesperrt and s.z==Spieler.Z.FREI and not af.aktiv and af._vorher.is_empty(),"%s: Spielfigur frei (%s)"%[art,Spieler.Z.keys()[s.z]]);s.geld=100
+## Mit 14 m/s auf Fussgaenger zufahren: Die meisten springen zur Seite
+func t_hechten()->void:
+	Einstellungen.set_meta("keine_ereignisse",true);var s:=Spiel.spieler;var o:=Spiel.boden(0,60);s.versetze(o+Vector3(-6,.1,0),0.0);await w(.6);var weg:=0;var ko_:=0;var n:=14
+	for i in n:
+		Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();for v in Spiel.verkehr.autos.duplicate():Spiel.verkehr.autos.erase(v);v.queue_free()
+		var p:=Passant.neu(["Male_Adult_01","Female_Adult_02","Business_Male_03"][i%3]);Spiel.leute.add_child(p);Spiel.leute.leute.append(p);p.setze(Spiel.boden(randf_range(-.5,.5),60),randf()*TAU);p.steh("warten")
+		var a:=Fahrzeug.neu("kombi",1);Spiel.verkehr.add_child(a);a.global_transform=Transform3D(Basis(),Spiel.boden(0,84)+Vector3.UP*.4);a.reset_physics_interpolation();a.befreien();s.einsteigen(a);a.linear_velocity=Vector3(0,0,-14)
+		for k in 150:await get_tree().physics_frame;a.steuern(.35,0.0,false)
+		if p.ko:ko_+=1
+		else:weg+=1
+		s.aussteigen(true);a.queue_free();await w(.2)
+	ok(weg>=n*.6,"%d von %d springen rechtzeitig, %d getroffen"%[weg,n,ko_])
 ## Wo liegt die naechste Fahrspur zu einem Ort? ORTE="x z|x z"
 func t_spuren()->void:
 	for q in OS.get_environment("ORTE").split("|"):

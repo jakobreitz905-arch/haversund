@@ -201,6 +201,7 @@ func _physics_process(dt:float)->void:
 		if up.y<.5 and v.length()<1.0:_umdrehen(dt)
 	if global_position.y<-.2:_im_wasser(dt)
 	if fahrer is Spieler and absf(gas)>.1 and absf(vf)<3.0:_weg_da(vor*signf(gas))
+	if vf>6.0 and (fahrer is Spieler or verkehr.has("ki")):_spring_da(vor,vf,dt)
 	_rad_dreh+=vf*dt/rr;_rad_bilder(dt);_ton(dt,vf);_alt_v=v
 	if leben<=0.0 and not ausgebrannt:_brennen(dt)
 	if leben<45.0 and (not ausgebrannt or _t<_aus_t):
@@ -214,6 +215,15 @@ func _weg_da(vor:Vector3)->void:
 	_weg_t=.1;var o:=global_position+vor*(float(d.L)*.5+.7)
 	for l in get_tree().get_nodes_in_group("leute"):
 		if l.has_method("weiche") and absf(l.global_position.y-global_position.y)<1.5 and Vector2(l.global_position.x-o.x,l.global_position.z-o.z).length()<float(d.W)+.9:l.weiche(self,vor)
+## Wer in der Bahn eines schnellen Wagens steht, hechtet zur Seite, solange noch Zeit ist
+func _spring_da(vor:Vector3,vf:float,dt:float)->void:
+	_weg_t-=dt
+	if _weg_t>0.0:return
+	_weg_t=.08;var inv:=global_transform.affine_inverse();var weit:=float(d.L)*.5+minf(vf*1.05,24.0);var W:=float(d.W)+.55
+	for l in get_tree().get_nodes_in_group("leute"):
+		if not l.has_method("springe") or absf(l.global_position.y-global_position.y)>2.0:continue
+		var p:Vector3=inv*l.global_position;var zu:=clampf((-p.z-float(d.L)*.5)/vf,0.0,1.2);var quer:=p.x-lenk*zu*zu*vf*.35
+		if -p.z>0.0 and -p.z<weit and absf(quer)<W:l.springe(self,vor,zu)
 var _um:=0.0
 func _umdrehen(dt:float)->void:
 	_um+=dt

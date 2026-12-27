@@ -54,7 +54,7 @@ func _physics_process(dt:float)->void:
 		var c:=get_viewport().get_camera_3d();if c:fern=c.global_position.distance_to(global_position);fig.fern=fern
 	if ko:return
 	if _weich_t>0.0:
-		_weich_t-=dt;var u:=clampf(1.0-_weich_t/.55,0.0,1.0);global_position=_weich_von.lerp(_weich_nach,u*u*(3.0-2.0*u));_y=global_position.y
+		_weich_t-=dt;var u:=clampf(1.0-_weich_t/_weich_d,0.0,1.0);global_position=_weich_von.lerp(_weich_nach,u*u*(3.0-2.0*u));_y=global_position.y
 	if dreht:rotation.y=lerp_angle(rotation.y,ziel_blick,1.0-exp(-dt*6.0));if absf(angle_difference(rotation.y,ziel_blick))<.03:dreht=false
 	if t==T.STEHT:return
 	if t==T.FLIEHT:
@@ -130,13 +130,33 @@ func weiche(f:Fahrzeug,vor:Vector3)->void:
 	if ko or _weich_t>0.0:return
 	var d:=global_position-f.global_position;d.y=0;var re:=vor.cross(Vector3.UP).normalized();var s:=signf(d.dot(re)) if absf(d.dot(re))>.02 else 1.0;var weit:=float(f.d.W)+.62-absf(d.dot(re))
 	if weit<=0.0:return
-	_weich_t=.55;f.add_collision_exception_with(self);get_tree().create_timer(1.6,false).timeout.connect(func():if is_instance_valid(f) and is_instance_valid(self):f.remove_collision_exception_with(self))
+	_weich_d=.55;_weich_t=.55;f.add_collision_exception_with(self);get_tree().create_timer(1.6,false).timeout.connect(func():if is_instance_valid(f) and is_instance_valid(self):f.remove_collision_exception_with(self))
 	_weich_von=global_position;_weich_nach=global_position+re*s*weit;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z);schau(f.global_position)
 	if _gruss<=0.0:_gruss=7.0;Spiel.ruf(self,["Ist ja gut, ich geh ja schon!","He, ich stehe hier!","Langsam! Ich habe Füße.","Moment, Moment!","Fahr doch nicht so dicht auf!"][randi()%5])
+## Hechtsprung vor einem schnellen Auto. Manche erstarren vor Schreck
+var _weich_d:=.55;var _starr_t:=-9.0
+func springe(f:Fahrzeug,vor:Vector3,zeit_:float)->void:
+	if ko or _weich_t>0.0 or t==T.ROLLE or unverletzlich or _t-_starr_t<1.6:return
+	if randf()<.12:_starr_t=_t;fig.koerper.stoss(-vor,.5,.4);Ton.stimme(self,"schreck");return
+	var o:=global_position-f.global_position;o.y=0;var re:=vor.cross(Vector3.UP).normalized();var q:=o.dot(re);var s:=signf(q) if absf(q)>.05 else (1.0 if randf()<.5 else -1.0);var r:=get_world_3d().direct_space_state
+	for i in 2:   # nicht gegen eine Hauswand springen
+		var weit:=float(f.d.W)+1.35-q*s;var z:=global_position+re*s*weit
+		if r.intersect_ray(PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.8,z+Vector3.UP*.8+re*s*.3,1)).is_empty():
+			_weich_d=clampf(zeit_*.8,.38,.62);_weich_t=_weich_d;_weich_von=global_position;_weich_nach=z;_weich_nach.y=_boden(z.x,z.z);rotation.y=atan2(-re.x*s,-re.z*s);ziel_blick=rotation.y;fig.spiele("rolle",.07,1.0/_weich_d);break
+		s=-s
+	if _weich_t<=0.0:return
+	Ton.stimme(self,"schreck");get_tree().create_timer(_weich_d+.25,false).timeout.connect(_nach_sprung)
+func _nach_sprung()->void:
+	if ko or not is_inside_tree():return
+	fig.spiele(ruhe,.3)
+	if _gruss<=0.0:_gruss=8.0;Spiel.ruf(self,["Bist du WAHNSINNIG?!","Das war ein Zebrastreifen! Fast!","Meine gute Hose!","Ich hab dein Kennzeichen!","Führerschein im Lotto gewonnen, was?","Das zahlt die Kasse nicht!"][randi()%6])
+	if t==T.WEG and randf()<.5:schreck_.call_deferred()
+func schreck_()->void:
+	if not ko:fliehe(Spiel.spieler.global_position if Spiel.spieler else global_position+Vector3.FORWARD)
 ## Kurz zur Seite treten (Fahrrad)
 func platz(d:Vector3)->void:
 	if ko or _weich_t>0.0 or t==T.ROLLE or unverletzlich:return
-	_weich_t=.55;_weich_von=global_position;_weich_nach=global_position+d;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z)
+	_weich_d=.55;_weich_t=.55;_weich_von=global_position;_weich_nach=global_position+d;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z)
 	if _gruss<=0.0 and randf()<.4:_gruss=8.0;Spiel.ruf(self,["Huch! Ein Rad!","Bahn frei, ja ja!","Klingeln hilft nicht gegen Rheuma!","Auf dem Gehweg? Na, meinetwegen."][randi()%4])
 var _weich_t:=0.0;var _weich_von:=Vector3.ZERO;var _weich_nach:=Vector3.ZERO
 var _gafft:=false

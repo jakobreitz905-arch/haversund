@@ -21,6 +21,7 @@ func _ready()->void:
 		await st.figurwahl();await get_tree().create_timer(.5).timeout;Spiel.menue.gewaehlt.emit("figur")
 		while not Spiel.laeuft:await get_tree().process_frame
 	print("Spiel laeuft, Auftrag ",Spiel.stand.auftrag);t=0.0;_am=int(Spiel.stand.auftrag)
+	for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
 	if OS.get_environment("KAP")!="":await _kapitel(OS.get_environment("KAP"))
 ## Ein Kapitel des zweiten Teils wirklich spielen: KAP=h3 MERKE=pakt,beweis WAHL=0,2 bot.sh name ab=8 bis=9 zeit=400
 var kap:="";var kap_n:=0;var schaden_s:=0.0;var _lp:=100.0;var _wnr:=0
