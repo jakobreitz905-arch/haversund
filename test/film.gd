@@ -4,9 +4,9 @@ extends RefCounted
 const B:=560;const H:=360
 var n:Node;var vp:Viewport;var bilder:Array[Image]=[]
 func knips()->void:
-	vp.disable_3d=false;Engine.time_scale=.0001
+	vp.disable_3d=false;Engine.time_scale=.0001;PhysicsServer3D.set_active(false)   # sonst zerreisst der winzige Zeitschritt die Gliederpuppen
 	for i in 3:await n.get_tree().process_frame
-	await RenderingServer.frame_post_draw;bilder.append(vp.get_texture().get_image());vp.disable_3d=true;Spiel.normales_tempo()
+	await RenderingServer.frame_post_draw;bilder.append(vp.get_texture().get_image());vp.disable_3d=true;PhysicsServer3D.set_active(true);Spiel.normales_tempo()
 func takte(k:int)->void:for i in k:await n.get_tree().physics_frame
 func folge(anz:int,abstand:int,kam:Callable)->void:
 	for i in anz:await takte(abstand);kam.call();await knips()
@@ -20,6 +20,8 @@ func lauf(nn:Node)->void:
 			var f:=Fahrzeug.neu(OS.get_environment("ART") if OS.get_environment("ART")!="" else "kombi",2);Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_transform=Transform3D(Basis(),q+Vector3.UP*.25);f.reset_physics_interpolation();f.set_meta("fest",true);if sz=="klau":Spiel.verkehr._fahrer(f,"Male_Adult_12")
 			await n.get_tree().create_timer(1.2).timeout;s.versetze(q+Vector3(-3.4,.1,2.4),-.6);await n.get_tree().create_timer(.5).timeout;var kam:=func()->void:Spiel.kamera.zeige(q+Vector3(-5.6,1.9,-2.2),q+Vector3(-.7,.8,.1),40.0)
 			if sz=="ausstieg":s.einsteigen(f);await n.get_tree().create_timer(.6).timeout;s.steige_aus();await folge(12,6,kam)
+			elif OS.get_environment("AB")!="":   # spaeter anfangen, jedes zweite Bild, von weiter weg
+				Spiel.verkehr.nimm(f);await takte(int(OS.get_environment("AB")));await folge(16,2,func()->void:Spiel.kamera.zeige(q+Vector3(-7.5,3.4,6.5),q+Vector3(-1.2,.7,1.2),44.0))
 			else:Spiel.verkehr.nimm(f);await folge(16,8,kam)
 		"zielen":
 			var w:=OS.get_environment("WAFFE");s.gib(w,20);s.versetze(q+Vector3.UP*.1,0.0);s.waffe_nehmen(w);Input.action_press("zielen");await n.get_tree().create_timer(.9).timeout;s.set_physics_process(false);var vo:=s.vorn()

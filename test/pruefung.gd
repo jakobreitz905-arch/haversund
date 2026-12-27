@@ -812,6 +812,29 @@ func t_jagd()->void:
 	for i in 40:if not Spiel.laeuft or s.ko:await w(.5)   # Festnahme oder Ohnmacht zu Ende bringen
 	await w(1.5);Spiel.fahndung_leeren();s.leben=100.0;ok(Spiel.streifen.is_empty() and Spiel.sperren.is_empty(),"Danach ist die Strasse wieder frei")
 ## Fallphysik: faellt glaubwuerdig, bleibt liegen, steht wieder auf
+## Herausgezogene Fahrer: Kein Knochen darf sich strecken, auch nicht fuer ein einziges Bild (gemessen an der gezeichneten Haltung)
+func t_stolpern()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.verkehr.aus=true;Spiel.verkehr.neu_ordnen();Spiel.fahndung_aus=true;var q:=Spiel.boden(26,-14);var schlimm:=0.0;var bei:="";var lauf:=0;var schnell:=0.0
+	for m in ["Male_Adult_12","Female_Adult_14","Business_Male_02","Male_Adult_08"]:
+		s.versetze(q+Vector3(-3.4,.1,2.4),-.6);var a:=_wagen("kombi",q+Vector3.UP*.25);await w(.5);Spiel.verkehr._fahrer(a,m);await w(.4);var vor:=Spiel.leute.leute.duplicate();Spiel.verkehr.nimm(a);var l:Passant=null
+		for n in 240:
+			await get_tree().physics_frame;for x in Spiel.leute.leute:if is_instance_valid(x) and not x in vor:l=x
+			if l:break
+		if l==null:ok(false,"%s kam nicht aus dem Wagen"%m);continue
+		var sk:=l.fig.sk;var paare:=[];for i in sk.get_bone_count():
+			var v:=sk.get_bone_parent(i);if v>=0 and sk.get_bone_name(i)!="Bip01 Pelvis":paare.append([i,v,sk.get_bone_global_rest(i).origin.distance_to(sk.get_bone_global_rest(v).origin)])
+		lauf+=1
+		var zahl:=[0,0.0,""];sk.skeleton_updated.connect(func()->void:   # erst nach allen Haltungsaenderungen messen
+			zahl[0]+=1;for x in paare:
+				var d:=absf(sk.get_bone_global_pose(x[0]).origin.distance_to(sk.get_bone_global_pose(x[1]).origin)-float(x[2]))
+				if d>.25 and OS.get_environment("LAUT")!="":print("        Bild %d %s %.2f m, Ende %.2f"%[zahl[0],sk.get_bone_name(x[0]),d,Puppe.von(l.fig)._ende if Puppe.von(l.fig) else -9.0])
+				if d>zahl[1]:zahl[1]=d;zahl[2]="%s %s im Bild %d, liegt %s"%[m,sk.get_bone_name(x[0]),zahl[0],Puppe.von(l.fig)!=null])
+		for n in 60*5:
+			await get_tree().physics_frame;var pu:=Puppe.von(l.fig);if pu:for b in pu.teile:schnell=maxf(schnell,b.linear_velocity.length())
+		if zahl[1]>schlimm:schlimm=zahl[1];bei=zahl[2]
+		if s.auto:s.aussteigen(true)
+		Spiel.leute.leute.erase(l);l.queue_free();Spiel.verkehr.autos.erase(a);a.queue_free();await w(.2)
+	ok(schlimm<.12 and schnell<18.0,"%d Stuerze, groesste Dehnung %.2f m (%s), schnellstes Teil %.1f m/s"%[lauf,schlimm,bei,schnell]);Spiel.leute.aus=false;Spiel.verkehr.aus=false;Spiel.fahndung_aus=false
 func t_puppe()->void:
 	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_aus=true;Spiel.verkehr.aus=true;Spiel.verkehr.neu_ordnen();var q:=Spiel.boden(26,-14);s.versetze(q+Vector3(4,.1,4),PI*.25);await w(.6)
 	for fall in ["schlag","schuss","auto","explosion","zeitlupe"]:
