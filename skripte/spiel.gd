@@ -88,7 +88,7 @@ func naechster_punkt(s:Spieler)->Dictionary:
 			var w:=e*(1.5-.5*d.normalized().dot(f));if w<bw:bw=w;best={"node":l,"text":"Ansprechen"+(": "+l.name_anzeige if l.name_anzeige!="" else ""),"tu":ansprechen.bind(l),"blick":true}
 	if verkehr and not auto_gesperrt and s.z!=Spieler.Z.RAD:
 		var a:=verkehr.naechstes_auto(p)
-		if a and bw>.9:best={"node":a,"text":"Einsteigen","tu":verkehr.nimm.bind(a)}
+		if a and bw>(.35 if a.gehoert_spieler else .9):best={"node":a,"text":"Einsteigen","tu":verkehr.nimm.bind(a)}
 	return best
 func punkt(o:Variant,text:String,tu:Callable,r:=1.7,wenn:=Callable(),vorrang:=0.0)->Dictionary:
 	var d:={"text":text,"tu":tu,"r":r,"vorrang":vorrang}

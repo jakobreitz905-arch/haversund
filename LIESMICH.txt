@@ -1,5 +1,5 @@
 ﻿HAVERSUND
-Version 0.3
+Version 0.4
 
 Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
 

@@ -112,7 +112,15 @@ Nach der Sturmnacht gibt es keine feste Reihenfolge mehr. Mehrere Kapitel sind g
 | Rauch über der Ankergasse | Das Kassenbuch | rettest du alle, bleibt das Café offen |
 | Stille Teilhaber | beide davor | drei Enden: Genossenschaft, Razzia oder Nordlinie |
 
-Schon in Teil 1 zählen zwei Entscheidungen: was aus Siggi, dem Dieb, wird und was mit Dierk Stang passiert. Beide tauchen später wieder auf.
+Schon in Teil 1 zählen Entscheidungen: was aus Siggi, dem Dieb, wird und was mit Dierk Stang passiert. Dazu kommen drei Zwischenspiele, die man auch verpassen kann:
+
+| Zwischenspiel | Wann | Folge |
+|---|---|---|
+| Freitags um vier | nach Auftrag 2 | ein Umschlag für den Wachführer; wer ihn abliefert, trifft nachts am Hafen eine Wache weniger |
+| Stillstand | nach Auftrag 4 | ein Streik; bei Erfolg fehlen Rolvering in der Sturmnacht seine Leute |
+| Schwarz, sagt er | nach Auftrag 6 | was Kapitän Bohlen versteckt; ändert Sturmnacht und Gespräch an Bord |
+
+Nach dem Schluss hat jedes Ende sein eigenes Nachspiel: „Erster Arbeitstag“ (Genossenschaft), „Der letzte Umschlag“ (Wache, mit Ermittlung) oder „Stuhl mit Aussicht“ (Nordlinie, mit einer letzten Gelegenheit zur Umkehr).
 
 **Ruf:** Hafenleute, Stadtwache, Nordlinie und Bote merken sich, was du tust. Davon hängen Ladenpreise, Gerede auf der Straße, Schlagzeilen, Anrufe, Kontrollen, die Dauer der Fahndung und Hinterhalte ab.
 

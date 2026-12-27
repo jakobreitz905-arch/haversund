@@ -131,7 +131,7 @@ func t_aussteigen()->void:
 	for k in 14:
 		if s.z!=Spieler.Z.AUTO:s.einsteigen(best)
 		await w(.4);s._interakt_t=float(k)*.008-.004;tipp("aktion");await w(.25);raus+=int(s.z==Spieler.Z.FREI);await w(.6)
-		if s.z==Spieler.Z.FREI:tipp("aktion");await w(.4);rein+=int(s.z==Spieler.Z.AUTO)
+		if s.z==Spieler.Z.FREI:var an:=str(s.naechstes.get("text","nichts"));tipp("aktion");await w(.4);rein+=int(s.z==Spieler.Z.AUTO);if s.z!=Spieler.Z.AUTO:print("      nicht eingestiegen: ",an," Zustand ",Spieler.Z.keys()[s.z]," Gespraech ",Spiel.in_gespraech," Fahndung ",Spiel.fahndung)
 	ok(raus==14,"Aussteigen klappt in %d von 14 Faellen"%raus);ok(rein==14,"danach wieder einsteigen in %d von 14 Faellen"%rein)
 ## Ein Passant direkt vor der Stossstange darf das Auto nicht aufhalten
 func t_wegda()->void:
