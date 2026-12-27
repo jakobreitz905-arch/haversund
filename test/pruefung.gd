@@ -634,3 +634,30 @@ func t_jagd()->void:
 	var gefasst:=not Spiel.laeuft or s.ko;alle_los();ok(nah>0,"Verfolgung ueber %.0f m%s: bis %d Wagen dicht dran, Sperren %d, Zustand %.0f -> %.0f, Leben %.0f"%[weg," und gefasst" if gefasst else "",nah,sperre,l0,a.leben if is_instance_valid(a) else -1.0,s.leben])
 	for i in 40:if not Spiel.laeuft or s.ko:await w(.5)   # Festnahme oder Ohnmacht zu Ende bringen
 	await w(1.5);Spiel.fahndung_leeren();s.leben=100.0;ok(Spiel.streifen.is_empty() and Spiel.sperren.is_empty(),"Danach ist die Strasse wieder frei")
+## Fallphysik: faellt glaubwuerdig, bleibt liegen, steht wieder auf
+func t_puppe()->void:
+	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.fahndung_aus=true;Spiel.verkehr.aus=true;Spiel.verkehr.neu_ordnen();var q:=Spiel.boden(26,-14);s.versetze(q+Vector3(4,.1,4),PI*.25);await w(.6)
+	for fall in ["schlag","schuss","auto","explosion","zeitlupe"]:
+		var g:=_puppe(q);g.set_physics_process(true);g.a=Gegner.A.FEST;g.a=Gegner.A.KAMPF;g.leben=5.0;g.set_physics_process(false);await w(.3);var a:Fahrzeug=null
+		if fall=="auto":
+			a=_wagen("klein",q+Vector3(0,0,9));await w(.4)
+			for i in 60:
+				a.linear_velocity.z=-13.0;await get_tree().physics_frame
+				if g.ko:break
+		else:
+			if fall=="zeitlupe":Spiel.anhalten(.12)   # beim K.-o.-Schlag steht die Zeit fast still
+			g.schaden(40.0,s,"schlag" if fall=="zeitlupe" else fall,g.brust()+Vector3(.1,.1,.1))
+		var p:=Puppe.von(g.fig);ok(g.ko and p!=null,"%s: faellt als Gliederpuppe (k. o. %s, fern %.0f, liegende %d, Zustand %d)"%[fall,g.ko,g.fig.fern,Puppe.alle.size(),g.a]);if p==null:g.queue_free();continue
+		if fall=="zeitlupe":for i in 3:Spiel.anhalten(.1);await w(.12)
+		var hoch:=0.0;var gr:={};var weit:=0.0;var mx:=0.0;for i in 60*5:
+			await get_tree().physics_frame;var m:=p.mitte();hoch=maxf(hoch,m.y-q.y);var be:=p.beugung();for kn in be:gr[kn]=[minf(gr.get(kn,[999,-999])[0],be[kn]),maxf(gr.get(kn,[999,-999])[1],be[kn])]
+			weit=maxf(weit,Vector2(m.x-q.x,m.z-q.z).length())
+			for k in p.teile:mx=maxf(mx,k.global_position.distance_to(m))
+		var y:=p.mitte().y-Spiel.welt.boden_y(p.mitte().x,p.mitte().z);var v:=0.0;for k in p.teile:v=maxf(v,k.linear_velocity.length())
+		var tief:=0.0;for k in p.teile:tief=minf(tief,k.global_position.y-Spiel.welt.boden_y(k.global_position.x,k.global_position.z))
+		ok((hoch<1.35 or fall in ["auto","explosion"]) and y>.02 and y<.45 and tief>-.12 and mx<1.25 and v<.35,"%s: liegt still auf dem Boden (hoechstens %.1f m hoch, Huefte %.2f m, tiefster Punkt %.2f, Spannweite %.2f, Ruhe %.2f), %.1f m weit"%[fall,hoch,y,tief,mx,v,weit])
+		ok(gr.knie_l[0]>-28.0 and gr.knie_r[0]>-28.0 and gr.huefte_l[0]>-38.0 and gr.huefte_r[0]>-38.0 and gr.ruecken[0]>-32.0,"%s: kein Gelenk biegt sich falsch herum"%fall);print("       Beugung ",", ".join(gr.keys().map(func(kn:String)->String:return "%s %.0f..%.0f"%[kn,gr[kn][0],gr[kn][1]])))
+		if a:Spiel.verkehr.autos.erase(a);a.queue_free()
+		g.queue_free();await w(.3)
+	var l:=Passant.neu(Spiel.leute.modelle[0]);Spiel.leute.add_child(l);Spiel.leute.leute.append(l);l.setze(q);l.rolle="platz";await w(.3);l.schaden(99.0,null,"schlag");await w(3.0);var da:=Puppe.von(l.fig)!=null;l.aufwachen();await w(1.5);ok(da and Puppe.von(l.fig)==null and not l.ko,"Aufwachen loest die Puppe wieder auf")
+	Spiel.leute.aus=false;Spiel.verkehr.aus=false;Spiel.fahndung_aus=false

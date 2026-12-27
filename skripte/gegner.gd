@@ -183,8 +183,15 @@ func _pruegeln(dt:float,d:float)->Vector3:
 	if aushol>0.0:
 		aushol-=dt;schau(p)
 		if aushol<=0.0 and _taumel<=0.0:
-			_kombi+=1;var hart:=waffe=="brecheisen";schlage("hieb" if hart else ("schlag2" if _kombi%2==0 else "schlag1"),schad_nah*(1.5 if hart else 1.0),1.7 if hart else 1.4);cool=randf_range(1.1,2.1);am_zug.erase(self)
-		return (p-global_position).normalized()*(1.6 if d>1.15 else 0.0)
+			_kombi+=1;var hart:=waffe=="brecheisen";schlage("hieb" if hart else ("schlag2" if _kombi%2==0 else "schlag1"),schad_nah*(1.5 if hart else 1.0),1.7 if hart else 1.4,s);cool=randf_range(1.1,2.1);am_zug.erase(self)
+		return (p-global_position).normalized()*(2.6 if d>.95 else 0.0)   # ganz heran, damit die Faust trifft und nicht davor endet
+	# Ausweichen: Mancher sieht den Schlag kommen und macht einen Schritt zurueck oder zur Seite
+	_weich_t-=dt
+	if _weich_t>0.0:
+		if _weich_t>1.6:return _weich_ri*4.4
+	elif d<1.7 and not s._schlag.is_empty() and _taumel<=0.0:
+		_weich_t=.6
+		if randf()<[.10,.24,.36][Einstellungen.schwer]:_weich_t=1.88;var w:=(global_position-p);w.y=0;_weich_ri=(w.normalized()+w.normalized().cross(Vector3.UP)*randf_range(-.9,.9)).normalized()
 	var dran:=_zug_holen()
 	if d>(1.45 if dran else 3.4)+(.0 if d<6.0 else 0.0):
 		var v:=_zu(p,tempo_max if d>4.0 else 3.0,1.1);if d<6.0:schau(p)
@@ -197,7 +204,7 @@ func _pruegeln(dt:float,d:float)->Vector3:
 	# warten und den Spieler umkreisen
 	var q:=(global_position-p);q.y=0;var tan:=q.normalized().cross(Vector3.UP)*_kreis;if randf()<dt*.25:_kreis=-_kreis
 	return tan*1.1+q.normalized()*(1.2 if d<2.6 else 0.0)
-var _kombi:=0
+var _kombi:=0;var _weich_t:=0.0;var _weich_ri:=Vector3.ZERO
 func trifft(o:Object)->bool:return o is Spieler or (o is Passant and false)
 func _deckung_finden(s:Spieler)->Vector3:
 	var sp:=get_world_3d().direct_space_state;var m:=get_world_3d().navigation_map;var best:=Vector3.INF;var bw:=1e9

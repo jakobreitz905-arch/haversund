@@ -80,20 +80,40 @@ func schritte(dt:float,v:float)->void:
 # ---- Schaden -------------------------------------------------------------
 func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if ko:return
-	leben-=m;getroffen.emit(durch,art);fig.blitz()
+	leben-=m;getroffen.emit(durch,art);fig.blitz();_wucht=_stossrichtung(durch,ort)*clampf(m/30.0,.35,1.6);_wucht_ort=ort
+	if art!="sturz":fig.koerper.stoss(_wucht,clampf(m/45.0,.3,1.0),0.0 if art=="auto" else (1.0 if randf()<.5 else -1.0)*.8)
 	if leben<=0.0:leben=0.0;umfallen(durch,art);return
 	if art!="sturz" and _taumel<=0.0:
 		_taumel=.42 if art=="schlag" else .22;fig.tu("treffer2" if randf()<.5 else "treffer1",1.15)
 		if art=="schlag" and durch:var d:=global_position-durch.global_position;d.y=0;velocity+=d.normalized()*1.6
+var _wucht:=Vector3.ZERO;var _wucht_ort:=Vector3.ZERO
+func _stossrichtung(durch:Node3D,ort:Vector3)->Vector3:
+	var d:=vorn()*-1.0
+	if durch and is_instance_valid(durch):d=global_position-durch.global_position
+	elif ort!=Vector3.ZERO:d=global_position-ort
+	d.y=0;return d.normalized() if d.length()>.05 else Vector3.BACK
 func umfallen(_durch:Node3D,_art:String)->void:
-	ko=true;_schlag={};velocity=Vector3.ZERO;fig.ziele(0.0,0.0);fig.brich_ab();fig.zustand("tod",.12);collision_layer=0;fig.koerper.spricht=false;fig.koerper.blick_ziel=Vector3.INF;fig.koerper.ziel_menge=0.0;ko_gegangen.emit()
+	ko=true;_schlag={};var v0:=velocity;velocity=Vector3.ZERO;fig.ziele(0.0,0.0);fig.brich_ab();fig.zustand("tod",.12);fig.koerper.faust_menge=0.0
+	if _durch is Fahrzeug:v0=(_durch as Fahrzeug)._alt_v*.75+Vector3.UP*clampf((_durch as Fahrzeug)._alt_v.length()*.16,.5,2.8)
+	elif _art=="explosion":v0=_wucht*5.0+Vector3.UP*3.6
+	Puppe.los(fig,v0,_wucht*({"schuss":46.0,"schlag":62.0}.get(_art,40.0))+Vector3.UP*8.0,_wucht_ort);collision_layer=0;fig.koerper.spricht=false;fig.koerper.blick_ziel=Vector3.INF;fig.koerper.ziel_menge=0.0;ko_gegangen.emit()
 	Ton.stimme(self,"ko")
 # ---- Nahkampf ------------------------------------------------------------
 ## art: schlag1, schlag2, hieb. Der Treffer faellt zeitlich passend zur Bewegung
-func schlage(art:String,schad:float,weite:float)->void:
-	var d:Dictionary={"schlag1":{"t":.17,"tempo":1.35,"ende":.46},"schlag2":{"t":.23,"tempo":1.30,"ende":.62},"hieb":{"t":.27,"tempo":1.55,"ende":.80,"ab":.12}}[art]
-	fig.tu(art,d.tempo,art=="hieb" and is_on_floor() and Vector2(velocity.x,velocity.z).length()<1.0,float(d.get("ab",0.0)));_schlag={"t":float(d.t),"schad":schad,"weite":weite,"art":art};_schlag_t=float(d.ende);Ton.spiele3d("wusch",brust(),-6.0,randf_range(.9,1.15))
+const SCHLAEGE:={"schlag1":{"t":.20,"tempo":1.35,"ende":.46,"glied":"L Hand","hoehe":1.42},"schlag2":{"t":.28,"tempo":1.30,"ende":.62,"glied":"R Hand","hoehe":1.50},"hieb":{"t":.27,"tempo":1.55,"ende":.80,"ab":.12,"glied":"","hoehe":1.3},"tritt":{"t":.30,"tempo":2.05,"ende":.72,"glied":"R Foot","hoehe":.98}}
+var _opfer:Node3D=null;var _faust_t:=9.0
+func schlage(art:String,schad:float,weite:float,opfer:Node3D=null)->void:
+	var d:Dictionary=SCHLAEGE[art];var steht:=is_on_floor() and Vector2(velocity.x,velocity.z).length()<3.4 and geduckt<.3
+	fig.tu("kick" if art=="tritt" else art,d.tempo,art=="tritt" or steht,float(d.get("ab",0.0)));_schlag={"t":float(d.t),"schad":schad,"weite":weite,"art":art};_schlag_t=float(d.ende);_opfer=opfer;_faust_t=-float(d.t);fig.koerper.faust_seite=d.glied;Ton.spiele3d("wusch",brust(),-6.0,randf_range(.9,1.15)*(.8 if art=="tritt" else 1.0))
+## Faust oder Fuss trifft wirklich den Koerper: Kurz vor und nach dem Treffer fuehrt die Bewegung zum Gegner
+func _faust(dt:float)->void:
+	_faust_t+=dt;var k:=fig.koerper
+	if _faust_t>.16 or k.faust_seite=="" or not is_instance_valid(_opfer):k.faust_menge=0.0;return
+	var hin:=_opfer.global_position-global_position;hin.y=0;var l:=hin.length();if l<.3 or l>1.35 or hin.normalized().dot(vorn())<.4:k.faust_menge=0.0;return
+	var h:float={"L Hand":1.42,"R Hand":1.50,"R Foot":.98}[k.faust_seite];if _opfer is Mensch:h-=(_opfer as Mensch).geduckt*.45
+	k.faust_ziel=_opfer.global_position+Vector3.UP*h-hin.normalized()*(.13 if k.faust_seite!="R Foot" else .20);k.faust_menge=smoothstep(-.15,-.015,_faust_t)*(1.0-smoothstep(.03,.15,_faust_t))
 func schlag_takt(dt:float,maske:int)->void:
+	_faust(dt)
 	_schlag_t=maxf(0.0,_schlag_t-dt);_taumel=maxf(0.0,_taumel-dt);_schuss_t=maxf(0.0,_schuss_t-dt)
 	if _schlag.is_empty():return
 	_schlag.t-=dt

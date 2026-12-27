@@ -74,8 +74,9 @@ func toenen(c:Color)->void:_ton=Color(c.r,c.g,c.b,_ton.a);netz.set_instance_shad
 ## 0 = unsichtbar, 1 = ganz da (gerastert, damit Schatten und Licht stimmen)
 func deckung(a:float)->void:
 	_ton.a=a;netz.set_instance_shader_parameter("toenung",_ton)
+## Nur ein Hauch: Dass ein Treffer sitzt, zeigen Koerper, Kamera und Klang
 func blitz()->void:
-	var t:=create_tween();t.tween_method(func(v):netz.set_instance_shader_parameter("treffer",v*.13/maxf(Zeit.belichtung*Zeit.anpassung,.5)),1.0,0.0,.3)
+	var t:=create_tween();t.tween_method(func(v):netz.set_instance_shader_parameter("treffer",v*.012/maxf(Zeit.belichtung*Zeit.anpassung,.5)),1.0,0.0,.3)
 func hand(seite:="R",knochen:="Hand")->Node3D:
 	var k:="Bip01 %s %s"%[seite,knochen] if knochen=="Hand" else knochen
 	if _haende.has(k):return _haende[k]

@@ -6,15 +6,19 @@ var spricht:=false
 var ziel_ri:=Vector3.ZERO       # Weltrichtung der Waffe (nur beim Zielen)
 var ziel_menge:=0.0
 var unten:=0.0                  # Huefte gegen Oberkoerper verdreht (Winkel)
-var neigung:=0.0
+var neigung:=0.0;var neigung_vor:=0.0 # zur Seite in Kurven, nach vorn beim Beschleunigen und nach hinten beim Bremsen
 var _b:=Vector2.ZERO;var _t:=0.0;var _blinz:=2.0;var _kau:=0.0
 var ik:=-1;var ih:=-1;var ikf:=-1;var iw:=-1;var i1:=-1;var i2:=-1;var ihr:=-1;var lider:Array[int]=[]
 var vk:=Vector3.ZERO;var vh:=Vector3.ZERO;var lauf_l:=Vector3.ZERO;var rng:=RandomNumberGenerator.new()
 var lid_rest:Array[Transform3D]=[]
 ## Haende an Weltpunkte fuehren (Lenkrad, Kante): Menge 0..1
-var hand_l:=Vector3.ZERO;var hand_r:=Vector3.ZERO;var hand_menge:=0.0;var hand_bezug:Node3D=null;var hand_zeigt:=Vector3.ZERO;var _hm:=0.0
+var hand_l:=Vector3.ZERO;var hand_r:=Vector3.ZERO;var faust_seite:="";var faust_ziel:=Vector3.ZERO;var faust_menge:=0.0;var _wank:=Vector2.ZERO;var _wank_v:=Vector2.ZERO;var _dreh:=0.0;var _dreh_v:=0.0;var hand_menge:=0.0;var hand_bezug:Node3D=null;var hand_zeigt:=Vector3.ZERO;var _hm:=0.0
 var fuss_l:=0.0;var fuss_r:=0.0;var huefte:=0.0 # Fussanpassung an Stufen und Schraegen
 var _arm_i:={}
+## Getroffen: Der Oberkoerper zuckt in Stossrichtung zurueck und schwingt aus. seite: -1 links, 1 rechts getroffen
+func stoss(ri:Vector3,staerke:float,seite:=0.0)->void:
+	if f==null:return
+	var l:=f.sk.global_basis.inverse()*ri;l.y=0;l=l.normalized();_wank_v+=Vector2(l.z,-l.x)*staerke*9.0;_dreh_v+=seite*staerke*7.0
 func einrichten(fig:Figur)->void:
 	f=fig;var s:=f.sk;ik=s.find_bone("Bip01 Neck");ih=s.find_bone("Bip01 Head");ikf=s.find_bone("Bip01 MJaw");iw=s.find_bone("Bip01");i1=s.find_bone("Bip01 Spine1");i2=s.find_bone("Bip01 Spine2");ihr=s.find_bone("Bip01 R Hand")
 	for n in ["Bip01 LEyeBlinkTop","Bip01 REyeBlinkTop"]:
@@ -32,12 +36,21 @@ func _process_modification_with_delta(dt:float)->void:
 	var s:=get_skeleton();if s==null or f==null:return
 	_t+=dt;var nah:=f.fern<30.0
 	if absf(unten)>.01:_drehe_global(s,iw,Quaternion(Vector3.UP,unten));_drehe_global(s,i1,Quaternion(Vector3.UP,-unten))
+	if absf(neigung_vor)>.005:_drehe_global(s,iw,Quaternion(Vector3.RIGHT,-neigung_vor));_drehe_global(s,ik,Quaternion(Vector3.RIGHT,neigung_vor*.7))
 	if absf(neigung)>.005:_drehe_global(s,iw,Quaternion(Vector3.BACK,neigung))
 	if ziel_menge>.02 and ziel_ri!=Vector3.ZERO:
 		var soll:Vector3=(s.global_basis.inverse()*ziel_ri).normalized()
 		for k in 2:
 			var ist:=(s.get_bone_global_pose(ihr).basis*lauf_l).normalized();var q:=Quaternion(ist,soll);if q.get_angle()>1.4:q=Quaternion(q.get_axis(),1.4)
 			_drehe_global(s,i1 if k==0 else i2,Quaternion.IDENTITY.slerp(q,ziel_menge*(1.0 if k==1 else .6)))
+	if _wank_v.length_squared()+_wank.length_squared()+_dreh_v*_dreh_v>.00004:
+		_wank_v+=(-_wank*190.0-_wank_v*15.0)*dt;_wank=(_wank+_wank_v*dt).limit_length(.62);_dreh_v+=(-_dreh*170.0-_dreh_v*15.0)*dt;_dreh=clampf(_dreh+_dreh_v*dt,-.5,.5)
+		var q:=Quaternion(Vector3.RIGHT,_wank.x)*Quaternion(Vector3.BACK,_wank.y)*Quaternion(Vector3.UP,_dreh)
+		for x in [[i1,.35],[i2,.35],[ik,.45]]:_drehe_global(s,x[0],Quaternion.IDENTITY.slerp(q,x[1]))
+	if faust_menge>.02:
+		var z:=s.global_transform.affine_inverse()*faust_ziel;var bein_:=faust_seite.ends_with("Foot");var k:=faust_seite.left(1);var key:="f"+faust_seite
+		if not _arm_i.has(key):_arm_i[key]=[s.find_bone("Bip01 %s %s"%[k,"Thigh" if bein_ else "UpperArm"]),s.find_bone("Bip01 %s %s"%[k,"Calf" if bein_ else "Forearm"]),s.find_bone("Bip01 "+faust_seite)]
+		var i:Array=_arm_i[key];_glied(s,i[0],i[1],i[2],z,Vector3(0,.5,-1.0) if bein_ else Vector3(-.5 if k=="L" else .5,-.8,.1),faust_menge)
 	_hm=lerpf(_hm,hand_menge,1.0-exp(-dt*14.0))
 	if _hm>.02:
 		var inv:=s.global_transform.affine_inverse();if hand_bezug and is_instance_valid(hand_bezug):inv=inv*hand_bezug.global_transform

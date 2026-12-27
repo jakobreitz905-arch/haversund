@@ -93,6 +93,7 @@ func _frei(dt:float)->void:
 	elif v>0.0:ziel_blick=atan2(-ri.x,-ri.z);dreh_tempo=11.0 if h.length()>2.0 else 9.0
 	var alt:=rotation.y;dreh(dt)
 	fig.koerper.neigung=lerpf(fig.koerper.neigung,clampf(wrapf(rotation.y-alt,-PI,PI)/dt*.028*h.length()/6.0,-.16,.16),1.0-exp(-dt*7.0))
+	var vv:=h.dot(vorn());fig.koerper.neigung_vor=lerpf(fig.koerper.neigung_vor,clampf((vv-_vv)/maxf(dt,.001)*.011,-.13,.17)+(.05 if rennt else 0.0),1.0-exp(-dt*7.0));_vv=vv
 	# Springen, Klettern, Rolle
 	if Eingabe.eben("springen"):
 		if _klettern_pruefen(h.length()>3.0):return
@@ -124,7 +125,7 @@ func _frei(dt:float)->void:
 	if Eingabe.eben("licht"):lampe=not lampe;_lampe.visible=lampe;Ton.spiele("klick",-8.0)
 	if lampe:_lampe.light_energy=.05*Zeit.vor
 var _lt:=0.0
-var _atem:=2.0
+var _atem:=2.0;var _vv:=0.0
 func laerm_schritt(dt:float,w:float)->void:
 	_lt-=dt
 	if _lt<=0.0:_lt=.4;laerm(w)
@@ -201,12 +202,12 @@ func _kaempfen()->void:
 		var g:=_gegner_vorn(3.1);var s:=1.0
 		if g:
 			schau(g.global_position);rotation.y=lerp_angle(rotation.y,ziel_blick,.75);var d:=g.global_position-global_position;d.y=0
-			if d.length()>1.15:velocity+=d.normalized()*minf(5.5,(d.length()-1.0)*6.0)
+			if d.length()>.98:velocity+=d.normalized()*minf(6.0,(d.length()-.90)*6.5)
 			if g.has_method("konter_moeglich") and g.konter_moeglich():s=2.2;unverwundbar=.5;Ton.spiele("konter",-4.0);Spiel.zeitlupe(.35,.28)
 			elif g.has_method("ahnungslos") and g.ahnungslos():s=9.0
-		if waffe=="brecheisen":schlage("hieb",WAFFEN.brecheisen.schaden*s,WAFFEN.brecheisen.weite)
+		if waffe=="brecheisen":schlage("hieb",WAFFEN.brecheisen.schaden*s,WAFFEN.brecheisen.weite,g)
 		else:
-			_kombi+=1;schlage("schlag2" if _kombi%2==0 else "schlag1",WAFFEN.faust.schaden*s*(1.5 if _kombi%3==0 else 1.0),WAFFEN.faust.weite)
+			_kombi+=1;schlage("tritt" if _kombi%3==0 and is_on_floor() else ("schlag2" if _kombi%3==2 else "schlag1"),WAFFEN.faust.schaden*s*(1.5 if _kombi%3==0 else 1.0),WAFFEN.faust.weite,g)
 		_kombi_t=1.1;laerm(6.0)
 ## Je schwerer der Treffer, desto laenger haelt das Bild an
 func schlag_traf()->void:
@@ -236,6 +237,7 @@ func umfallen(d:Node3D,a:String)->void:
 	if z==Z.RAD:absitzen(true)
 	super.umfallen(d,a);z=Z.KO;zielt=false;Spiel.spieler_ko(a)
 func aufstehen(p:Vector3,blick:float)->void:
+	var pu:=Puppe.von(fig);if pu:pu.aufstehen(true)
 	ko=false;leben=leben_max;collision_layer=2;z=Z.FREI;fig.zustand("",.01);versetze(p,blick);_duck_toggle=false;hoehe_setzen(0.0);rennt=false;velocity=Vector3.ZERO
 func versetze(p:Vector3,blick:float)->void:
 	if z==Z.AUTO:aussteigen(true)

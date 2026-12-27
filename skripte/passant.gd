@@ -160,16 +160,17 @@ func schaden(m:float,durch:Node3D,art:="schlag",_ort:=Vector3.ZERO)->void:
 	if ko or unverletzlich:return
 	_aufbrechen();leben-=m;fig.blitz();var s:=durch is Spieler or (durch is Fahrzeug and (durch as Fahrzeug).fahrer is Spieler)
 	if leben<=0.0:
-		ko=true;t=T.KO;lass();collision_layer=0;fig.spiele("tod",.15);fig.koerper.blick_ziel=Vector3.INF;Ton.stimme(self,"ko");Spiel.leute.liegt(self)
-		if durch is Fahrzeug:var d:=(global_position-durch.global_position);d.y=0;var tw:=create_tween();tw.tween_property(self,"global_position",global_position+d.normalized()*clampf(m*.03,.4,2.4),.35).set_ease(Tween.EASE_OUT)
+		ko=true;t=T.KO;lass();collision_layer=0;fig.spiele("tod",.15);var weg:=global_position-durch.global_position if durch else Vector3.BACK;weg.y=0;weg=weg.normalized();var av:Vector3=(durch as Fahrzeug)._alt_v if durch is Fahrzeug else Vector3.ZERO;var pu:=Puppe.los(fig,av*.75+Vector3.UP*clampf(av.length()*.16,0.0,2.8) if av!=Vector3.ZERO else weg*(5.0 if art=="explosion" else .4)+Vector3.UP*(3.6 if art=="explosion" else 0.0),weg*50.0+Vector3.UP*8.0,_ort);fig.koerper.blick_ziel=Vector3.INF;Ton.stimme(self,"ko");Spiel.leute.liegt(self)
+		if durch is Fahrzeug and not pu:var d:=(global_position-durch.global_position);d.y=0;var tw:=create_tween();tw.tween_property(self,"global_position",global_position+d.normalized()*clampf(m*.03,.4,2.4),.35).set_ease(Tween.EASE_OUT)
 	else:
-		fig.spiele("treffer1",.08);Ton.stimme(self,"schmerz");fliehe.call_deferred(durch.global_position if durch else global_position)
+		fig.spiele("treffer1",.08);fig.koerper.stoss(global_position-durch.global_position if durch else Vector3.BACK,.7,.6);Ton.stimme(self,"schmerz");fliehe.call_deferred(durch.global_position if durch else global_position)
 	if s and not vogelfrei:Spiel.vergehen("schuss" if art=="schuss" else "angriff",global_position)
 func ausgeredet()->void:
 	if t==T.STEHT and not ko:fig.spiele(ruhe,.4)
 func weitergehen()->void:
 	if not ko and t==T.STEHT:Spiel.leute.neuer_weg(self)
 func aufwachen()->void:
+	var pu:=Puppe.von(fig);if pu:_y=global_position.y;pu.aufstehen()
 	ko=false;leben=40.0;collision_layer=2;steh("strecken",.8);get_tree().create_timer(3.0,false).timeout.connect(weitergehen)
 func sage(text:String,dauer:=3.5)->void:Spiel.ruf(self,text,dauer)
 
