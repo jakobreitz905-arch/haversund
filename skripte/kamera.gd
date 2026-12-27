@@ -53,12 +53,12 @@ func _process(dt:float)->void:
 ## Steht die Kamera in engen Raeumen fast in der Spielfigur, blendet diese als Ganzes kurz aus: keine schwebenden Reste
 var _fw:=false;var _fa:=1.0
 func _figur_weg(dt:float)->void:
-	if not (ziel is Spieler) or (ziel as Spieler).fig==null:return
-	var s:=ziel as Spieler;var d:=9.0
-	if modus==M.FOLGEN and s.z!=Spieler.Z.KO:var o:=s.get_global_transform_interpolated().origin;d=c.global_position.distance_to(Geometry3D.get_closest_point_to_segment(c.global_position,o+Vector3.UP*.3,o+Vector3.UP*1.6))
+	var s:=Spiel.spieler;if s==null or s.fig==null:return
+	var d:=9.0
+	if ziel==s and modus==M.FOLGEN and s.z!=Spieler.Z.KO:var o:=s.get_global_transform_interpolated().origin;d=c.global_position.distance_to(Geometry3D.get_closest_point_to_segment(c.global_position,o+Vector3.UP*.3,o+Vector3.UP*1.6))
 	if _fw:_fw=d<(.74 if zielen else .98)
 	else:_fw=d<(.60 if zielen else .84)
-	var a:=move_toward(_fa,0.0 if _fw else 1.0,dt*7.0);if a==_fa:return
+	var a:=move_toward(_fa,0.0 if _fw else 1.0,dt*7.0);if a==_fa and (a>=1.0 or Engine.get_process_frames()%8!=0):return   # ausgeblendet ab und zu nachfassen: Waffe oder Figur koennten gewechselt haben
 	_fa=a;s.fig.deckung(a)
 	for m in s.traglast():Uebergang.nah_menge(m,a)
 ## Landung: Die Kamera sackt kurz durch

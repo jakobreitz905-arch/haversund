@@ -274,7 +274,8 @@ func fahndung_leeren()->void:
 func verhaftet()->void:
 	if not laeuft or spieler.ko:return
 	laeuft=false;spieler.fest(true);hud.titel("Festgenommen","Die Wache nimmt 25 Taler Bußgeld");Ton.spiele("scheitern",-4.0);await get_tree().create_timer(2.6).timeout
-	await hud.blende(1.0,.7);var g:=mini(spieler.geld,25);spieler.geld-=g;fahndung_leeren();if auftraege.aktiv:auftraege.gescheitert_still()
+	await hud.blende(1.0,.7);fahndung_leeren();if auftraege.aktiv:auftraege.gescheitert_still()
+	spieler.geld=maxi(0,spieler.geld-25)
 	if auftraege.aktiv_wieder<0:auftraege.vorbereiten()
 	spieler.fest(false);spieler.leben=spieler.leben_max;Zeit.vorstellen(1.0);spieler.versetze(marke("wache")+Vector3(1.6,.15,0),-1.57);leute.alle_weg();verkehr.neu_ordnen();laeuft=true;await hud.blende(0.0,.9);if auftraege.aktiv_wieder>=0:auftraege.neu_starten()
 func spieler_ko(_art:String)->void:

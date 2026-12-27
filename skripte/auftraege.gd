@@ -57,7 +57,7 @@ func neben_ende(gut:bool,anders:=false)->void:
 var _vorher:={}
 func _zurueck()->void:
 	if _vorher.is_empty():return
-	Spiel.stand.folgen=_vorher.folgen;Spiel.spieler.geld=mini(Spiel.spieler.geld,int(_vorher.geld));_vorher={}
+	Spiel.stand.folgen=_vorher.folgen;Spiel.spieler.geld=int(_vorher.geld);_vorher={}
 func gescheitert_still()->void:
 	if not neben_akt.is_empty():_zurueck();Ton.musik("");_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);if Spiel.in_gespraech:_gespraech_ende()
 	if not aktiv:return

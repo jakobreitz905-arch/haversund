@@ -1,8 +1,8 @@
 class_name Zwischenspiel extends Kapitel
 ## Drei Zwischenspiele im ersten Teil, deren Ausgang die Nachtschicht und die Sturmnacht veraendert, und zu jedem der drei Enden ein eigenes Nachspiel
-const MODELL_Z:={"Bürodiener Pohl":"Business_Male_06","Jette Brandt":"Construction_Female_01","Kranführer Uwe":"Construction_Male_06","Stauer Fiete":"Construction_Male_08","Wirt Klaasen":"Male_Adult_16"}
+const MODELL_Z:={"Bürodiener Pohl":"Business_Male_06","Jette Brandt":"Construction_Female_01","Kranführer Uwe":"Construction_Male_06","Stauer Fiete":"Construction_Male_08"}
 const LISTE_Z:=[
-	{"id":"z1","haupt":true,"name":"Freitags um vier","wer":"Bürodiener Pohl","modell":"Business_Male_06","ort":[24.0,-71.0,3.14],"wo":"am Rathausplatz","von":7,"bis":21,"anim":"nervoes","ruf":["Verzeihung! Sie sehen aus, als könnten Sie laufen!","Mein Knie! Und es ist gleich vier!"],"lohn":15,"ruhm":1,"ab":2,"bis_auftrag":7},
+	{"id":"z1","haupt":true,"name":"Freitags um vier","wer":"Bürodiener Pohl","modell":"Business_Male_06","ort":[24.0,-71.0,3.14],"wo":"am Rathausplatz","von":7,"bis":21,"anim":"nervoes","ruf":["Verzeihung! Sie sehen aus, als könnten Sie laufen!","Mein Knie! Und es ist gleich vier!"],"lohn":15,"ruhm":1,"ab":2,"bis_auftrag":3},
 	{"id":"z2","haupt":true,"name":"Stillstand","wer":"Jette Brandt","modell":"Construction_Female_01","ort":[232.0,193.5,1.57],"wo":"an der Hafenstraße","von":0,"bis":24,"anim":"reden_eifrig","ruf":["Sechs Wochen kein Lohn! Sechs!","Du! Reents! Dein Onkel hätte hier mitgemacht!"],"lohn":30,"ruhm":3,"ab":4,"bis_auftrag":7},
 	{"id":"z3","haupt":true,"name":"Schwarz, sagt er","wer":"Kapitän Bohlen","modell":"Pilot_Male_03","ort":[-74.0,186.6,0.0],"wo":"am Kai","von":0,"bis":24,"anim":"umsehen","ruf":["Nicht umdrehen. … Gut, dann eben umdrehen.","Reents? Leise. Ich bin gar nicht hier."],"lohn":25,"ruhm":0,"ab":6,"bis_auftrag":7},
 	{"id":"e1","haupt":true,"name":"Erster Arbeitstag","wer":"Jette Brandt","modell":"Construction_Female_01","ort":[254.0,192.5,3.14],"wo":"vor dem Frachthafen","von":6,"bis":22,"anim":"reden_eifrig","ruf":["Chef! Also, Mit-Chef! Wir haben einen Auftrag!","Drei Lieferungen, ein Wagen, null Ahnung. Komm!"],"lohn":90,"ruhm":3,"ab":8,"nach":["h7"],"wenn":["ende_hafen"],"meldung":"GENOSSENSCHAFT LIEFERT PÜNKTLICH: STADT VERWIRRT"},
@@ -29,21 +29,21 @@ func q_z1(po:Passant)->int:
 # ==== Stillstand (nach Auftrag 4) =============================================
 func q_z2(je_:Passant)->int:
 	if not await a.gespraech(je_,[["Jette Brandt","Sechs Wochen kein Lohn, und nachts laden wir Kisten, über die wir nicht reden dürfen. Morgen steht hier alles still. Wenn alle mitmachen."],[ICH,"Und wenn nicht?"],["Jette Brandt","Dann stehe ich allein still. Das sieht dann aus wie Pause."],["Jette Brandt","Uwe und Fiete wackeln noch. Auf mich hören sie nicht, ich bin nur die Vorarbeiterin. Red du mit ihnen."]]):return 0
-	var dabei:=0
+	var dabei:=0;var mit:=[false,false]
 	var uw:=a.person("Kranführer Uwe",b(214.0,190.5),1.57,"warten")
 	if not await a.sprich("Rede mit Kranführer Uwe",uw,[["Kranführer Uwe","Streik? Ich habe drei Kinder und einen Kredit auf ein Boot, das nicht schwimmt."]]):return 0
 	var w:=await a.wahl("Was sagst du Uwe?",["Rolvering verlässt sich darauf, dass du Angst hast","Dann sei eben feige","Deine Kinder essen auch keinen versprochenen Lohn"]);if w<0:return 0
 	if w==1:if not await a.gespraech(uw,[["Kranführer Uwe","Feige? Ich hänge jeden Tag dreißig Meter über dem Wasser. Geh mir aus der Sonne."]]):return 0
 	if w!=1:
-		dabei+=1;if not await a.gespraech(uw,[["Kranführer Uwe","… Meine Frau sagt das auch. Nur lauter. Gut. Der Kran bleibt unten."]]):return 0
+		dabei+=1;mit[0]=true;if not await a.gespraech(uw,[["Kranführer Uwe","… Meine Frau sagt das auch. Nur lauter. Gut. Der Kran bleibt unten."]]):return 0
 	var fi:=a.person("Stauer Fiete",b(196.0,190.5),1.57,"warten")
 	if not await a.sprich("Rede mit Stauer Fiete",fi,[["Stauer Fiete","Ich bin nicht gegen Streik. Ich bin nur dagegen, dass man mir danach die Finger bricht. Das haben die nämlich gesagt. Mit Zeigen."]]):return 0
 	w=await a.wahl("Was sagst du Fiete?",["Heute Abend stehe ich neben dir","Finger wachsen nach","Wer war das? Beschreib ihn mir"]);if w<0:return 0
 	if w==1:if not await a.gespraech(fi,[["Stauer Fiete","Tun sie nicht. Ich habe das nachgelesen."]]):return 0
 	if w!=1:
-		dabei+=1;if not await a.gespraech(fi,[["Stauer Fiete","Der mit der gelben Weste und zwei Kleiderschränke. … Na gut. Aber du stehst links. Rechts höre ich schlecht."]]):return 0
+		dabei+=1;mit[1]=true;if not await a.gespraech(fi,[["Stauer Fiete","Der mit der gelben Weste und zwei Kleiderschränke. … Na gut. Aber du stehst links. Rechts höre ich schlecht."]]):return 0
 	Spiel.fahndung_aus=true;if not await a.zeitsprung(20.3,"20:18 Uhr, das Tor bleibt zu",b(232,191.5),PI):return 0
-	var j2:=a.person("Jette Brandt",b(235,192.5),PI,"nervoes");if dabei>0:a.person("Kranführer Uwe",b(229,193),PI,"nervoes")
+	var j2:=a.person("Jette Brandt",b(235,192.5),PI,"nervoes");for i in 2:if mit[i]:a.person(["Kranführer Uwe","Stauer Fiete"][i],b(229.0-i*2.0,193.0),PI,"nervoes")
 	if not await a.rede([["Jette Brandt",["Wir sind zu zweit. Ich habe mir das voller vorgestellt.","Zu dritt! Das ist fast eine Gewerkschaft.","Alle da! Mit Thermoskanne! Jetzt können sie kommen."][dabei]]]):return 0
 	Ton.musik("kampf");var l:=[];var zahl:=5-dabei
 	for i in zahl:l.append(a.gegner(["Male_Adult_09","Construction_Male_07","Delivery_Male_01","Male_Adult_11","Construction_Male_03"][i],206-i*1.6,188.5+(i%3)*1.7,-1.57,"schlaeger",62.0))
@@ -103,7 +103,7 @@ func q_e2(ti:Passant)->int:
 	a.offen.append("kontor");if not await a.nimm("Durchsuche den alten Schreibtisch im Kontor",Spiel.ort("kontor","schreibtisch"),"Quittungen durchsehen",2.4,{"hoch":.8}):return 0
 	Ton.spiele("papier",-6.0);if not await a.zettel("Quittung, letzte Woche","Erhalten: 45 Taler. Unterschrift unleserlich.\nDie Tinte ist nach rechts verwischt,\nwie bei jemandem, der mit links schreibt.\n\nAm Rand: ein Abdruck. Kaffee, runder Becher."):return 0
 	a.offen.append("anker");Spiel.leute.immer.append("anker");var wi:=await a.tresen("Frag in der Kneipe „Zum trockenen Anker“ nach den dreien","anker");if wi==null:return 0
-	if not await a.gespraech(wi,[["Wirt Klaasen","Die drei von der Wache? Brodersen war Freitag bis halb drei hier. Dienstlich, sagt er. Vier Bier, dienstlich."],["Wirt Klaasen","Kück lag beim Zahnarzt. Der hat bis zur Kirche geschrien."],["Wirt Klaasen","Und Ohlsen? Der hebt sein Glas immer mit links. Stößt damit jedem die Brille herunter. Netter Kerl sonst."]]):return 0
+	if not await a.gespraech(wi,[["Wirt Ubbo","Die drei von der Wache? Brodersen war Freitag bis halb drei hier. Dienstlich, sagt er. Vier Bier, dienstlich."],["Wirt Ubbo","Kück lag beim Zahnarzt. Der hat bis zur Kirche geschrien."],["Wirt Ubbo","Und Ohlsen? Der hebt sein Glas immer mit links. Stößt damit jedem die Brille herunter. Netter Kerl sonst."]]):return 0
 	var t2:=a.person("Wachtmeisterin Tietje",b(234.6,-95.5),-1.57,"warten")
 	if not await a.sprich("Bring Tietje einen Namen",t2,[["Wachtmeisterin Tietje","Und?"]]):return 0
 	var w:=await a.wahl("Wer nimmt noch Umschläge?",["Brodersen","Ohlsen","Kück"]);if w<0:return 0

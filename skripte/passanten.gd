@@ -254,7 +254,7 @@ func alle_weg()->void:
 	_besetzt.clear()
 # ---- Personal und Gaeste in Raeumen --------------------------------------
 ## Raum: [Modell am Tresen, Anzeigename, offen von, bis, Gaeste max, Zeilen]
-const RAEUME:={"cafe":["Female_Adult_09","Birte Lönn",6.5,20.0,3],"anker":["Male_Adult_12","Wirt Ubbo",15.0,25.5,9],"fisch":["Chef_Female_01","Fischhändlerin Jorid",7.0,18.0,0],"schiff":["Male_Adult_13","Herr Quast",8.0,18.5,0],"bote":["Business_Female_01","Redaktion",8.0,19.0,0],"museum":["Business_Male_07","Museumswart",10.0,17.0,0],"wache":["Police_Female_01","Wachtmeisterin Tietje",0.0,24.0,0],"kontor":["Business_Male_02","Buchhalter",8.0,17.0,0],"fischhalle":["Wood_Male_01","Auktionator",5.0,11.0,0]}
+const RAEUME:={"cafe":["Female_Adult_09","Birte Lönn",6.5,20.0,3],"anker":["Male_Adult_12","Wirt Ubbo",15.0,25.5,9],"fisch":["Chef_Female_01","Fischhändlerin Jorid",7.0,18.0,0],"schiff":["Male_Adult_13","Herr Quast",8.0,18.5,0],"bote":["Business_Female_01","Redaktion",8.0,19.0,0],"museum":["Business_Male_07","Museumswart",10.0,17.0,0],"wache":["Police_Female_01","Wachtmeisterin Behrens",0.0,24.0,0],"kontor":["Business_Male_02","Buchhalter",8.0,17.0,0],"fischhalle":["Wood_Male_01","Auktionator",5.0,11.0,0]}
 var immer:Array[String]=[] # Raeume, die fuer einen Auftrag offen bleiben
 func _offen(r:Array)->bool:var h:=Zeit.stunde;return (h>=r[2] and h<r[3]) or (r[3]>24.0 and h<r[3]-24.0)
 func _personal()->void:
