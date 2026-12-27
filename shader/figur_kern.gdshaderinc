@@ -58,7 +58,7 @@ void fragment(){
 		vec3 k=stoff(c.rgb,kleid_o,smoothstep(.35,.65,teil.r));k=stoff(k,kleid_u,smoothstep(.35,.65,teil.g));k=stoff(k,kleid_s,smoothstep(.35,.65,teil.b));c.rgb=mix(c.rgb,k,frei);
 	}
 #endif
-	float detail=smoothstep(4.5,1.2,length(VERTEX)*(PROJECTION_MATRIX[1][1]>0.0?1.8/PROJECTION_MATRIX[1][1]:1.0));vec3 N=normalize(NORMAL);
+	float detail=smoothstep(4.5,1.2,length(VERTEX)*1.8/max(abs(PROJECTION_MATRIX[1][1]),.2));vec3 N=normalize(NORMAL);
 #ifdef HAUT
 	float auge=smoothstep(.45,.9,ecke.r),lippe=ecke.g*(1.0-auge),mund=ecke.b;
 	float lc0=dot(c.rgb,vec3(.3,.59,.11))+.004,lh0=dot(kopfhaut,vec3(.3,.59,.11))+.004;float gemalt=dot(kopfhaut,vec3(1.0))>.01?smoothstep(.14,.30,length(c.rgb/lc0-kopfhaut/lh0)*.42+max(log(lh0/lc0),0.0)*.16)*(1.0-auge)*(1.0-lippe)*(1.0-mund):0.0;gemalt=max(gemalt,haarfeld*haarflaeche(UV)*mix(gemalt,1.0,smoothstep(.09,.17,haarhell)));

@@ -269,7 +269,7 @@ func _k6_turm(_k:Node3D,schiff:Node3D)->int:
 	recht=recht and t[0]>0.0;h().zeit_bis=-1.0;Ton.spiele("hebel",-2.0);var lf:=Leuchtfeuer.an(Spiel.welt);lf.rotation.y=2.6
 	Spiel.in_gespraech=true;s().fest(true);h().leiste=1.0;var sp:=schiff.global_position;Spiel.kamera.fliege([[Vector3(-46,27,404),Vector3(-26,26,392)],[Vector3(-70,30,420),sp],[sp+Vector3(40,9,-50),sp+Vector3.UP*4.0],[sp+Vector3(-34,6,-46),sp+Vector3.UP*4.0]],17.0);a.spaeter(3.0,func():Ton.spiele("nebelhorn",-3.0))
 	a.rede([["Funk der „Nordstern“","Haversund, hier Nordstern! Wir haben zwei Feuer! Eins muss lügen! … Turm steht! Ruder hart Backbord!"],["Funk der „Nordstern“","Wir sind frei! Wir sind frei, ihr verrückten Landratten!" if recht else "Grundberührung! Wir sitzen auf! Alle Mann an Deck, alle wohlauf, aber der Koffer schwimmt!"]])
-	while not Spiel.kamera.flug_fertig():if not await a.warte(.05):Spiel.in_gespraech=false;return 0
+	while not Spiel.kamera.flug_fertig():if not await a.warte(.05):Spiel.in_gespraech=false;h().leiste=0.0;Spiel.kamera.frei();return 0
 	Spiel.in_gespraech=false;h().leiste=0.0;s().fest(false);Spiel.kamera.frei();return 1 if recht else 2
 func _k6_strand(k:Node3D,falle:bool,tietje:bool)->int:
 	if not await a.zeitsprung(23.6,"23:36 Uhr, am Strand",b(-352,236),PI*.5):return 0

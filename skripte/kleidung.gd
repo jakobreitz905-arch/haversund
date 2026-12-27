@@ -66,5 +66,6 @@ static func anwenden(f:Figur,l:Dictionary)->void:
 ## Laesst sich das Haar faerben? Eigene Haarkarten oder auf den Kopf gemaltes Haar
 static func hat_haar(f:Figur)->bool:
 	for i in f.netz.mesh.get_surface_count():
-		var n:=(f.netz.mesh as ArrayMesh).surface_get_name(i);if n=="haar" or (n=="kopf" and float((f.netz.mesh.surface_get_material(i) as ShaderMaterial).get_shader_parameter("haarfeld"))>0.0):return true
+		var n:=(f.netz.mesh as ArrayMesh).surface_get_name(i);if n=="haar":return true
+		var q:Variant=(f.netz.mesh.surface_get_material(i) as ShaderMaterial).get_shader_parameter("haarfeld");if n=="kopf" and q!=null and float(q)>0.0:return true
 	return false

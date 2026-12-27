@@ -348,7 +348,7 @@ func _klettern_pruefen(schwung:bool)->bool:
 	for se:float in ([0.0] if z!=Z.SCHWIMMEN else [0.0,.55,-.55,1.1,-1.1]):   # aus dem Wasser auch halb neben einem Poller oder Pfahl hinauf
 		for d:float in ([.42,.62,.85] if z!=Z.SCHWIMMEN else [.42,.62,.85,1.15]):
 			var o:=global_position+f*d+seit*se;var q:=PhysicsRayQueryParameters3D.create(o+Vector3.UP*(max_h+.15),o+Vector3.UP*.36,1,[get_rid()]);var h:=sp.intersect_ray(q)
-			if not h.is_empty() and h.normal.y>.7 and h.position.y-global_position.y<max_h and _platz_oben(sp,h.position+f*.28):gef=h;gef["d"]=d;break
+			if not h.is_empty() and h.normal.y>.7 and h.position.y-global_position.y<max_h and _platz_oben(sp,h.position+f*.28):gef=h;gef["d"]=d;gef["s"]=se;break
 		if not gef.is_empty():break
 	if gef.is_empty():return false
 	var kante:Vector3=gef.position;var hh:=kante.y-global_position.y
@@ -358,7 +358,7 @@ func _klettern_pruefen(schwung:bool)->bool:
 	var ende:=oben;var drueber:=false
 	if hh<1.3:
 		for d:float in [.75,1.05,1.35]:
-			var o:=global_position+f*(float(gef.d)+d);var h:=sp.intersect_ray(PhysicsRayQueryParameters3D.create(o+Vector3.UP*(hh+.5),o+Vector3.DOWN*1.2,1,[get_rid()]))
+			var o:=global_position+f*(float(gef.d)+d)+seit*float(gef.s);var h:=sp.intersect_ray(PhysicsRayQueryParameters3D.create(o+Vector3.UP*(hh+.5),o+Vector3.DOWN*1.2,1,[get_rid()]))
 			if not h.is_empty() and h.position.y<kante.y-.35:
 				if _platz_oben(sp,h.position+Vector3.UP*.08):ende=h.position;drueber=true;break
 	var quer:=f.cross(Vector3.UP).normalized();_kl={"t":0.0,"dauer":(.42 if drueber and schwung else .52)+hh*.22,"von":global_position,"kante":kante,"ende":ende,"drueber":drueber,"f":f,"l":kante-quer*.20-f*.02,"r":kante+quer*.20-f*.02,"v":Vector2(velocity.x,velocity.z).length()}
@@ -475,7 +475,7 @@ func _deckung(dt:float)->void:
 var _ein:={}
 func kann_tuer(f:Fahrzeug)->bool:return z==Z.FREI and is_on_floor() and f.linear_velocity.length()<1.6 and f.hat_tueren() and f.global_basis.y.y>.8 and _frei_bis(f.tuer_platz(0),f)
 func steige_ein(f:Fahrzeug,opfer:=false)->void:
-	if z!=Z.FREI or not is_on_floor() or f.linear_velocity.length()>1.6 or not f.hat_tueren() or f.global_basis.y.y<.8:einsteigen(f);return
+	if z!=Z.FREI or not is_on_floor() or f.linear_velocity.length()>1.6 or not f.hat_tueren() or f.global_basis.y.y<.8 or global_position.distance_to(f.global_position)>6.0:einsteigen(f);return
 	var l:=f.global_transform.affine_inverse()*global_position;var seite:=0 if l.x<=0.0 or opfer else 1;var pl:=f.tuer_platz(seite)
 	if not _frei_bis(pl,f):seite=1-seite;pl=f.tuer_platz(seite)
 	if not _frei_bis(pl,f):einsteigen(f);return

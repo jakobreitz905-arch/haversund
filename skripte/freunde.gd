@@ -8,9 +8,12 @@ const LISTE_F:=[
 # ==== Zwei Angeln, kein Fisch =================================================
 func q_f1(hk:Passant)->int:
 	if not await a.gespraech(hk,[["Hauke Tamms","Da. Das dicke Ende in die Hand, das dünne ins Wasser."],[ICH,"Was beißt hier?"],["Hauke Tamms","Nichts. Seit neunzehn Jahren. Das ist der Trick: Man hat seine Ruhe."]]):return 0
-	Requisit.gib(hk.fig,"angel");hk.ruhe="angeln";hk.steh("angeln",.4);var sp:=s();var kai:=b(hk.global_position.x+1.7,189.2);sp.fest(true);Requisit.gib(sp.fig,"angel");sp.fig.zustand("angeln",.4);var auf:=func()->int:Requisit.weg(sp.fig);sp.fig.zustand("");sp.fest(false);Spiel.kamera.frei();h().leiste=0.0;return 0
+	Requisit.gib(hk.fig,"angel");hk.ruhe="angeln";hk.steh("angeln",.4);var sp:=s();var kai:=b(hk.global_position.x+1.7,189.2);sp.fest(true);Requisit.gib(sp.fig,"angel");sp.fig.zustand("angeln",.4)
+	var auf:=func()->int:
+		Requisit.weg(sp.fig);sp.fig.zustand("");sp.fest(false);Spiel.kamera.frei();h().leiste=0.0;if is_instance_valid(hk):Requisit.weg(hk.fig)
+		return 0
 	if not await a.zeitsprung(fmod(Zeit.stunde+1.0,24.0),"Eine Stunde später. Kein Fisch",kai,PI):return auf.call()
-	hk.setze(b(kai.x-1.7,189.2),PI);hk.schau(kai+Vector3(-1.7,0,30));sp.fest(true);sp.fig.zustand("angeln",.1);Requisit.gib(sp.fig,"angel");Requisit.gib(hk.fig,"angel");hk.steh("angeln",.1)
+	hk.setze(b(kai.x-1.7,189.2),PI);hk.schau(kai+Vector3(-1.7,0,30));sp.fest(true);sp.fig.zustand("angeln",.1);hk.steh("angeln",.1)
 	h().leiste=1.0;var mi:=kai+Vector3(-.85,1.25,0);Spiel.kamera.zeige(mi+Vector3(2.9,.35,3.6),mi,38.0);var z:=[["Hauke Tamms","Dein Onkel und ich haben hier als Jungen gesessen. Er wollte Kapitän werden. Ich wollte, dass er mir seine Angel leiht."]]
 	if Folgen.hat("pakt"):z.append(["Hauke Tamms","Mit dem Kontor, das nehme ich dir noch übel. Nur damit du es weißt. Reich mir mal den Köder."])
 	elif Folgen.hat("jonte_bruch"):z.append(["Hauke Tamms","Er sitzt jetzt in Dänemark und angelt da nichts. Das ist weit weg für nichts."])
@@ -18,6 +21,7 @@ func q_f1(hk:Passant)->int:
 	z.append([ICH,"Warum bist du nie weggegangen, Hauke?"]);z.append(["Hauke Tamms","Einmal schon. Bis zum Bahnhof."])
 	if not await a.rede(z):return auf.call()
 	var w:=await a.wahl("Hauke schaut aufs Wasser.",["Nichts sagen","Ich gehe auch nicht mehr weg","Du hättest es ruhig versuchen sollen"]);if w<0:return auf.call()
+	sp.fest(true);sp.fig.zustand("angeln",.2)   # die Wahl gibt die Figur sonst frei
 	if not await a.rede([[["Hauke Tamms","… Genau. Du lernst das noch."],["Hauke Tamms","Hm. … Dann brauchst du eine eigene Angel. Die da ist geliehen."],["Hauke Tamms","Vielleicht. Aber wer hätte dann hier gesessen, als du zurückkamst?"]][w]]):return auf.call()
 	auf.call();Requisit.weg(hk.fig);hk.ruhe="stehen1";hk.steh("stehen1",.4);Folgen.merke("hauke_freund");Folgen.plus({"hafen":1})
 	if not await a.gespraech(hk,[["Hauke Tamms","Hör mal. Wenn es irgendwann hart auf hart kommt: Ich bin alt, aber ich bin da. 212 Stufen inklusive."],[ICH,"Welche 212 Stufen?"],["Hauke Tamms","Nur so. Ich sag das immer."]]):return 0
@@ -32,6 +36,7 @@ func q_f2(ti:Passant)->int:
 	if not await a.rede([["Frau Petersen","Danke, Frau Wachtmeisterin! Gute Nacht!"]]):return 0
 	if not await fahre(v,"Weiter zum Kai. Dort soll jemand eine Gans singen lassen",strasse(20,176),11.0):return 0
 	if s().auto:s().aussteigen(true)
+	if is_instance_valid(v):v.leeren()
 	var si:=a.person("Siggi",b(18,186.6),0.0,"lachen");var t2:=a.person("Wachtmeisterin Tietje",b(15.5,184.8),0.0,"stehen1")
 	if not await a.sprich("Rede mit Siggi",si,[["Siggi","Ist das verboten? Die singt freiwillig!"],["Wachtmeisterin Tietje","Es ist halb zwei, Siggi.",ICH],["Siggi","Sie kann die Uhr nicht lesen!"]]):return 0
 	var w:=await a.wahl("Tietje schaut dich an. Deine Runde, deine Entscheidung.",["Verwarnung. Für die Gans","Siggi, geh schlafen. Beide","Eine Strophe noch. Dann ist Schluss"]);if w<0:return 0
