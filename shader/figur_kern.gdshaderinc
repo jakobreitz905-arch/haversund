@@ -9,12 +9,20 @@ varying vec3 wpos;varying float sonne_sicht;
 varying vec4 ecke;       // vorgerechnet in werkzeuge/figuren_schatten.gd: a = wie frei der Punkt liegt; Kopf r Auge, g Lippe, b Mundraum; Haar r Abstand zur Kopfhaut
 varying vec4 stoffart;   // Haut: x Auge, y gemaltes Haar; Haar: xyz Straehnenrichtung (Sicht), w Glanz
 #ifdef HAUT
+uniform float haarhell=.06;   // mittlere Helligkeit des gemalten Haars
+uniform float haarfeld=0.0;   // 1: auf der Kopfhaut ist Haar gemalt (bei Glatze, Kopftuch und Muetze 0)
+uniform vec4 haarton=vec4(0.0);   // gefaerbtes Haar, auch am Ansatz; a = Helligkeit des Haars im Original
 uniform float grau=0.0;   // ergrautes Haar (Figur.ergraue)
 uniform vec3 kopfhaut=vec3(0.0);   // mittlerer Hautton dieses Gesichts, trennt Haut von aufgemaltem Haar und Bart
+#endif
+#ifdef HAUT
+// Wo auf der Kopftextur Haar liegt: Alle Koepfe der Bibliothek teilen dieselbe Abwicklung
+float haarflaeche(vec2 u){float a=abs(u.x-.5);float oben=smoothstep(.02,-.02,u.y-mix(.120,.266,smoothstep(.05,.20,a)));float hinten=smoothstep(.285,.31,a)*smoothstep(.45,.40,u.y);float zopf=step(.64,u.y)*step(0.0,1.8*(u.x-.79)+u.y-.66);return max(max(oben,hinten),zopf);}
 #endif
 // Feine Unebenheiten (Poren, Gewebe), nur aus der Naehe
 vec2 feinheit(vec2 u,float e){float a=texture(rauschen,u).g;return vec2(texture(rauschen,u+vec2(e,0.0)).g-a,texture(rauschen,u+vec2(0.0,e)).g-a);}
 #ifdef HAAR
+uniform float hell=.08;   // mittlere Helligkeit, fuer das Faerben am Ansatz (kleidung.gd)
 uniform float dunkel=0.0;   // 1: fast schwarzes Haar, dann ist Schwarz kein Rest der Vorlage
 uniform vec4 haarfarbe=vec4(0.0);   // a=1: Haare gefaerbt
 #elif !defined(HAUT)
@@ -53,7 +61,8 @@ void fragment(){
 	float detail=smoothstep(4.5,1.2,length(VERTEX)*(PROJECTION_MATRIX[1][1]>0.0?1.8/PROJECTION_MATRIX[1][1]:1.0));vec3 N=normalize(NORMAL);
 #ifdef HAUT
 	float auge=smoothstep(.45,.9,ecke.r),lippe=ecke.g*(1.0-auge),mund=ecke.b;
-	float lc0=dot(c.rgb,vec3(.3,.59,.11))+.004,lh0=dot(kopfhaut,vec3(.3,.59,.11))+.004;float gemalt=dot(kopfhaut,vec3(1.0))>.01?smoothstep(.14,.30,length(c.rgb/lc0-kopfhaut/lh0)*.42+max(log(lh0/lc0),0.0)*.16)*(1.0-auge)*(1.0-lippe)*(1.0-mund):0.0;
+	float lc0=dot(c.rgb,vec3(.3,.59,.11))+.004,lh0=dot(kopfhaut,vec3(.3,.59,.11))+.004;float gemalt=dot(kopfhaut,vec3(1.0))>.01?smoothstep(.14,.30,length(c.rgb/lc0-kopfhaut/lh0)*.42+max(log(lh0/lc0),0.0)*.16)*(1.0-auge)*(1.0-lippe)*(1.0-mund):0.0;gemalt=max(gemalt,haarfeld*haarflaeche(UV)*mix(gemalt,1.0,smoothstep(.09,.17,haarhell)));
+	if(haarton.a>0.0){float ge=smoothstep(.17,.11,abs(UV.x-.5))*smoothstep(.17,.23,UV.y);float gl=dot(c.rgb,vec3(.3,.59,.11));c.rgb=mix(c.rgb,haarton.rgb*clamp(gl/haarton.a,.25,2.2),gemalt*(1.0-ge));}
 	if(grau>0.0){float gesicht=smoothstep(.17,.11,abs(UV.x-.5))*smoothstep(.15,.21,UV.y);gemalt*=1.0-gesicht;float gl=dot(c.rgb,vec3(.3,.59,.11));c.rgb=mix(c.rgb,vec3(.40,.39,.38)*(.35+clamp(gl/.10,0.0,1.9)*.75),grau*gemalt);}
 	if(detail>.0){vec2 po=feinheit(UV*21.0,.004)*2.1+feinheit(UV*47.0,.006)*1.5;nm.xy+=po*detail*(1.0-auge)*mix(.21,.12,max(lippe,gemalt));nm=normalize(nm);}
 	nm=normalize(mix(nm,vec3(0.0,0.0,1.0),auge));   // der Augapfel ist glatt
@@ -70,7 +79,7 @@ void fragment(){
 	hc=mix(hc,hc*vec3(1.05,.88,.86),lippe*.6);ROUGHNESS=mix(mix(clamp(.56-g*.26+fl*.10,.30,1.0),.36,lippe),.72,gemalt);SPECULAR=mix(.46,.25,gemalt);
 	// Augen: Lederhaut nicht reinweiss, oben im Schatten des Lids, vorn feuchter Glanz
 	float weiss=smoothstep(.16,.42,dot(c.rgb,vec3(.3,.59,.11)));vec3 ac=c.rgb*mix(vec3(1.25),vec3(.66,.62,.60),weiss);float lid=mix(.42,1.0,smoothstep(.62,.02,n.y));
-	hc=mix(hc,ac*lid,auge);ROUGHNESS=mix(ROUGHNESS,.055,auge);SPECULAR=mix(SPECULAR,.62,auge);ALBEDO=min(hc*1.04,vec3(.85));stoffart=vec4(auge,gemalt,0.0,0.0);
+	hc=mix(hc,ac*lid,auge);ROUGHNESS=mix(ROUGHNESS,.055,auge);SPECULAR=mix(SPECULAR,.62,auge);ALBEDO=min(hc*.95,vec3(.80));stoffart=vec4(auge,gemalt,0.0,0.0);
 #elif defined(HAAR)
 	ROUGHNESS=mix(.70,.45,tages.x*(1.0-raumlicht.a));SPECULAR=.12;float sl=dot(c.rgb,vec3(.3,.59,.11));
 	// Straehnen: feine Streifen von der Kopfmitte nach unten, bei dunklem Haar staerker, weil die Vorlage dort kaum Zeichnung hat

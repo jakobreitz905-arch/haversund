@@ -36,7 +36,7 @@ static func _netz(f:Figur)->ArrayMesh:
 			var c:PackedColorArray=[];c.resize((a[0] as PackedVector3Array).size());var fr:PackedColorArray=a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR]!=null else PackedColorArray()
 			for i in c.size():var m:=maske(a,i,g);c[i]=Color(m.r,m.g,m.b,fr[i].a if i<fr.size() else 1.0)   # a: vorgerechnete Verschattung
 			a[Mesh.ARRAY_COLOR]=c
-		neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);neu.surface_set_material(s,alt.surface_get_material(s))
+		neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);neu.surface_set_material(s,alt.surface_get_material(s));neu.surface_set_name(s,(alt as ArrayMesh).surface_get_name(s))
 	if alt is ArrayMesh:neu.custom_aabb=(alt as ArrayMesh).custom_aabb   # gross genug fuer jede Haltung
 	_netze[f.modell]=neu;return neu
 static func _lin(h:String)->Color:return Color(h).srgb_to_linear()
@@ -55,8 +55,16 @@ static func anwenden(f:Figur,l:Dictionary)->void:
 		var h:=String(l.get(k[0],""));if h=="":continue
 		var c:=_lin(h);var q:Array=d[k[0]];var hell:=maxf(.02,float(q[0])*.3+float(q[1])*.59+float(q[2])*.11);m.set_shader_parameter(k[1],Vector4(c.r,c.g,c.b,hell))
 	f.netz.set_surface_override_material(0,m)
-	if f.netz.mesh.get_surface_count()>2:
-		var h:=String(l.get("haar",""))
-		if h=="":f.netz.set_surface_override_material(2,null)
-		else:var hm:ShaderMaterial=f.netz.mesh.surface_get_material(2).duplicate();var c:=_lin(h);hm.set_shader_parameter("haarfarbe",Vector4(c.r,c.g,c.b,1.0));f.netz.set_surface_override_material(2,hm)
-static func hat_haar(f:Figur)->bool:return f.netz.mesh.get_surface_count()>2
+	var h:=String(l.get("haar",""))
+	for i in f.netz.mesh.get_surface_count():
+		var n:=(f.netz.mesh as ArrayMesh).surface_get_name(i);if n!="haar" and n!="kopf":continue
+		if h=="":f.netz.set_surface_override_material(i,null);continue
+		var hm:=f.netz.mesh.surface_get_material(i).duplicate() as ShaderMaterial;var c:=_lin(h)
+		if n=="haar":hm.set_shader_parameter("haarfarbe",Vector4(c.r,c.g,c.b,1.0));hm.set_shader_parameter("dunkel",0.0)
+		else:hm.set_shader_parameter("haarton",Vector4(c.r,c.g,c.b,float(hm.get_shader_parameter("haarhell")) if hm.get_shader_parameter("haarhell")!=null else .06))
+		f.netz.set_surface_override_material(i,hm)
+## Laesst sich das Haar faerben? Eigene Haarkarten oder auf den Kopf gemaltes Haar
+static func hat_haar(f:Figur)->bool:
+	for i in f.netz.mesh.get_surface_count():
+		var n:=(f.netz.mesh as ArrayMesh).surface_get_name(i);if n=="haar" or (n=="kopf" and float((f.netz.mesh.surface_get_material(i) as ShaderMaterial).get_shader_parameter("haarfeld"))>0.0):return true
+	return false
