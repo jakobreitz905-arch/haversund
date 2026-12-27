@@ -14,6 +14,8 @@ var wolken:=0.46
 var ziel_regen:=0.0
 var ziel_wolken:=0.46
 var sturm:=0.0
+var nebel:=0.0              # Seenebel, 0 bis 1; kommt nur in den Morgenstunden
+var ziel_nebel:=0.0
 var vor:=1.0                # Vorbelichtung, nur im Mobile-Renderer ungleich 1
 var _mobil:=false
 var blitz:=0.0              # 0..1, hellt fuer einen Augenblick alles auf
@@ -40,7 +42,7 @@ func _ready()->void:
 func ist_nacht()->bool:return sonne_hoehe<deg_to_rad(-2.0)
 func uhr()->String:return "%02d:%02d"%[int(stunde),int(fposmod(stunde,1.0)*60.0)]
 func setze(h:float,n:=-1.0,w:=-1.0,r:=-1.0)->void:
-	stunde=fposmod(h,24.0)
+	stunde=fposmod(h,24.0);nebel=0.0;ziel_nebel=0.0
 	if n>=0.0:nass=n
 	if w>=0.0:wolken=w;ziel_wolken=w
 	if r>=0.0:regen=r;ziel_regen=r
@@ -60,6 +62,9 @@ func _process(dt:float)->void:
 			if z<.30:ziel_wolken=.80;ziel_regen=rng.randf_range(.5,1.0)
 			elif z<.62:ziel_wolken=rng.randf_range(.40,.60);ziel_regen=0.0
 			else:ziel_wolken=rng.randf_range(.25,.45);ziel_regen=0.0
+			ziel_nebel=rng.randf_range(.45,1.0) if stunde>3.5 and stunde<8.0 and ziel_regen==0.0 and rng.randf()<.45 else 0.0
+	if stunde>9.5 or stunde<3.0:ziel_nebel=0.0
+	nebel=move_toward(nebel,ziel_nebel,dt*.012)
 	wolken=move_toward(wolken,ziel_wolken,dt*.012);regen=move_toward(regen,ziel_regen if wolken>.66 or ziel_regen<regen else 0.0,dt*.03)
 	nass=move_toward(nass,1.0,dt*.02*regen) if regen>.05 else move_toward(nass,.0,dt*.0012)
 	var h:=int(stunde)
@@ -95,13 +100,13 @@ func aktualisiere()->void:
 	_v("sonne_ri",hor,clampf(ri,0.0,7.999));_v("himmel_wert",Vector3(_ebene(eg),clampf(wolken*.35+wk*.9,0,1),hell),tan(asin(clampf(hor.y,-.99,.99))))
 	_v("tages",Vector3(nass,clampf(nass*1.05-.25+regen*.4,0,1),lampen),stunde)
 	var E:=(ob.x*.3+ob.y*.5+ob.z*.2)+.45*(so.x*.3+so.y*.5+so.z*.2)*maxf(ns*.86+.14*sqrt(maxf(1.0-ns*ns,0.0)),.10)+lampen*.12
-	belichtung=clampf(.98*pow(E,-.78)*(1.0-.36*exp(-pow((eg-4.5)/6.0,2.0))),1.4,60.0)
+	belichtung=clampf(.98*pow(E,-.78)*(1.0-.26*exp(-pow((eg-4.5)/6.0,2.0))),1.4,60.0)
 	vor=belichtung*anpassung*.5 if _mobil else 1.0;RenderingServer.global_shader_parameter_set("vorbelichtung",vor)
 	if blitz>.001:
 		var bl:=Vector3(.62,.74,1.0)*blitz*1.5/belichtung;ob+=bl;hi+=bl*.75;we+=bl*.75;se2+=bl*.55;haus+=bl*.30;nb+=bl*.7
 	_v("amb_oben",ob,0);_v("amb_hin",hi,0);_v("amb_weg",we,0);_v("amb_seite",se2,0);_v("amb_unten",unten,0);_v("amb_haus",haus,0);_v("nacht_himmel",nb,nacht*(1.0-wk))
-	var dunst:=.00055+.0011*smoothstep(8.0,.0,absf(eg))+.0022*wk+.0024*regen
-	_v("nebel_wert",Vector3(dunst,70.0,maxf(regen,.0)),schattenweite)
+	var dunst:=.00055+.0011*smoothstep(8.0,.0,absf(eg))+.0022*wk+.0024*regen+.0075*nebel
+	_v("nebel_wert",Vector3(dunst,lerpf(70.0,26.0,nebel),maxf(regen,.0)),schattenweite)
 	_v("wolke_farbe",_bei(eg,"wolke")*(1.0-.75*wk)*(1.0-nacht),clampf(wolken,0,1));_v("mond_wert",mond,nacht)
 	_v("wind_wert",Vector3(wind.x,wind.y,fmod(_t,3600.0)),.35+.3*sin(_t*.23)+.2*sin(_t*.71)+sturm)
 	if licht:
@@ -109,4 +114,8 @@ func aktualisiere()->void:
 		if nacht<.5 and so.x>.0002:
 			var mx:=maxf(so.x,maxf(so.y,so.z));licht.light_color=Color(so.x/mx,so.y/mx,so.z/mx).linear_to_srgb();licht.light_energy=mx*1.05*vor;licht.visible=true
 		else:licht.light_color=Color(.62,.74,1.0);licht.light_energy=mh*vor;licht.visible=nacht>.02
-	if umgebung:umgebung.tonemap_exposure=belichtung*anpassung/vor
+	if umgebung:
+		umgebung.tonemap_exposure=belichtung*anpassung/vor
+		# Farbstimmung: abends satt und kontrastreich, bei Regen und Nebel gedaempft; nachts leuchten Lampen in feuchter Luft weiter
+		var gold:=exp(-pow((eg-3.5)/6.5,2.0))*(1.0-wk);umgebung.adjustment_contrast=1.06+.05*gold+.04*nacht-.05*nebel;umgebung.adjustment_saturation=1.14+.12*gold-.18*wk-.12*nebel-.05*nacht
+		umgebung.glow_intensity=.55+.30*nacht*maxf(regen,nebel)+.12*gold

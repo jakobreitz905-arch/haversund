@@ -13,7 +13,7 @@ static func material(m:Material)->Material:
 	if _mat.has(m):return _mat[m]
 	var sm:=m as ShaderMaterial;var k:="s"+sm.shader.resource_path;var s:Shader=_mat.get(k)
 	if s==null:s=Shader.new();s.code=sm.shader.code.replace("shader_type spatial;","shader_type spatial;\n#define BLENDE");_mat[k]=s
-	var o:=sm.duplicate() as ShaderMaterial;o.shader=s;_mat[m]=o;return o
+	var o:=sm.duplicate() as ShaderMaterial;o.shader=s;_mat[m]=o;_mat[o]=o;return o   # auch die Fassung selbst merken, sonst wird sie ein zweites Mal umgewandelt
 static func netz(m:Mesh)->Mesh:
 	if _netze.has(m):return _netze[m]
 	var o:Mesh=ResourceLoader.load(m.resource_path,"",ResourceLoader.CACHE_MODE_IGNORE)

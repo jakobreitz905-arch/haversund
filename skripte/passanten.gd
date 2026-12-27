@@ -237,6 +237,14 @@ func zeuge(ort:Vector3,r:float)->Passant:
 		var d:=l.global_position.distance_to(ort);if d<b and d>.5:
 			var q:=PhysicsRayQueryParameters3D.create(l.kopf(),ort+Vector3.UP*1.3,1);if get_world_3d().direct_space_state.intersect_ray(q).is_empty():b=d;best=l
 	return best
+## Bei einer Pruegelei bleiben Leute in sicherem Abstand stehen, manche filmen
+var _gaff_t:=0
+func gaffen(ort:Vector3)->void:
+	if Time.get_ticks_msec()<_gaff_t:return
+	_gaff_t=Time.get_ticks_msec()+2500;var n:=0
+	for l in nahe(ort,17.0):
+		if not is_instance_valid(l) or l is Radler or not l.kann_gaffen() or l.global_position.distance_to(ort)<4.5:continue
+		l.gaffe(ort,n==0);n+=1;if n>=4:return
 func alle_weg()->void:
 	if Spiel.szenen:Spiel.szenen.alle_weg()
 	if Spiel.ereignisse:Spiel.ereignisse.alle_weg()

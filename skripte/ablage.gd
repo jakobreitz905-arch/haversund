@@ -6,7 +6,8 @@ static func da(pfad:String)->bool:return FileAccess.file_exists(pfad) or FileAcc
 static func schreibe(pfad:String,stand:Dictionary)->Error:
 	var d:=stand.duplicate();d["version"]=VERSION;var f:=FileAccess.open(pfad+".neu",FileAccess.WRITE)
 	if f==null:return FileAccess.get_open_error()
-	var ganz:=f.store_string(JSON.stringify(d));f.close();if not ganz:return ERR_FILE_CANT_WRITE
+	var ganz:=f.store_string(JSON.stringify(d));f.close()
+	if not ganz or _roh(pfad+".neu").is_empty():return ERR_FILE_CANT_WRITE   # auf voller Platte faellt der Fehler erst beim Schliessen an
 	# Nur ein lesbarer Stand darf die Sicherung ersetzen
 	if not _roh(pfad).is_empty():
 		var e:=DirAccess.rename_absolute(pfad,pfad+".alt");if e!=OK:return e

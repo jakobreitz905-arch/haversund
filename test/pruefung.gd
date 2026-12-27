@@ -580,3 +580,17 @@ func t_rand()->void:
 	s.versetze(Spiel.boden(-300,300)+Vector3.UP*.1,PI);await w(1.0);var land:=s.letzter_boden;s.z=Spieler.Z.SCHWIMMEN;s.global_position=Vector3(-300,-1,455);s.reset_physics_interpolation();Spiel.kamera.gier=PI;await w(.5);druck("vor");druck("rennen");await w(6.5);alle_los();await w(1.0)
 	ok(s.global_position.distance_to(land)<4.0 and s.z==Spieler.Z.FREI,"Aus dem Meer geholt: %s, eingestiegen bei %s"%[s.global_position.snapped(Vector3.ONE),land.snapped(Vector3.ONE)])
 	Spiel.leute.aus=false;Spiel.fahndung_aus=false;Spiel.verkehr.aus=false
+## Stimmung: Raumklang, Schaulustige, Nebel und Kamera
+func t_stimmung()->void:
+	var s:=Spiel.spieler;Zeit.setze(12.0);Spiel.fahndung_aus=true;s.versetze(Spiel.boden(300,-60)+Vector3.UP*.1,0.0);await w(3.0);var frei:=Ton._hall.wet;var f0:=Ton._dumpf.cutoff_hz
+	var ra:Dictionary={};for q in Spiel.welt.daten.raeume:if q.n=="kirche":ra=q
+	s.versetze(Vector3((ra.lo[0]+ra.hi[0])*.5,ra.lo[1]+.1,(ra.lo[2]+ra.hi[2])*.5),0.0);await w(4.0);ok(frei<.08 and Ton._hall.wet>.25 and Ton._dumpf.cutoff_hz<2500.0 and f0>9000.0,"Kirche hallt: %.2f statt %.2f, draussen gedaempft auf %.0f Hz"%[Ton._hall.wet,frei,Ton._dumpf.cutoff_hz])
+	s.versetze(Spiel.boden(0,60)+Vector3.UP*.1,0.0);Spiel.kamera.gier=0.0;await w(2.0);Spiel.leute.alle_weg();Spiel.leute.aus=true;await w(1.2)
+	var l:Array[Passant]=[]
+	for i in 3:var a:=Passant.neu(Spiel.leute.modelle[i]);Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.setze(Spiel.boden(-3.0+i*3.0,50.0),0.0);a.rolle="passant";a.geh([a.global_position,Spiel.boden(-3.0+i*3.0,20.0)]);l.append(a)
+	await w(.4);Spiel.leute.gaffen(s.global_position);await w(1.5);var still:=l.filter(func(a:Passant)->bool:return a._gafft and a.v<.1).size();ok(still==3,"Schaulustige bleiben stehen: %d von 3"%still);await w(10.5);var los:=l.filter(func(a:Passant)->bool:return not a._gafft and a.halt!="film").size();ok(los==3,"und gehen danach weiter: %d"%los)
+	Spiel.leute.gaffen(s.global_position);await w(.5);for a in l:a.fliehe(s.global_position)
+	await w(1.0);ok(l.all(func(a:Passant)->bool:return a.v>1.0),"Bei Gefahr rennen Schaulustige sofort los")
+	Spiel.leute.alle_weg();Zeit.setze(6.0,.3,.4,0.0);var k0:=Zeit.umgebung.adjustment_saturation;Zeit.nebel=1.0;Zeit.ziel_nebel=1.0;Zeit.aktualisiere();ok(Zeit.umgebung.adjustment_saturation<k0-.05,"Seenebel daempft die Farben");Zeit.setze(12.0);ok(Zeit.nebel==0.0,"Ein Zeitsprung loest den Nebel auf")
+	Einstellungen.wackeln=0.0;druck("vor");druck("rennen");await w(1.0);var r0:=absf(Spiel.kamera.c.global_rotation.z);alle_los();Einstellungen.wackeln=1.0;ok(r0<.001,"Kamerawackeln aus: Bild bleibt ruhig (%.4f)"%r0)
+	Spiel.leute.aus=false;Spiel.fahndung_aus=false

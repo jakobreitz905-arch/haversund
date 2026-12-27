@@ -106,7 +106,7 @@ func _frei(dt:float)->void:
 	bewege(dt)
 	if is_on_floor():
 		if z==Z.LUFT:
-			z=Z.FREI;fig.zustand("",.16);var a:=-_fall_v;gelandet.emit(a)
+			z=Z.FREI;fig.zustand("",.16);var a:=-_fall_v;gelandet.emit(a);kamera.sacke(a)
 			if a>6.5:fig.tu("sprung_ende",1.5,true,.18,.3);kamera.ruck(clampf((a-6.0)*.06,0.0,.5));velocity.x*=.3;velocity.z*=.3
 			if a>12.0:schaden((a-11.0)*9.0,null,"sturz")
 			Ton.schritt(global_position,Welt.aktuell.bodenart(global_position.x,global_position.z),false,.9)
@@ -116,9 +116,14 @@ func _frei(dt:float)->void:
 	if h.length()>4.6:laerm_schritt(dt,14.0)
 	elif h.length()>2.2 and geduckt<.5:laerm_schritt(dt,7.0)
 	if Eingabe.eben("kaffee"):staerken()
+	_atem-=dt
+	if _atem<=0.0:
+		_atem=1.5 if h.length()>4.0 else 3.4
+		if (Zeit.stunde<8.5 or Zeit.stunde>21.0 or Zeit.nebel>.3) and Welt.aktuell.raum_bei(global_position).is_empty():Wirkung.atem(kopf()+vorn()*.16,vorn())
 	if Eingabe.eben("licht"):lampe=not lampe;_lampe.visible=lampe;Ton.spiele("klick",-8.0)
 	if lampe:_lampe.light_energy=.05*Zeit.vor
 var _lt:=0.0
+var _atem:=2.0
 func laerm_schritt(dt:float,w:float)->void:
 	_lt-=dt
 	if _lt<=0.0:_lt=.4;laerm(w)
@@ -205,7 +210,7 @@ func _kaempfen()->void:
 ## Je schwerer der Treffer, desto laenger haelt das Bild an
 func schlag_traf()->void:
 	var schwer:=waffe=="brecheisen" or _kombi%3==0
-	kamera.ruck(.3 if schwer else .16);Eingabe.ruettle(.4,.9 if schwer else .7,.16 if schwer else .12);Spiel.anhalten(.07 if schwer else .045);Spiel.hud.treffer(false)
+	kamera.ruck(.3 if schwer else .16);Eingabe.ruettle(.4,.9 if schwer else .7,.16 if schwer else .12);Spiel.anhalten(.07 if schwer else .045);Spiel.hud.treffer(false);Spiel.leute.gaffen(global_position)
 func waffe_weiter()->void:var i:=besitz.find(waffe);waffe_nehmen(besitz[(i+1)%besitz.size()]);Ton.spiele("klick",-10.0)
 func gib(n:String,mun:=0)->void:
 	if not n in besitz:besitz.append(n)
@@ -214,7 +219,7 @@ func hat_waffe(n:String)->bool:return n in besitz
 func staerken()->void:benutze(rucksack.schnell())
 ## Etwas aus dem Rucksack verbrauchen. Bei vollem Leben bleibt es, wo es ist.
 func benutze(id:String)->bool:
-	if ko or z==Z.AUTO or leben>=leben_max or not rucksack.verbrauche(id):return false
+	if ko or not z in [Z.FREI,Z.LUFT,Z.DECKUNG] or leben>=leben_max or not rucksack.verbrauche(id):return false
 	var d:Dictionary=Rucksack.DINGE[id];leben=minf(leben_max,leben+float(d.heilt));Ton.spiele(d.ton,-4.0);fig.tu("aufheben",1.1);Spiel.hud.hinweis(d.satz,2.5);return true
 func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if ko or unverwundbar>0.0 or z==Z.FEST or z==Z.ROLLE:return

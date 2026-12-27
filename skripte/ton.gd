@@ -24,9 +24,32 @@ func _ready()->void:
 	for i in 2:var a:=AudioStreamPlayer.new();a.bus="Musik";add_child(a);_mus.append(a)
 	for n in ["meer","wind","regen","stadt","hafen","voegel","markt","gastraum","nacht","wald","brandung","dach","werft"]:
 		if not _da.has("umg_"+n):continue
-		var a:=AudioStreamPlayer.new();a.bus="Umgebung";a.volume_db=-60.0;a.stream=strom("umg_"+n);a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_amb[n]=a
+		var a:=AudioStreamPlayer.new();a.bus="Innen" if n in ["gastraum","dach"] else "Umgebung";a.volume_db=-60.0;a.stream=strom("umg_"+n);a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_amb[n]=a
 	for n in ["cafe","kneipe"]:
-		if _da.has("sz_"+n):var a:=AudioStreamPlayer.new();a.bus="Umgebung";a.volume_db=-60.0;a.stream=strom("sz_"+n);a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_amb[n]=a
+		if _da.has("sz_"+n):var a:=AudioStreamPlayer.new();a.bus="Innen";a.volume_db=-60.0;a.stream=strom("sz_"+n);a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_amb[n]=a
+	_hall=AudioEffectReverb.new();_hall.dry=1.0;_hall.wet=0.0;_hall.hipass=.12;AudioServer.add_bus_effect(AudioServer.get_bus_index("Effekte"),_hall)
+	_dumpf=AudioEffectLowPassFilter.new();_dumpf.cutoff_hz=OFFEN;AudioServer.add_bus_effect(AudioServer.get_bus_index("Umgebung"),_dumpf)
+	_leiser=AudioEffectAmplify.new();AudioServer.add_bus_effect(AudioServer.get_bus_index("Musik"),_leiser)
+# ---- Raumklang: Hall je nach Ort, gedaempfte Aussenwelt in Raeumen, Musik macht Gespraechen Platz --------
+const OFFEN:=18000.0
+## Raum: [Groesse, Daempfung, Hallanteil]
+const HALL:={"kirche":[.92,.25,.34],"halle7":[.78,.35,.26],"fischhalle":[.72,.40,.22],"museum":[.55,.45,.16],"":[.30,.75,.07]}
+var _hall:AudioEffectReverb;var _dumpf:AudioEffectLowPassFilter;var _leiser:AudioEffectAmplify;var _hall_t:=0.0;var _hall_soll:Array=[.3,.8,0.0]
+func _raumklang(dt:float,p:Vector3,raum:Dictionary)->void:
+	_hall_t-=dt
+	if _hall_t<=0.0:
+		_hall_t=.35
+		if not raum.is_empty():_hall_soll=HALL.get(raum.n,HALL[""])
+		else:
+			# Draussen: Je mehr Waende ringsum nah sind, desto mehr hallt die Gasse
+			var w:=ohr.get_world_3d().direct_space_state;var eng:=0.0
+			for i in 6:
+				var ri:=Vector3(sin(i*TAU/6.0),.06,cos(i*TAU/6.0));var h:=w.intersect_ray(PhysicsRayQueryParameters3D.create(p,p+ri*22.0,1));if not h.is_empty():eng+=(1.0-p.distance_to(h.position)/22.0)/6.0
+			_hall_soll=[.38+.25*eng,.6,clampf(eng*.30,0.0,.16)]
+	var k:=1.0-exp(-dt*2.5);_hall.room_size=lerpf(_hall.room_size,_hall_soll[0],k);_hall.damping=lerpf(_hall.damping,_hall_soll[1],k);_hall.wet=lerpf(_hall.wet,_hall_soll[2],k)
+	var s:=Spiel.spieler;var knapp:=clampf(1.0-s.leben/26.0,0.0,1.0) if s and not s.ko and Spiel.laeuft else 0.0
+	var soll:=lerpf(1400.0 if not raum.is_empty() else OFFEN,650.0,knapp);_dumpf.cutoff_hz=exp(lerpf(log(_dumpf.cutoff_hz),log(soll),1.0-exp(-dt*3.0)))
+	_leiser.volume_db=lerpf(_leiser.volume_db,-7.0 if Spiel.in_gespraech else 0.0,1.0-exp(-dt*3.0))
 func hat(n:String)->bool:return _da.has(n)
 func zahl(n:String)->int:return (_da[n] as Array).size() if _da.has(n) else 0
 func strom(n:String)->AudioStream:
@@ -99,7 +122,7 @@ func _process(dt:float)->void:
 	var wald:=clampf((-p.z-255.0)/60.0,0.0,1.0);_ziel("wald",wald*(.25+.55*tag)*innen,dt);_ziel("nacht",(1.0-smoothstep(4.0,6.0,h) if h<12.0 else smoothstep(20.5,22.0,h))*(1.0-stadt*.75)*(1.0-Zeit.regen)*.38*innen,dt)
 	_ziel("brandung",clampf((p.z-196.0)/50.0,0.0,1.0)*clampf((-p.x-130.0)/40.0,0.0,1.0)*.62*innen,dt);_ziel("dach",Zeit.regen*.5 if innen<1.0 else 0.0,dt)
 	_ziel("werft",clampf(1.0-Vector2(p.x-215.0,p.z-225.0).length()/85.0,0.0,1.0)*smoothstep(6.5,7.5,h)*(1.0-smoothstep(16.5,18.0,h))*.5*innen,dt)
-	_freie_musik(dt);_glocke(dt)
+	_raumklang(dt,p,raum);_freie_musik(dt);_glocke(dt)
 	_einzel_t-=dt
 	if _einzel_t<=0.0:
 		_einzel_t=randf_range(3.5,9.0);var w:=randf()*TAU;var o:=p+Vector3(sin(w),0,cos(w))*randf_range(22,45)

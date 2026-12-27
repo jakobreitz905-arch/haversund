@@ -58,7 +58,7 @@ func _seite(s:String)->void:
 			titel="Grafik und Bild";liste=[_w("Grafik","stufe",[0,1,2,3],Einstellungen.STUFEN,"Niedrig: kühler und flüssiger. Hoch: mehr Schatten, Spiegelungen, Passanten. Sehr hoch: schärfer, weitere Sicht, vollere Stadt, wärmeres Gerät."),
 				_w("Ziel-Bildrate","ziel_fps",[30,60,0],["30 FPS","60 FPS","unbegrenzt"],"30 FPS hält das MacBook kühler und ist am Fernseher ruhig und gleichmäßig."),
 				_w("Automatische Auflösung","auto_skala",[true,false],["An","Aus"],"Senkt die 3D-Auflösung kurz, wenn es viel zu tun gibt. Schrift und Karte bleiben scharf."),
-				_w("Kantenglättung","glaettung",[0,1,2,3],["Aus","FXAA","SMAA","MSAA 2×"]),_w("FPS anzeigen","fps_anzeige",[true,false],["An","Aus"]),
+				_w("Tiefenunschärfe in Gesprächen","unschaerfe",[true,false],["An","Aus"],"Macht den Hintergrund weich wie im Film. Ab Grafikstufe „Mittel“."),_w("Kantenglättung","glaettung",[0,1,2,3],["Aus","FXAA","SMAA","MSAA 2×"]),_w("FPS anzeigen","fps_anzeige",[true,false],["An","Aus"]),
 				_w("Vollbild","vollbild",[true,false],["An","Aus"]),_w("Bildsynchronisation","vsync",[true,false],["An","Aus"]),
 				_w("Sparsamer Renderer","mobil",[false,true],["Aus","An"],"Für mehr Tempo mit etwas weniger Effekten. Wirkt nach einem Neustart des Spiels."),_k("Zurück",zurueck)]
 			if OS.get_name()=="macOS" or OS.has_environment("ALLE_ZEILEN"):liste.insert(8,_w("Grafiktreiber","vulkan",[false,true],["Metal","Vulkan"],"Vulkan nur wählen, falls das Bild fehlerhaft ist. Wirkt nach einem Neustart des Spiels."))

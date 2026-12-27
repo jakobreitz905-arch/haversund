@@ -5,7 +5,7 @@ var _weich:GradientTexture2D;var _mat:={}
 func _ready()->void:
 	_weich=GradientTexture2D.new();_weich.width=64;_weich.height=64;_weich.fill=GradientTexture2D.FILL_RADIAL;_weich.fill_from=Vector2(.5,.5);_weich.fill_to=Vector2(.5,0.0);var g:=Gradient.new();g.set_color(0,Color(1,1,1,1));g.set_color(1,Color(1,1,1,0));g.add_point(.45,Color(1,1,1,.55));_weich.gradient=g
 	_licht=OmniLight3D.new();_licht.omni_range=7.0;_licht.visible=false;_licht.light_color=Color(1,.72,.38);_licht.shadow_enabled=false;add_child(_licht)
-	_bau("funken",14,.35,Vector2(2.0,5.0),40.0,-9.0,.022,true,4);_bau("staub",9,.9,Vector2(.4,1.4),35.0,.3,.22,false,4);_bau("rauch",6,1.3,Vector2(.2,.7),20.0,.5,.16,false,4);_bau("spritzer",22,.7,Vector2(1.6,3.8),32.0,-9.8,.055,false,4);_bau("stoss",6,.22,Vector2(.3,1.0),180.0,0.0,.10,false,3)
+	_bau("pfuetze",9,.42,Vector2(.7,1.9),52.0,-9.8,.032,false,4);_bau("atem",5,1.2,Vector2(.18,.42),14.0,.12,.13,false,3);_bau("funken",14,.35,Vector2(2.0,5.0),40.0,-9.0,.022,true,4);_bau("staub",9,.9,Vector2(.4,1.4),35.0,.3,.22,false,4);_bau("rauch",6,1.3,Vector2(.2,.7),20.0,.5,.16,false,4);_bau("spritzer",22,.7,Vector2(1.6,3.8),32.0,-9.8,.055,false,4);_bau("stoss",6,.22,Vector2(.3,1.0),180.0,0.0,.10,false,3)
 	for i in 26:
 		var d:=Decal.new();d.size=Vector3(.09,.12,.09);d.texture_albedo=_weich;d.modulate=Color(.03,.03,.03);d.albedo_mix=.95;d.visible=false;d.distance_fade_enabled=true;d.distance_fade_begin=18.0;d.distance_fade_length=8.0;add_child(d);_loch.append(d)
 	for i in 6:
@@ -19,6 +19,9 @@ func _bau(n:String,zahl:int,dauer:float,v:Vector2,streu:float,schwer:float,groes
 		var q:=QuadMesh.new();q.size=Vector2(groesse,groesse);q.material=sm;p.mesh=q;var c:=Curve.new();c.add_point(Vector2(0,.5));c.add_point(Vector2(.3,1.0));c.add_point(Vector2(1,1.6 if not hell else .2));p.scale_amount_curve=c;var gr:=Gradient.new();gr.set_color(0,Color(1,1,1,.9 if hell else .5));gr.set_color(1,Color(1,1,1,0));p.color_ramp=gr;p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(p);_teile[n].append(p)
 func _los(n:String,ort:Vector3,ri:Vector3,farbe:Color,hell:float)->void:
 	var l:Array=_teile[n];var p:CPUParticles3D=l[_i[n]];_i[n]=(_i[n]+1)%l.size();p.global_position=ort;p.direction=ri;var b:=hell*Zeit.vor/maxf(Zeit.belichtung*Zeit.anpassung,.5);(_mat[n] as StandardMaterial3D).albedo_color=Color(farbe.r*b,farbe.g*b,farbe.b*b,farbe.a);p.restart()
+## Schritte auf nassem Pflaster und Atem in kalter Luft
+func pfuetze(ort:Vector3,s:float)->void:_los("pfuetze",ort,Vector3.UP,Color(.85,.92,1.0,.5*s),.55)
+func atem(ort:Vector3,ri:Vector3)->void:_los("atem",ort,ri+Vector3.UP*.25,Color(.9,.94,1.0,.16),.42)
 func muendungsfeuer(ort:Vector3,ri:Vector3)->void:
 	_los("funken",ort,ri,Color(1,.7,.3),5.0);_los("rauch",ort,ri+Vector3.UP*.3,Color(.8,.8,.8,.35),.45);_licht.global_position=ort+ri*.15;_licht.light_energy=6.0*Zeit.vor/maxf(Zeit.belichtung,1.0);_licht.visible=true;_lt=.05
 func funken(ort:Vector3,n:Vector3)->void:_los("funken",ort+n*.02,n,Color(1,.75,.4),4.0)

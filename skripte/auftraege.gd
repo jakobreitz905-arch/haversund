@@ -60,7 +60,7 @@ func neu_starten(_nach_ko:=false)->void:
 	_tok+=1;_aufraeumen(true);Spiel.fahndung_leeren();var s:=Spiel.spieler;Spiel.leute.alle_weg();Spiel.verkehr.neu_ordnen();var c:=cpd
 	if c.is_empty():c={"ort":s.letzter_boden,"blick":s.rotation.y,"stunde":Zeit.stunde}
 	Zeit.setze(float(c.stunde));s.aufstehen((c.ort as Vector3)+Vector3.UP*.06,c.blick)
-	if c.has("magazin"):s.magazin=maxi(int(c.magazin),6);s.munition=maxi(int(c.munition),24 if i>=6 else 0);s.rucksack.lies(c.rucksack);s.kaffee=maxi(s.kaffee,1)
+	if c.has("magazin"):s.magazin=maxi(int(c.magazin),6);s.munition=maxi(int(c.munition),24 if i>=6 else 0);s.rucksack.ergaenze(c.rucksack);s.kaffee=maxi(s.kaffee,1)
 	Spiel.laeuft=true;starte(i,cp);if not Spiel.in_gespraech:Spiel.hud.blende(0.0,.8)
 	_fehl[i]=int(_fehl.get(i,0))+1
 	if _fehl[i]==2 and Einstellungen.schwer>0:Spiel.hud.hinweis("Zu knifflig? Im Pausenmenü unter Einstellungen gibt es die Schwierigkeit „Leicht“.",8.0)

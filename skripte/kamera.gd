@@ -16,9 +16,10 @@ var regie_p:=Vector3.ZERO;var regie_z:=Vector3.ZERO;var regie_f:=45.0;var _rp:=V
 var flug:Array=[];var _flug_t:=0.0;var flug_dauer:=12.0
 var auto_v:=0.0
 var rundum:=0.0;var _nw:=0.0
+var _optik:=CameraAttributesPractical.new();var _schritt:=0.0;var _lauf:=0.0;var _schraeg:=0.0;var _sack:=0.0;var _sack_v:=0.0;var _gier_alt:=0.0
 func _ready()->void:
 	process_priority=50;physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
-	c=Camera3D.new();c.near=.07;c.far=2600.0;c.fov=fov;add_child(c);c.make_current()
+	c=Camera3D.new();c.near=.07;c.far=2600.0;c.fov=fov;add_child(c);c.make_current();_optik.dof_blur_amount=.055;c.attributes=_optik
 	var h:=AudioListener3D.new();c.add_child(h);h.make_current()
 func ruck(s:float)->void:_ruck=minf(1.0,_ruck+s)
 func vorn()->Vector3:return -c.global_basis.z
@@ -43,9 +44,29 @@ func _process(dt:float)->void:
 		_:_folgen(dt)
 	var nw:=.3 if modus==M.REGIE or modus==M.FLUG else (.85 if zielen else 1.5)
 	if nw!=_nw:_nw=nw;RenderingServer.global_shader_parameter_set("nah_weg",nw)
+	if modus==M.FOLGEN or modus==M.AUTO:_koerpergefuehl(dt)
+	_schaerfe()
 	if _ruck>.001:
 		var k:=_ruck*_ruck*Einstellungen.wackeln;c.rotate_object_local(Vector3.RIGHT,sin(_t*47.0)*.022*k);c.rotate_object_local(Vector3.UP,sin(_t*39.0+1.3)*.022*k);c.rotate_object_local(Vector3.BACK,sin(_t*31.0+2.1)*.03*k);_ruck=maxf(0.0,_ruck-dt*1.9)
 	_auge(dt)
+## Landung: Die Kamera sackt kurz durch
+func sacke(tempo:float)->void:_sack_v-=clampf((tempo-2.5)*.16,0.0,1.1)
+## Feine Bewegung aus dem Koerper heraus: Schritte beim Rennen, Neigung in Kurven, Nachgeben beim Landen
+func _koerpergefuehl(dt:float)->void:
+	var st:=Einstellungen.wackeln;if st<=0.0 or ziel==null:return
+	var soll_lauf:=0.0;var soll_schraeg:=0.0;var dg:=wrapf(gier-_gier_alt,-PI,PI)/maxf(dt,.001);_gier_alt=gier
+	if modus==M.AUTO:soll_schraeg=clampf(-dg*auto_v*.0012,-.03,.03);_lauf=0.0
+	elif ziel is Spieler:
+		var s:=ziel as Spieler;var v:=Vector2(s.velocity.x,s.velocity.z).length() if s.is_on_floor() else 0.0;soll_lauf=smoothstep(1.0,6.0,v)*(.2 if zielen else 1.0);_schritt=fmod(_schritt+v*dt*2.1,TAU*2.0)
+		soll_schraeg=clampf(-s.velocity.dot(c.global_basis.x)*.0022-dg*v*.0006,-.018,.018)*(.3 if zielen else 1.0)
+	_lauf=lerpf(_lauf,soll_lauf,1.0-exp(-dt*5.0));_schraeg=lerpf(_schraeg,soll_schraeg,1.0-exp(-dt*4.0))
+	_sack_v+=(-_sack*150.0-_sack_v*17.0)*dt;_sack=clampf(_sack+_sack_v*dt,-.2,.05)
+	c.translate_object_local(Vector3(cos(_schritt*.5)*.011*_lauf,sin(_schritt)*.016*_lauf+_sack,0.0)*st);c.rotate_object_local(Vector3.BACK,(_schraeg+cos(_schritt*.5)*.0022*_lauf)*st)
+## In Gespraechen und Zwischenszenen ist nur das Gesicht scharf, wie bei einer Filmkamera
+func _schaerfe()->void:
+	var an:=modus==M.REGIE and Einstellungen.unschaerfe and Einstellungen.stufe>0 and Einstellungen.ist_forward();var e:=_rp.distance_to(_rz);an=an and e<9.0
+	if _optik.dof_blur_far_enabled!=an:_optik.dof_blur_far_enabled=an;_optik.dof_blur_near_enabled=an
+	if an:_optik.dof_blur_far_distance=e*1.25+.35;_optik.dof_blur_far_transition=e*1.8+2.0;_optik.dof_blur_near_distance=e*.62;_optik.dof_blur_near_transition=e*.35
 func _eingabe(dt:float)->void:
 	var b:=Eingabe.blick(dt)*(.55 if zielen else 1.0)
 	if b.length()>.0002:_ohne=0.0

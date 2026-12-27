@@ -76,6 +76,7 @@ func schritte(dt:float,v:float)->void:
 	if _schritt>l:
 		_schritt=0.0;var a:=Welt.aktuell.bodenart(global_position.x,global_position.z) if Welt.aktuell else 2;var innen:=Welt.aktuell and not Welt.aktuell.raum_bei(global_position).is_empty()
 		Ton.schritt(global_position,a,innen,clampf(v/6.0,.18,1.0)*(.35 if geduckt>.5 else 1.0))
+		if self is Spieler and v>2.0 and not innen and Zeit.nass>.55:Wirkung.pfuetze(global_position+vorn()*.12+Vector3.UP*.03,clampf(v/6.0,.3,1.0)*Zeit.nass)
 # ---- Schaden -------------------------------------------------------------
 func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if ko:return

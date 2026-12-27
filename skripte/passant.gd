@@ -136,6 +136,17 @@ func platz(d:Vector3)->void:
 	_weich_t=.55;_weich_von=global_position;_weich_nach=global_position+d;_weich_nach.y=_boden(_weich_nach.x,_weich_nach.z)
 	if _gruss<=0.0 and randf()<.4:_gruss=8.0;Spiel.ruf(self,["Huch! Ein Rad!","Bahn frei, ja ja!","Klingeln hilft nicht gegen Rheuma!","Auf dem Gehweg? Na, meinetwegen."][randi()%4])
 var _weich_t:=0.0;var _weich_von:=Vector3.ZERO;var _weich_nach:=Vector3.ZERO
+var _gafft:=false
+func kann_gaffen()->bool:return not ko and not _gafft and t==T.WEG and rolle=="passant" and _warte<=0.0 and partner==null and begleiter==null
+func gaffe(ort:Vector3,ruft:bool)->void:
+	_gafft=true;var alt:=ruhe;var dauer:=randf_range(6.0,10.0);var filmt:=halt=="" and randf()<.55
+	if filmt:halte("film")
+	else:ruhe=["nervoes","umsehen"][randi()%2]
+	_warte=dauer;schau(ort);if ruft:Spiel.ruf(self,["Das kommt in den Boten!","Ich halt das mal fest.","Soll ich die Wache rufen? Nein? Gut.","Zehn Taler auf den Rucksack!","Nicht vor meiner Haustür!"][randi()%5] if randf()<.7 else "Oha.",2.8)
+	await get_tree().create_timer(dauer,false).timeout
+	_gafft=false;if ko or t==T.FLIEHT:return
+	if filmt and halt=="film":lass()
+	elif not filmt:ruhe=alt
 func fliehe(vor:Vector3)->void:
 	if ko or unverletzlich or t==T.ROLLE:return
 	_aufbrechen();lass()
