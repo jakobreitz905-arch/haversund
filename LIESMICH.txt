@@ -1,5 +1,5 @@
 ﻿HAVERSUND
-Version 0.4
+Version 0.5
 
 Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
 
@@ -94,6 +94,13 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    Hellblaue Zeichen sind Ereignisse, die gerade in der Nähe passieren.
    Fahrräder stehen an den Fahrradständern und gehören der Stadt.
 
+
+   Der Rucksack (Taste I oder Pausenmenü) zeigt Waffen, Vorräte und Weste.
+   Dort findest du auch Fähigkeiten und Talente, dein Aussehen und "Auto
+   rufen". Fähigkeiten wachsen von selbst: Wer viel rennt, wird schneller.
+   Talentpunkte gibt es für Aufträge und für je drei Stufen.
+   Waffen, Umbauten und Westen verkauft Herr Quast im Schiffsbedarf in der
+   Ankergasse. Autos gibt es in der Werkstatt Möwe an Halle 5 im Hafen.
 
    Goldene Zeichen führen die Geschichte weiter. Nach dem ersten Teil sind
    oft mehrere gleichzeitig offen, und deine Antworten ändern, was kommt.

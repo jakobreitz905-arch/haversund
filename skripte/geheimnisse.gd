@@ -141,19 +141,9 @@ func laden(l:Passant,raum:String)->void:
 				elif s.geld<pf:Spiel.ruf(l,"Schauen kostet nichts. Essen schon.",2.4)
 				else:s.geld-=pf;s.rucksack.nimm("broetchen");Ton.spiele("kasse",-6.0);Spiel.ruf(l,"Eingepackt. Heute noch essen, nicht morgen.",3.0);Spiel.hud.hinweis("Fischbrötchen ×%d im Rucksack."%s.rucksack.zahl("broetchen"),3.0)
 		"schiff":
-			var o:=[];var c:=[]
-			if not s.hat_waffe("brecheisen"):o.append("Brecheisen (%d Taler)"%Folgen.preis(35));c.append("eisen")
-			if s.hat_waffe("pistole"):o.append("12 Schuss Munition (%d Taler)"%Folgen.preis(15));c.append("mun")
-			if not s.rucksack.voll("verband"):o.append("Verbandszeug (%d Taler, heilt vollständig)"%Folgen.preis(12));c.append("verband")
-			o.append("Taschenlampe? Hast du. Was noch?" if o.is_empty() else "Nichts, danke");var i:=await a.wahl("Herr Quast: „Alles, was schwimmt oder schwimmen soll.“",o)
-			if i<c.size() and i>=0:
-				var preis:int=Folgen.preis({"eisen":35,"mun":15,"verband":12}[c[i]])
-				if s.geld<preis:Spiel.ruf(l,"Das reicht nicht. Anfassen ist auch schon halb gekauft.",3.0)
-				else:
-					s.geld-=preis;Ton.spiele("kasse",-6.0)
-					if c[i]=="eisen":s.gib("brecheisen");Spiel.hud.hinweis("Brecheisen erhalten. {waffe} wechselt die Waffe.",3.5)
-					elif c[i]=="verband":s.rucksack.nimm("verband");Spiel.hud.hinweis("Verbandszeug ×%d im Rucksack."%s.rucksack.zahl("verband"),3.0)
-					else:s.gib("pistole",12);Spiel.hud.hinweis("+12 Schuss",2.0)
+			var i:=await a.wahl("Herr Quast: „Alles, was schwimmt oder schwimmen soll.“",["Zeigen Sie mal, was Sie haben","Was erzählt man sich so?","Nichts, danke"])
+			if i==0:Spiel.menue.seite_auf("laden_schiff")
+			elif i==1:Spiel.ruf(l,_geruecht(),6.0)
 		"bote":
 			if not laeufer.is_empty():Spiel.ruf(l,"Du bist ja noch da! Die Zeitung wird nicht frischer.",3.0);return
 			var i:=await a.wahl("Redaktion: „Jemand muss die Abendausgabe austragen.“",["Botengang annehmen (gegen die Uhr)","Heute nicht"]);if i==0:_laeufer_los(l)

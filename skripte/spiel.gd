@@ -5,7 +5,7 @@ signal schuss_gefallen(ort:Vector3)
 signal fahndung_neu(stufe:int)
 const MODELLE:=["Female_Adult_04","Male_Adult_20","Female_Adult_07","Male_Adult_04"]
 const DATEI:="user://spielstand.json"
-var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var folgen:Folgen;var besitz:Besitz;var neben:Neben;var radio:Radio;var leben:Leben
+var welt:Welt;var spieler:Spieler;var kamera:Kamera;var hud:Hud;var menue:Menue;var netz:Netz;var leute:Passanten;var verkehr:Verkehr;var auftraege:Auftraege;var geheim:Geheimnisse;var fauna:Fauna;var szenen:Szenen;var ereignisse:Ereignisse;var folgen:Folgen;var besitz:Besitz;var garage:Garage;var neben:Neben;var radio:Radio;var leben:Leben
 var laeuft:=false;var auto_gesperrt:=false;var in_auftrag:=false;var in_gespraech:=false
 var punkte:Array[Dictionary]=[]       # {ort/node, r, text, tu, wenn?, blick?}
 var tueren:Array[Tuer]=[]
@@ -24,7 +24,7 @@ func laden_stand()->bool:
 func speichern(zeigen:=true)->bool:
 	if spieler==null:return false
 	stand.geld=spieler.geld;stand.rucksack=spieler.rucksack.daten();stand.munition=spieler.munition;stand.magazin=spieler.magazin;stand.besitz=spieler.besitz.duplicate();stand.stunde=Zeit.stunde;stand.tag=Zeit.tag;var p:=spieler.global_position if spieler.z!=Spieler.Z.AUTO else spieler.letzter_boden;stand.ort=[p.x,p.y,p.z];stand.blick=spieler.rotation.y;stand.modell=spieler.fig.modell
-	stand["wolken"]=Zeit.ziel_wolken;stand["regen"]=Zeit.ziel_regen;stand["nass"]=Zeit.nass
+	stand["wolken"]=Zeit.ziel_wolken;stand["koennen"]=spieler.koennen.daten();stand["ruestung"]=spieler.ruestung;stand["geladen"]=spieler.geladen.duplicate();stand["patronen"]=spieler.patronen.duplicate();stand["teile"]=spieler.teile.duplicate(true);stand["regen"]=Zeit.ziel_regen;stand["nass"]=Zeit.nass
 	var sicht:=stand   # mitten im Kapitel gilt noch der Stand von vorher
 	if auftraege and not auftraege._vorher.is_empty():sicht=stand.duplicate();sicht.folgen=auftraege._vorher.folgen;sicht.geld=mini(int(stand.geld),int(auftraege._vorher.geld))
 	var e:=Ablage.schreibe(DATEI,sicht)
@@ -36,7 +36,13 @@ func speichern(zeigen:=true)->bool:
 func anwenden_stand()->void:
 	spieler.geld=int(stand.geld);spieler.rucksack.lies(stand.rucksack);spieler.munition=int(stand.munition);spieler.magazin=int(stand.magazin);spieler.besitz.clear();for b in stand.besitz:spieler.besitz.append(String(b))
 	Zeit.tag=int(stand.tag);Zeit.setze(float(stand.stunde),float(stand.get("nass",.5)),float(stand.get("wolken",.46)),float(stand.get("regen",0.0)))
-	if spieler.fig.modell!=stand.modell and stand.modell in MODELLE:spieler.modell_wechseln(stand.modell)
+	spieler.koennen.lies(stand.get("koennen",{}));spieler.rucksack.mehr=spieler.koennen.taschen();spieler.ruestung=clampf(float(stand.get("ruestung",0.0)),0.0,100.0)
+	spieler.geladen={"revolver":6,"flinte":2,"leuchtpistole":1};spieler.patronen={"schrot":0,"leucht":0};spieler.teile={}
+	for p in [["geladen",spieler.geladen],["patronen",spieler.patronen]]:if stand.get(p[0]) is Dictionary:for k in stand[p[0]]:p[1][k]=int(stand[p[0]][k])
+	if stand.get("teile") is Dictionary:spieler.teile=(stand.teile as Dictionary).duplicate(true)
+	spieler.besitz.assign(spieler.besitz.filter(func(w:String)->bool:return Mensch.WAFFEN.has(w)));spieler.leben_max_neu();spieler.leben=spieler.leben_max
+	if spieler.fig.modell!=stand.modell and stand.modell in Kleidung.FIGUREN:spieler.modell_wechseln(stand.modell)
+	else:spieler._rucksack_an();spieler.aussehen_neu()
 	if (stand.ort as Array).size()==3:spieler.versetze(Vector3(stand.ort[0],stand.ort[1]+.1,stand.ort[2]),float(stand.blick))
 # ---- Umgebung -------------------------------------------------------------
 func ort(n:String,a:String,i:=0)->Vector3:

@@ -3,7 +3,16 @@ class_name Mensch extends CharacterBody3D
 signal getroffen(durch:Node3D,art:String)
 signal ko_gegangen
 const SCHWERE:=13.5
-const WAFFEN:={"faust":{"name":"Fäuste","schaden":22.0,"weite":1.35},"brecheisen":{"name":"Brecheisen","schaden":46.0,"weite":1.75},"pistole":{"name":"Pistole","schaden":34.0,"weite":70.0,"magazin":12,"takt":.24}}
+## Schusswaffen haben ein Magazin. mun: Vorrat, aus dem nachgeladen wird; kugeln: je Schuss; streu: feste Streuung; stoss: Rueckstoss der Kamera
+const WAFFEN:={
+	"faust":{"name":"Fäuste","schaden":22.0,"weite":1.35,"info":"Immer dabei. Drei Schläge ergeben einen Tritt."},
+	"brecheisen":{"name":"Brecheisen","schaden":46.0,"weite":1.75,"preis":35,"info":"Schwer und zuverlässig. Öffnet Kisten und Gespräche."},
+	"schlagholz":{"name":"Schlagholz","schaden":38.0,"weite":2.05,"preis":45,"info":"Lange Reichweite, wirft Gegner weiter zurück."},
+	"pistole":{"name":"Pistole","schaden":34.0,"weite":70.0,"magazin":12,"takt":.24,"mun":"kugel","kugeln":1,"streu":0.0,"stoss":1.0,"preis":160,"info":"Zwölf Schuss, schnell und genau."},
+	"revolver":{"name":"Revolver","schaden":66.0,"weite":80.0,"magazin":6,"takt":.52,"mun":"kugel","kugeln":1,"streu":0.0,"stoss":2.2,"preis":320,"info":"Sechs Schuss mit doppelter Wucht. Nutzt dieselben Patronen wie die Pistole."},
+	"flinte":{"name":"Doppelflinte","schaden":17.0,"weite":26.0,"magazin":2,"takt":.42,"mun":"schrot","kugeln":8,"streu":.052,"stoss":3.4,"preis":480,"info":"Zwei Läufe, acht Kugeln je Schuss. Aus der Nähe verheerend, auf Abstand nutzlos."},
+	"leuchtpistole":{"name":"Leuchtpistole","schaden":30.0,"weite":60.0,"magazin":1,"takt":.6,"mun":"leucht","kugeln":1,"streu":.006,"stoss":1.6,"preis":210,"info":"Ein Schuss, sehr hell. Blendet Gegner im Umkreis und setzt Autos in Brand."}}
+const PATRONEN:={"kugel":{"name":"Patronen","zahl":12,"preis":15},"schrot":{"name":"Schrotpatronen","zahl":8,"preis":18},"leucht":{"name":"Leuchtkugeln","zahl":3,"preis":16}}
 var fig:Figur
 var leben:=100.0;var leben_max:=100.0;var ko:=false
 var waffe:="faust";var magazin:=12;var munition:=0
@@ -28,10 +37,19 @@ func waffe_nehmen(n:String)->void:
 	waffe=n;lade_t=0.0;if _mesh:_mesh.queue_free();_mesh=null
 	if n=="faust" or fig==null:return
 	var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/%s.res"%n);m.visibility_range_end=45.0;_mesh=m;fig.hand("R").add_child(m);if is_in_group("spieler"):Uebergang.kamera_nah(m)
-	if n=="pistole":m.transform=Transform3D(Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,.23),Vector3(0,.035,-.005))
+	if WAFFEN[n].has("magazin"):m.transform=Transform3D(Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,.23),Vector3(0,.035,-.005))
 	else:m.transform=Transform3D(Basis(Vector3.RIGHT,-.25),Vector3(0,.02,0))
+func schusswaffe()->bool:return WAFFEN[waffe].has("magazin")
+# Gegner tragen nur die Pistole; die Spielfigur fuehrt fuer jede Waffe eigene Bestaende (spieler.gd)
+func mag()->int:return magazin
+func mag_setze(n:int)->void:magazin=n
+func mag_max()->int:return int(WAFFEN[waffe].get("magazin",0))
+func vorrat()->int:return munition
+func vorrat_setze(n:int)->void:munition=n
+func ladezeit()->float:return 1.0
+func waffen_schaden()->float:return float(WAFFEN[waffe].schaden)
 func muendung()->Vector3:
-	if _mesh and waffe=="pistole":return _mesh.global_transform*Vector3(0,.035,.17)
+	if _mesh and schusswaffe():return _mesh.global_transform*Vector3(0,.04,.43 if waffe=="flinte" else .17)
 	return brust()+vorn()*.4
 func laerm(weite:float)->void:Spiel.laerm.emit(global_position,weite,self)
 # ---- Bewegung ------------------------------------------------------------
@@ -129,30 +147,40 @@ func schlag_takt(dt:float,maske:int)->void:
 		o.schaden(s.schad,self,"schlag",brust()+vorn()*.6);tr=true;Ton.spiele3d("schlag" if s.art!="hieb" or waffe=="faust" else "eisen",(o as Node3D).global_position+Vector3.UP*1.3,0.0,randf_range(.92,1.08));Wirkung.stoss(brust()+vorn()*.62)
 		if s.art!="hieb":break
 	if tr:schlag_traf()
-	elif waffe=="brecheisen":
+	elif waffe in ["brecheisen","schlagholz"]:
 		var r:=PhysicsRayQueryParameters3D.create(brust(),brust()+vorn()*1.4,1);var h:=get_world_3d().direct_space_state.intersect_ray(r);if not h.is_empty():Ton.spiele3d("eisen",h.position,-4.0,1.1);Wirkung.funken(h.position,h.normal)
 func trifft(_o:Object)->bool:return true
 func schlag_traf()->void:pass
 # ---- Schuss --------------------------------------------------------------
 func schuss(ziel:Vector3,streuung:float,maske:int)->Dictionary:
-	magazin-=1;_schuss_t=float(WAFFEN.pistole.takt);var von:=muendung();var ri:=(ziel-von).normalized();ri=(ri+Vector3(randfn(0,1),randfn(0,1),randfn(0,1))*streuung).normalized()
-	fig.tu("pistole_schuss",1.9,false,.02,.12);Wirkung.muendungsfeuer(von,ri);Ton.spiele3d("schuss",von,4.0,randf_range(.95,1.05),70.0);laerm(48.0)
-	var q:=PhysicsRayQueryParameters3D.create(brust() if von.distance_to(brust())>1.4 else von,von+ri*90.0,maske,_ausnahmen());q.hit_from_inside=false;var h:=get_world_3d().direct_space_state.intersect_ray(q);var ende:Vector3=h.position if not h.is_empty() else von+ri*90.0;Wirkung.spur(von,ende)
-	if h.is_empty():return {}
-	var o:Object=h.collider
-	if o and o.has_method("schaden"):
-		var m:=float(WAFFEN.pistole.schaden);var kopftreffer:=false
-		if o is Mensch or o is Passant:kopftreffer=h.position.y>(o as Node3D).global_position.y+lerpf(1.47,.9,o.geduckt if o is Mensch else 0.0);if kopftreffer:m*=2.6
-		o.schaden(m,self,"schuss",h.position);h["mensch"]=o is Mensch or o is Passant;h["kopf"]=kopftreffer
-		if not h.mensch:Wirkung.einschlag(h.position,h.normal)
-	else:Wirkung.einschlag(h.position,h.normal);Ton.spiele3d("einschlag",h.position,-6.0,randf_range(.9,1.2))
-	return h
+	var w:Dictionary=WAFFEN[waffe if schusswaffe() else "pistole"];mag_setze(mag()-1);_schuss_t=float(w.takt);var von:=muendung();var grund:=(ziel-von).normalized();var laut:={"flinte":[7.0,.72],"revolver":[6.0,.80],"leuchtpistole":[0.0,1.35]}
+	fig.tu("pistole_schuss",1.9 if waffe=="pistole" else 1.35,false,.02,.12);Wirkung.muendungsfeuer(von,grund);var kl:Array=laut.get(waffe,[4.0,1.0]);Ton.spiele3d("schuss",von,kl[0],kl[1]*randf_range(.95,1.05),70.0);laerm(48.0)
+	var aus:={};var summe:={};var weite:=float(w.weite)+20.0
+	for i in int(w.kugeln):
+		var st:=streuung+float(w.streu);var ri:=(grund+Vector3(randfn(0,1),randfn(0,1),randfn(0,1))*st).normalized()
+		var q:=PhysicsRayQueryParameters3D.create(brust() if von.distance_to(brust())>1.4 else von,von+ri*weite,maske,_ausnahmen());q.hit_from_inside=false;var h:=get_world_3d().direct_space_state.intersect_ray(q);var ende:Vector3=h.position if not h.is_empty() else von+ri*weite;if i<4:Wirkung.spur(von,ende)
+		if h.is_empty():continue
+		var o:Object=h.collider
+		if o and o.has_method("schaden"):
+			var m:=waffen_schaden();var kopftreffer:=false;if int(w.kugeln)>1:m*=clampf(1.25-von.distance_to(ende)/float(w.weite),.15,1.0)
+			if o is Mensch or o is Passant:kopftreffer=h.position.y>(o as Node3D).global_position.y+lerpf(1.47,.9,o.geduckt if o is Mensch else 0.0);if kopftreffer:m*=2.6 if int(w.kugeln)==1 else 1.3
+			h["mensch"]=o is Mensch or o is Passant;h["kopf"]=kopftreffer
+			if not summe.has(o):summe[o]=[0.0,h.position]
+			summe[o][0]+=m
+			if not h.mensch:Wirkung.einschlag(h.position,h.normal)
+			if aus.is_empty() or h.mensch and not aus.get("mensch",false) or h.kopf:aus=h
+		else:
+			Wirkung.einschlag(h.position,h.normal);if i==0:Ton.spiele3d("einschlag",h.position,-6.0,randf_range(.9,1.2))
+			if aus.is_empty():aus=h
+	for o in summe:if is_instance_valid(o):o.schaden(summe[o][0],self,"schuss",summe[o][1])
+	if waffe=="leuchtpistole" and not aus.is_empty():Leuchtkugel.neu(aus.position+(aus.normal as Vector3)*.12,self,aus.collider)
+	return aus
 ## Was die eigenen Schuesse nicht treffen
 func _ausnahmen()->Array[RID]:return [get_rid()]
 func lade()->bool:
-	if waffe!="pistole" or lade_t>0.0 or magazin>=12 or munition<=0:return false
-	lade_t=fig.tu("pistole_laden",1.45);Ton.spiele3d("laden",brust(),-6.0);return true
+	if not schusswaffe() or lade_t>0.0 or mag()>=mag_max() or vorrat()<=0:return false
+	lade_t=fig.tu("pistole_laden",1.45/ladezeit());Ton.spiele3d("laden",brust(),-6.0);return true
 func lade_takt(dt:float)->void:
 	if lade_t<=0.0:return
 	lade_t-=dt
-	if lade_t<=0.0:var n:=mini(12-magazin,munition);magazin+=n;munition-=n;lade_t=0.0
+	if lade_t<=0.0:var n:=mini(mag_max()-mag(),vorrat()) if schusswaffe() else 0;mag_setze(mag()+n);vorrat_setze(vorrat()-n);lade_t=0.0

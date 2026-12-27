@@ -87,12 +87,14 @@ KAP=h3 WAHL=0,1 MERKE=pakt werkzeuge/skripte/bots.sh "a ab=8 bis=9 zeit=500"   #
 werkzeuge/skripte/pruefung.sh "bewegung" "auto"    # einzelne Prüfungen
 werkzeuge/skripte/zeichenzeit.sh                   # Zeichenzeit an zehn Orten vergleichen
 werkzeuge/skripte/ausgabe.sh Haversund-Mac.zip     # Mac-App erzeugen
+godot --headless --path . -s werkzeuge/kleider_messen.gd   # Hautton und Stoffhelligkeit der wählbaren Figuren -> daten/kleider.json
+godot --path . res://test/skript.tscn -- werkzeuge/bilder_machen.gd   # Bilder für Inventar und Läden (braucht Grafik)
 werkzeuge/skripte/packen.sh <eingang.zip> <ziel.zip>   # dichter packen, falls die Zip zum Verschicken zu groß ist
 # noch kleiner: Ordner entpacken und mit "tar -cf - Haversund | xz -T0 -6" packen; der Mac entpackt .tar.xz per Doppelklick
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
-Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd puppe hechten besitz fuesse abbruch`. `neben` spielt auch die Kapitel des zweiten Teils: `NEBEN=h1,h7` wählt aus, `WAHL=0,2` gibt die Antworten vor (der Reihe nach), `MERKE=pakt,beweis` setzt frühere Entscheidungen, `WERT=hafen:3,wache:-4` den Ruf für `ereignisse_ganz`
+Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd puppe hechten koennen besitz fuesse abbruch`. `neben` spielt auch die Kapitel des zweiten Teils: `NEBEN=h1,h7` wählt aus, `WAHL=0,2` gibt die Antworten vor (der Reihe nach), `MERKE=pakt,beweis` setzt frühere Entscheidungen, `WERT=hafen:3,wache:-4` den Ruf für `ereignisse_ganz`
 
 `neben` spielt alle 14 Nebenaufträge durch (`NEBEN="rennen,post"` wählt einzelne aus), `ereignisse_ganz` alle zehn Ereignisse.
 

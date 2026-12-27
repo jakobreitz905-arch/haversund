@@ -19,9 +19,10 @@ static func plus(d:Dictionary)->void:
 	if z!="" and Spiel.hud:Spiel.hud.hinweis(z+".",3.5)
 ## Anruf oder Zettel, der erst nach einer Weile kommt (Sekunden Spielzeit)
 static func post(name_:String,text:String,nach:=60.0)->void:(_d().post as Array).append([name_,text,float(Spiel.stand.zeit)+nach])
-static func preis(p:int)->int:return maxi(1,roundi(p*(.75 if wert("hafen")>=5 or hat("ende_hafen") else (1.25 if wert("hafen")<=-4 or hat("ende_nord") else 1.0))))
+static func preis(p:int)->int:return maxi(1,roundi(p*(Spiel.spieler.koennen.preis() if Spiel.spieler else 1.0)*(.75 if wert("hafen")>=5 or hat("ende_hafen") else (1.25 if wert("hafen")<=-4 or hat("ende_nord") else 1.0))))
 ## Faktor auf die Zeit, nach der die Wache die Suche aufgibt
-static func frist()->float:return .6 if hat("ende_wache") else (.75 if wert("wache")>=5 else (1.35 if wert("wache")<=-4 else 1.0))
+static func frist()->float:return (Spiel.spieler.koennen.frist() if Spiel.spieler else 1.0)*_frist()
+static func _frist()->float:return .6 if hat("ende_wache") else (.75 if wert("wache")>=5 else (1.35 if wert("wache")<=-4 else 1.0))
 func _process(dt:float)->void:
 	var s:=Spiel.spieler;if not Spiel.laeuft or s==null or Spiel.auftraege.aktiv or Spiel.in_gespraech or get_tree().paused:return
 	_t-=dt

@@ -4,6 +4,7 @@ extends Node
 ## befehl: laufen, zielen, ducken, auto, gegner, karte, pause, gespraech, haupt
 var a:PackedStringArray;var st:Node
 func _ready()->void:process_mode=Node.PROCESS_MODE_ALWAYS;get_viewport().disable_3d=true;lauf.call_deferred()
+var _sn:=0
 func warte(s:float)->void:
 	get_viewport().disable_3d=true
 	for i in int(s*60.0):await get_tree().physics_frame
@@ -37,10 +38,16 @@ func lauf()->void:
 			"laufen":Input.action_press("vor");await warte(1.2)
 			"rennen":Input.action_press("vor");Input.action_press("rennen");await warte(1.4)
 			"zielen":Input.action_press("zielen");await warte(.8)
+			"seite":   # Menueseite aus der Umgebung: SEITE=aussehen WAHLNR=2, mit gut gefuelltem Spielstand
+				s.geld=2400;for wa in ["schlagholz","pistole","revolver","flinte","leuchtpistole"]:s.gib(wa,24)
+				s.rucksack.setze("kaffee",3);s.rucksack.setze("broetchen",2);s.rucksack.setze("verband",1);s.ruestung=70.0;s.koennen.lies({"xp":{"kraft":300,"ausdauer":700,"schuetze":120,"fahren":60},"talente":["zaeh"]})
+				if OS.get_environment("LOOK")!="":Spiel.stand["look"]=JSON.parse_string(OS.get_environment("LOOK"));s._rucksack_an();s.aussehen_neu()
+				if Garage.liste().is_empty():Garage.liste().append_array([{"art":"flitzer","farbe":"c9571a","motor":2,"reifen":1},{"art":"oldtimer","farbe":"15161a"}])
+				Spiel.menue.seite_auf(OS.get_environment("SEITE").split(",")[mini(_sn,OS.get_environment("SEITE").split(",").size()-1)]);_sn+=1;Spiel.menue.wahl=mini(int(OS.get_environment("WAHLNR")),Spiel.menue.liste.size()-1);Spiel.menue._gewaehlt();for k3 in 20:await get_tree().process_frame
 			"ducken":Input.action_press("ducken");await warte(.7);Input.action_release("ducken")
 			"fahrer":   # vier Autos mit Insassen nebeneinander, zum Pruefen der Sitzhaltung
 				s.visible=false;var v2:=s.vorn();var j2:=0
-				for ar in ["kombi","klein","limousine","wache"]:
+				for ar in (OS.get_environment("ARTEN").split(",") if OS.get_environment("ARTEN")!="" else PackedStringArray(["kombi","klein","limousine","wache"])):
 					var fz:=Fahrzeug.neu(ar,j2);Spiel.verkehr.add_child(fz);fz.starr();fz.global_transform=Transform3D(Basis(Vector3.UP,s.rotation.y+PI*.5),s.global_position+v2.cross(Vector3.UP)*(j2-1.5)*5.4+v2*3.0);fz.reset_physics_interpolation();Spiel.verkehr._fahrer(fz);e.append(fz);j2+=1
 					if q.size()>16:   # dazu Schaeden, von Auto zu Auto schlimmer
 						fz.beule(fz.global_transform*Vector3(-.5,.65,-float(fz.d.L)*.5),.08+.08*j2);fz.beule(fz.global_transform*Vector3(-float(fz.d.W),.7,-.6),.06*j2);fz.glas(.3*j2)

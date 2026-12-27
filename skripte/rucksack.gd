@@ -6,9 +6,10 @@ const DINGE:={
 	"broetchen":{"name":"Fischbrötchen","heilt":40.0,"hoechst":3,"ton":"essen","satz":"Fischbrötchen: Zwiebeln sind auch Medizin.","info":"Heilt etwas weniger als die Hälfte. Gibt es im Fischladen."},
 	"verband":{"name":"Verbandszeug","heilt":100.0,"hoechst":2,"ton":"nehmen","satz":"Verbandszeug: So gut wie neu.","info":"Heilt vollständig. Gibt es im Schiffsbedarf bei Herrn Quast."}}
 const MEHR:=9   # "hoechst" gilt fuer Einkaeufe; Belohnungen duerfen darueber hinausgehen
+var mehr:=0     # Talent "Tiefe Taschen"
 var _zahl:Dictionary[String,int]={}
 func zahl(id:String)->int:return _zahl.get(id,0)
-func voll(id:String)->bool:return zahl(id)>=int(DINGE[id].hoechst)
+func voll(id:String)->bool:return zahl(id)>=int(DINGE[id].hoechst)+mehr
 ## Falsch, wenn kein Platz mehr ist oder es das Ding nicht gibt
 func nimm(id:String)->bool:
 	if not DINGE.has(id) or voll(id):return false

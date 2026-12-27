@@ -81,7 +81,8 @@ func t_raeume()->void:
 		t0=t;da=await hin(m,1.2,22.0);ok(da and Spiel.welt.raum_bei(s.global_position).is_empty(),"%s hinaus in %.0f s %s"%[x[0],t-t0,s.global_position.snapped(Vector3.ONE*.1)])
 func t_laeden()->void:
 	var s:=Spiel.spieler;Zeit.setze(12.0);s.versetze(Spiel.marke("cafe")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("cafe","kunde"),.5);await w(.6);ok(not s.naechstes.is_empty(),"Am Tresen: %s"%str(s.naechstes.get("text","-")));var g:=s.geld;var k:=s.kaffee;tipp("aktion");await w(.8);ok(not Spiel.hud.wahl_.is_empty(),"Auswahl offen: %s"%str(Spiel.hud.wahl_.get("t","-")));tipp("weiter");await w(1.0);ok(s.geld==g-4 and s.kaffee==k+1,"Kaffee gekauft: %d -> %d Taler, %d Kaffee"%[g,s.geld,s.kaffee]);s.leben=40.0;tipp("kaffee");await w(2.5);ok(s.leben>45.0 and s.kaffee==k,"Kaffee heilt: Leben %.0f"%s.leben)
-	var mu:=s.munition;s.versetze(Spiel.marke("schiff")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("schiff","kunde"),.5);await w(.5);tipp("aktion");await w(.8);var o:Dictionary=Spiel.hud.wahl_;ok(not o.is_empty(),"Quast: %s"%str(o.get("l",[])));tipp("weiter");await w(.8);ok(s.munition>=mu+12,"Munition %d -> %d"%[mu,s.munition])
+	var mu:=s.munition;s.versetze(Spiel.marke("schiff")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("schiff","kunde"),.5);await w(.5);tipp("aktion");await w(.8);var o:Dictionary=Spiel.hud.wahl_;ok(not o.is_empty(),"Quast: %s"%str(o.get("l",[])));tipp("weiter");await w(.8);ok(Spiel.menue.offen and Spiel.menue.seite=="laden_schiff","Laden offen: %s"%str(Spiel.menue.liste.map(func(e):return e.t)));s.gib("pistole");s.geld=500;Spiel.menue._seite("laden_schiff");for i in Spiel.menue.liste.size():if String(Spiel.menue.liste[i].t).ends_with("Patronen"):Spiel.menue.wahl=i
+	Spiel.menue._ok();ok(s.munition>=mu+12,"Munition %d -> %d"%[mu,s.munition]);Spiel.menue.zu();await w(.3)
 	s.versetze(Spiel.marke("bote")+Vector3.UP*.1,0.0);await w(1.0);await hin(Spiel.ort("bote","theke")+Vector3(1.6,0,0),1.2,12.0);await w(.5);tipp("aktion");await w(.8);tipp("weiter");await w(.6);ok(not Spiel.geheim.laeufer.is_empty(),"Botengang laeuft: %s"%str(Spiel.geheim.laeufer));
 	if not Spiel.geheim.laeufer.is_empty():
 		g=s.geld;var z:float=Spiel.geheim.laeufer.zeit;var t0:=t;var da:=await hin(Spiel.geheim.laeufer.ort,1.5,z);await w(.5);ok(s.geld>g,"Botengang in %.0f von %.0f s, Lohn %d (angekommen %s)"%[t-t0,z,s.geld-g,da])
@@ -307,6 +308,32 @@ func t_spuren()->void:
 	for q in OS.get_environment("ORTE").split("|"):
 		var f:=q.split_floats(" ");var o:=Spiel.boden(f[0],f[1]);var e:=Spiel.netz.naechste_spur(o);var p:PackedVector3Array=Spiel.netz.spuren[e[0]].p;var n:=Verkehr.punkt(p,e[1]);print("     %s -> Spur %d bei %s, %.0f m entfernt, Bodenart %d"%[q,e[0],n.snapped(Vector3.ONE),n.distance_to(o),Spiel.welt.bodenart(f[0],f[1])])
 	ok(true,"Spuren")
+## Faehigkeiten, Talente, Waffen, Weste, Aussehen, Garage: Regeln, Menueseiten, Speichern
+func t_koennen()->void:
+	var s:=Spiel.spieler;var m:=Spiel.menue;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.fahndung_setzen(0);Zeit.setze(12.0);s.versetze(Spiel.boden(4.0,60.0)+Vector3.UP*.1,0.0);await w(1.0)
+	for g in ["schlagholz","revolver","flinte","leuchtpistole","pistole"]:s.gib(g,24)
+	# Jede Waffe trifft einen Gegner
+	for wa in ["schlagholz","brecheisen","pistole","revolver","flinte","leuchtpistole"]:
+		s.gib(wa);var e:=Gegner.neu("Male_Adult_09","schlaeger",400.0);Spiel.welt.add_child(e);e.setze(s.global_position+Vector3(0,0,-3.0 if Mensch.WAFFEN[wa].has("magazin") else -1.4),PI);e.set_physics_process(false);s.waffe_nehmen(wa);await w(.3);var l0:=e.leben;s.versetze(s.global_position,0.0);Spiel.kamera.gier=0.0
+		if Mensch.WAFFEN[wa].has("magazin"):var vor:=s.mag();s.schuss(e.brust(),0.0,1|2|4|8);ok(s.mag()==vor-1 and e.leben<l0,"%s: Magazin %d -> %d, Schaden %d"%[wa,vor,s.mag(),int(l0-e.leben)]);s.mag_setze(0);ok(s.lade(),"%s laedt nach"%wa);await w(2.2);ok(s.mag()==s.mag_max(),"%s voll: %d"%[wa,s.mag()])
+		else:s.schlage("hieb",Mensch.WAFFEN[wa].schaden,Mensch.WAFFEN[wa].weite,e);await w(.6);ok(e.leben<l0,"%s: Schaden %d"%[wa,int(l0-e.leben)])
+		e.queue_free();await w(.3)
+	s.teile={"pistole":["magazin","lauf"]};s.waffe_nehmen("pistole");ok(s.mag_max()==18 and is_equal_approx(s.waffen_schaden(),34.0*1.2),"Umbau wirkt: %d Schuss, %.0f Schaden"%[s.mag_max(),s.waffen_schaden()])
+	s.waffe_nehmen("faust");s.leben=100.0;s.unverwundbar=0.0;Einstellungen.schwer=1;s.ruestung=50.0;s.schaden(40.0,null,"schuss",s.brust());ok(s.ruestung<50.0 and s.leben>80.0,"Weste faengt ab: Leben %.0f, Weste %.0f"%[s.leben,s.ruestung]);await w(.6)
+	# Ueben, Talent lernen
+	s.koennen.lies({});var st0:=s.koennen.stufe("kraft");for i in 12:s.uebe("kraft",6.0)
+	ok(s.koennen.stufe("kraft")>st0,"Kraft Stufe %d nach 12 Treffern"%s.koennen.stufe("kraft"));m.seite_auf("rucksack");await w(.4);ok(m.offen and m.liste.any(func(e):return e.has("kachel")),"Inventar: %d Eintraege, %d Kacheln"%[m.liste.size(),m.liste.filter(func(e):return e.has("kachel")).size()])
+	for r in [2,2,1,4,3]:m._nav(r)
+	ok(m.wahl>=0 and m.wahl<m.liste.size(),"Kacheln bedienbar");m.auf("koennen");await w(.2);var i0:=-1;for i in m.liste.size():if m.liste[i].t=="Dickes Fell":i0=i
+	m.wahl=i0;m._ok();ok(s.koennen.hat("zaeh") and s.leben_max==125.0,"Talent gelernt, Leben %d"%int(s.leben_max));m.zu();await w(.3)
+	# Aussehen
+	m.seite_auf("aussehen");await w(.2);var fi:=s.fig.modell;m.wahl=0;m._aendere(1);ok(s.fig.modell!=fi,"Figur gewechselt: %s"%s.fig.modell);m.wahl=1;m._aendere(3);m.wahl=2;m._aendere(8);ok(Spiel.stand.look.oben!="" and s.fig.netz.get_surface_override_material(0)!=null,"Kleiderfarben: %s"%str(Spiel.stand.look));m.zu();await w(.5);ok(not get_tree().paused and s.fig.visible,"Zurueck im Spiel")
+	# Garage
+	Spiel.stand.garage=[];s.geld=6000;m.seite_auf("w_kauf");await w(.2);m.wahl=6;m._gewaehlt();ok(is_instance_valid(Spiel.garage.schau) and Spiel.garage.schau.art=="flitzer","Vorschau: %s"%(Spiel.garage.schau.art if is_instance_valid(Spiel.garage.schau) else "-"));m._ok();await w(.2);ok(Garage.liste().size()==1 and m.seite=="w_auto:0","Gekauft, Umbauseite offen")
+	m.wahl=0;m._ok();m._ok();ok(int(Garage.liste()[0].motor)==2,"Motor Stufe 2");m.zu();await w(.3);ok(Spiel.garage.rufe(0),"Wagen gerufen");await w(1.5);var f:Fahrzeug=Spiel.garage.wagen.get(0);ok(is_instance_valid(f) and f.v_max>50.0 and f.global_position.distance_to(s.global_position)<80.0,"Steht %d m entfernt, Hoechsttempo %d, aufrecht %.2f"%[int(f.global_position.distance_to(s.global_position)),int(f.v_max),f.global_basis.y.y])
+	Spiel.verkehr.nimm(f);await w(.3);ok(s.auto==f and Spiel.fahndung==0,"Einsteigen ohne Fahndung");Input.action_press("gas");await w(5.0);Input.action_release("gas");ok(f.linear_velocity.length()>12.0,"Faehrt %.0f m/s bei %s, gas %.1f frei %s kraft %d Raeder %d gesperrt %s Zustand %s"%[f.linear_velocity.length(),f.global_position.snapped(Vector3.ONE*.1),f.gas,f.frei,int(f.kraft),f.boden_raeder,Eingabe.gesperrt,Spieler.Z.keys()[s.z]]);s.aussteigen(true);await w(.4)
+	var hof:=Spiel.garage.hole(0);await w(1.5);ok(hof.global_basis.y.y>.95 and hof.linear_velocity.length()<.6,"Auf dem Hof bei %s"%hof.global_position.snapped(Vector3.ONE*.1))
+	Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand();Spiel.anwenden_stand();ok(s.koennen.hat("zaeh") and s.hat_waffe("flinte") and Garage.liste().size()==1 and int(Garage.liste()[0].motor)==2 and String(Spiel.stand.look.oben)!="" and s.hat_teil("pistole","lauf"),"Alles gespeichert und geladen")
 ## Laeden kaufen, ausbauen, Tageslohn, Ueberfall abwehren und verlieren, herrichten
 func t_besitz()->void:
 	var s:=Spiel.spieler;var b:=Spiel.besitz;var h:=Spiel.hud;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.stand.auftrag=3;Spiel.fahndung_setzen(0);Zeit.setze(12.0);Spiel.stand.folgen={"wert":{},"merk":{},"post":[]}

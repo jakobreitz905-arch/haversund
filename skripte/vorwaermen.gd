@@ -1,7 +1,7 @@
 class_name Vorwaermen extends RefCounted
 ## Zeichnet hinter dem Ladebild jedes Material und jeden Effekt einmal. Sonst uebersetzt der Grafikchip die Shader erst,
 ## wenn sie zum ersten Mal vorkommen, und das Spiel bleibt mitten im Laufen kurz stehen (auf dem Mac besonders deutlich).
-const NETZE:=["laterne","birke0","birke0_schatten","fichte0","fichte0_schatten","auto_kombi","auto_wache","autorad","tuer0","tuer1","stand0","tafel_t_cafe","kistenstapel","waesche0","wimpel10","handy","pistole","rucksack","strandkorb0","kutter0","flaschenpost"]
+const NETZE:=["laterne","birke0","birke0_schatten","fichte0","fichte0_schatten","auto_kombi","auto_wache","autorad","tuer0","tuer1","stand0","rucksack","weste","auto_flitzer","tafel_t_cafe","kistenstapel","waesche0","wimpel10","handy","pistole","rucksack","strandkorb0","kutter0","flaschenpost"]
 static func los(w:Welt,c:Camera3D)->void:
 	var b:=Node3D.new();w.add_child(b);var vor:=-c.global_basis.z;var o:=c.global_position+vor*4.0;var alles:Array[GeometryInstance3D]=[];var i:=0
 	for r in w.regionen:

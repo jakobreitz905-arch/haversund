@@ -9,6 +9,46 @@ var _kl:={};var _deck:={};var _deck_weg:=0.0;var _rolle_t:=0.0;var _rolle_ri:=Ve
 const SCHLAG_PUFFER:=.25;var _schlag_wunsch:=0.0;var _kombi:=0;var _kombi_t:=0.0;var _ziel_menge:=0.0;var ziel_punkt:=Vector3.ZERO;var ziel_objekt:Object=null;var streuung:=.02
 var besitz:Array[String]=["faust"];var geld:=40;var hat_pistole:=false
 var rucksack:=Rucksack.new()
+# ---- Koennen, Weste, Waffenbestand ---------------------------------------
+var koennen:=Faehigkeiten.new()
+var ruestung:=0.0                                    # Punkte der Schutzweste, 0..100
+var geladen:={"revolver":6,"flinte":2,"leuchtpistole":1}  # Magazin je Waffe (Pistole: magazin)
+var patronen:={"schrot":0,"leucht":0}                # Vorrat je Sorte (Kugeln: munition)
+var teile:={}                                        # Umbauten je Waffe: {"pistole":["magazin","lauf","griff"]}
+var schuss_zuletzt:="pistole"
+const TEILE:={"magazin":{"name":"Größeres Magazin","info":"Die Hälfte mehr Schuss, mindestens einer.","preis":60},"lauf":{"name":"Längerer Lauf","info":"20 Prozent mehr Schaden.","preis":90},"griff":{"name":"Griffstück","info":"Ein Drittel weniger Streuung und Rückstoß.","preis":70}}
+func hat_teil(w:String,t:String)->bool:return t in (teile.get(w,[]) as Array)
+func mag()->int:return magazin if waffe=="pistole" else int(geladen.get(waffe,0))
+func mag_setze(n:int)->void:
+	if waffe=="pistole":magazin=n
+	else:geladen[waffe]=n
+func mag_max_von(w:String)->int:var n:=int(WAFFEN[w].get("magazin",0));return n+maxi(1,int(n*.5)) if n>0 and hat_teil(w,"magazin") else n
+func mag_max()->int:return mag_max_von(waffe)
+func vorrat_von(w:String)->int:var m:=String(WAFFEN[w].get("mun","kugel"));return munition if m=="kugel" else int(patronen.get(m,0))
+func vorrat()->int:return vorrat_von(waffe)
+func vorrat_setze(n:int)->void:
+	var m:=String(WAFFEN[waffe].get("mun","kugel"));if m=="kugel":munition=n
+	else:patronen[m]=n
+func patronen_dazu(m:String,n:int)->void:
+	if m=="kugel":munition=mini(munition+n,240)
+	else:patronen[m]=mini(int(patronen.get(m,0))+n,80)
+func ladezeit()->float:return koennen.ladezeit()
+func waffen_schaden()->float:return super.waffen_schaden()*(1.2 if hat_teil(waffe,"lauf") else 1.0)
+func ruhe_hand()->float:return koennen.streuung()*(.67 if hat_teil(waffe,"griff") else 1.0)
+## Erste Schusswaffe fuer das Zielen aus dem Auto: die zuletzt benutzte, sonst irgendeine
+func schusswaffe_dabei()->String:
+	if schuss_zuletzt in besitz:return schuss_zuletzt
+	for w in besitz:if WAFFEN[w].has("magazin"):return w
+	return ""
+func waffe_nehmen(n:String)->void:
+	super.waffe_nehmen(n);if WAFFEN[n].has("magazin"):schuss_zuletzt=n
+## Uebung macht besser: Stufenaufstieg wird kurz gezeigt
+func uebe(id:String,menge:float)->void:
+	if not koennen.gib(id,menge):return
+	Ton.spiele("fund",-7.0);Spiel.hud.hinweis("%s: Stufe %d"%[Faehigkeiten.ART[id].name,koennen.stufe(id)],4.0)
+	if koennen.summe()%3==0:Spiel.hud.hinweis("Neuer Talentpunkt. Pausenmenü > Rucksack > Fähigkeiten",5.0)
+func leben_max_neu()->void:leben_max=koennen.leben_max();leben=minf(leben,leben_max)
+func aussehen_neu()->void:Kleidung.anwenden(fig,Spiel.stand.get("look",{}))
 var kaffee:int: # Kurzform, liegt im Rucksack
 	get:return rucksack.zahl("kaffee")
 	set(v):rucksack.setze("kaffee",v)
@@ -28,9 +68,10 @@ func traglast()->Array[GeometryInstance3D]:
 	return o
 func _rucksack_an()->void:
 	var g:=fig.hand("","Bip01 Spine2");for c in g.get_children():c.free()
-	var b:=MeshInstance3D.new();b.mesh=load("res://stadt/vorlagen/rucksack.res");b.visibility_range_end=80.0;g.add_child(b);Uebergang.kamera_nah(b);_sack=b
+	var art:=int(Spiel.stand.get("look",{}).get("sack",0));if art<0:_sack=null;return
+	var b:=MeshInstance3D.new();b.mesh=load("res://stadt/vorlagen/rucksack%s.res"%(str(art) if art>0 else ""));b.visibility_range_end=80.0;g.add_child(b);Uebergang.kamera_nah(b);_sack=b
 	var i:=fig.sk.find_bone("Bip01 Spine2");var r:=fig.sk.get_bone_global_rest(i);b.transform=r.affine_inverse()*Transform3D(Basis(),Vector3(0,r.origin.y+.02,r.origin.z+(.115 if fig.frau else .135)))
-func modell_wechseln(n:String)->void:figur_setzen(n);_rucksack_an()
+func modell_wechseln(n:String)->void:figur_setzen(n);_rucksack_an();aussehen_neu()
 func frei()->bool:return z in [Z.FREI,Z.LUFT,Z.DECKUNG,Z.SCHWIMMEN]
 func fest(ja:bool)->void:
 	if ja:
@@ -62,7 +103,7 @@ func _physics_process(dt:float)->void:
 		Z.RAD:_radeln(dt)
 	if z!=Z.KO and z!=Z.AUTO:
 		_aufsammeln(dt)
-		if _heil>7.0 and leben<leben_max*.5:leben=minf(leben_max*.5,leben+dt*4.0)
+		if _heil>7.0 and leben<leben_max*.5:leben=minf(leben_max*.5,leben+dt*4.0*koennen.erholung())
 	if global_position.y<-30.0:zurueck_auf_boden()
 	kamera.geduckt=geduckt>.5 or z==Z.KLETTERN;kamera.schnell=z in [Z.FREI,Z.RAD] and Vector2(velocity.x,velocity.z).length()>4.6;kamera.zielen=zielt
 func zurueck_auf_boden()->void:global_position=letzter_boden+Vector3.UP*.4;velocity=Vector3.ZERO;reset_physics_interpolation()
@@ -85,7 +126,7 @@ func _frei(dt:float)->void:
 	if st>.05:
 		if Eingabe.controller:v=remap(clampf(st,.2,1.0),.2,1.0,.75,3.35)
 		else:v=3.35
-		if rennt:v=5.9
+		if rennt:v=5.9*koennen.tempo();uebe("ausdauer",dt*1.0)
 		if geduckt>.5:v=minf(v,1.75)
 		if zielt:v=minf(v,1.7)
 		if lade_t>0.0:v=minf(v,2.6)
@@ -156,7 +197,7 @@ func _anim(dt:float,h:Vector3)->void:
 		dreh_unten=clampf(w,-1.35,1.35)
 	_fuss_boden(v)
 	_unten=lerp_angle(_unten,dreh_unten,1.0-exp(-dt*9.0));fig.koerper.unten=_unten;fig.tempo_setzen(v,geduckt,rueck);fig.fern=1.0
-	_ziel_menge=move_toward(_ziel_menge,1.0 if zielt and waffe=="pistole" else 0.0,dt*6.0);fig.ziele(_ziel_menge,clampf(kamera.neig/1.1,-1,1)*.92)
+	_ziel_menge=move_toward(_ziel_menge,1.0 if zielt and schusswaffe() else 0.0,dt*6.0);fig.ziele(_ziel_menge,clampf(kamera.neig/1.1,-1,1)*.92)
 	fig.koerper.ziel_menge=_ziel_menge;fig.koerper.ziel_ri=(ziel_punkt-muendung()).normalized() if zielt else vorn()
 	# Blick: beim Stehen schaut die Figur in Kamerarichtung oder zum naechsten Gespraechspartner
 	if naechstes.has("node") and is_instance_valid(naechstes.node) and naechstes.get("blick",false):fig.koerper.blick_ziel=(naechstes.node as Node3D).global_position+Vector3.UP*1.6
@@ -171,10 +212,10 @@ func _anim(dt:float,h:Vector3)->void:
 		_ruhe_t=0.0
 # ---- Zielen und Kaempfen -------------------------------------------------
 func _zielen_pruefen(dt:float)->void:
-	var w:=Eingabe.gedrueckt("zielen") and waffe=="pistole" and _taumel<=.1
+	var w:=Eingabe.gedrueckt("zielen") and schusswaffe() and _taumel<=.1
 	if w and not zielt:_zielhilfe()
 	zielt=w
-	var v:=Vector2(velocity.x,velocity.z).length();streuung=lerpf(streuung,.006+.012*v/1.7+(.0 if geduckt>.5 else .003),1.0-exp(-dt*5.0))
+	var v:=Vector2(velocity.x,velocity.z).length();streuung=lerpf(streuung,(.006+.012*v/1.7+(.0 if geduckt>.5 else .003))*ruhe_hand(),1.0-exp(-dt*5.0))
 	if zielt:_zielpunkt()
 func _zielpunkt()->void:
 	var c:=kamera.c;var von:=c.global_position;var ri:=-c.global_basis.z;var q:=PhysicsRayQueryParameters3D.create(von+ri*.8,von+ri*90.0,1|2|4|8,_ausnahmen());var h:=get_world_3d().direct_space_state.intersect_ray(q)
@@ -210,10 +251,10 @@ func _kaempfen()->void:
 		if Eingabe.eben("schiessen"):_abzug=.2
 		if _abzug>0.0 and _schuss_t<=0.0 and lade_t<=0.0:
 			_abzug=0.0
-			if magazin<=0:
+			if mag()<=0:
 				Ton.spiele("leer",-6.0);_schuss_t=.25;lade();return
-			_zielpunkt();var h:=schuss(ziel_punkt,streuung,1|2|4|8);streuung=minf(streuung+.022,.07);kamera.neig+=.012;kamera.gier+=randf_range(-.006,.006);kamera.ruck(.12);Eingabe.ruettle(.3,.5,.10);Spiel.schuss_gefallen.emit(global_position)
-			if h.get("mensch",false):Spiel.hud.treffer(h.get("kopf",false))
+			_zielpunkt();var h:=schuss(ziel_punkt,streuung,1|2|4|8);var ru:=float(WAFFEN[waffe].stoss)*(.67 if hat_teil(waffe,"griff") else 1.0);streuung=minf(streuung+.022*ruhe_hand(),.07);kamera.neig+=.012*ru;kamera.gier+=randf_range(-.006,.006)*ru;kamera.ruck(minf(.12*ru,.4));Eingabe.ruettle(.3,.5,.10);Spiel.schuss_gefallen.emit(global_position)
+			if h.get("mensch",false):Spiel.hud.treffer(h.get("kopf",false));uebe("schuetze",12.0 if h.get("kopf",false) else 5.0)
 		return
 	if _schlag_wunsch>0.0 and _schlag_t<=.14 and _taumel<=.1:
 		_schlag_wunsch=0.0
@@ -221,26 +262,28 @@ func _kaempfen()->void:
 		if g:
 			schau(g.global_position);rotation.y=lerp_angle(rotation.y,ziel_blick,.75);var d:=g.global_position-global_position;d.y=0
 			if d.length()>.98:velocity+=d.normalized()*minf(6.0,(d.length()-.90)*6.5)
-			if g.has_method("konter_moeglich") and g.konter_moeglich():s=2.2;unverwundbar=.5;Ton.spiele("konter",-4.0);Spiel.zeitlupe(.35,.28)
-			elif g.has_method("ahnungslos") and g.ahnungslos():s=9.0
-		if waffe=="brecheisen":schlage("hieb",WAFFEN.brecheisen.schaden*s,WAFFEN.brecheisen.weite,g)
+			if g.has_method("konter_moeglich") and g.konter_moeglich():s=2.2*koennen.konter();unverwundbar=.5;Ton.spiele("konter",-4.0);Spiel.zeitlupe(.35,.28*koennen.konter())
+			elif g.has_method("ahnungslos") and g.ahnungslos():s=9.0;uebe("leise",22.0)
+		s*=koennen.schlag()
+		if waffe in ["brecheisen","schlagholz"]:schlage("hieb",WAFFEN[waffe].schaden*s,WAFFEN[waffe].weite,g)
 		else:
 			_kombi+=1;schlage("tritt" if _kombi%3==0 and is_on_floor() else ("schlag2" if _kombi%3==2 else "schlag1"),WAFFEN.faust.schaden*s*(1.5 if _kombi%3==0 else 1.0),WAFFEN.faust.weite,g)
 		_kombi_t=1.1;laerm(6.0)
 ## Je schwerer der Treffer, desto laenger haelt das Bild an
 func schlag_traf()->void:
-	var schwer:=waffe=="brecheisen" or _kombi%3==0
+	var schwer:=waffe in ["brecheisen","schlagholz"] or _kombi%3==0;uebe("kraft",6.0)
+	if waffe=="schlagholz" and _opfer is Mensch and is_instance_valid(_opfer):(_opfer as Mensch).velocity+=vorn()*4.2
 	kamera.ruck(.3 if schwer else .16);Eingabe.ruettle(.4,.9 if schwer else .7,.16 if schwer else .12);Spiel.anhalten(.07 if schwer else .045);Spiel.hud.treffer(false);Spiel.leute.gaffen(global_position)
 func waffe_weiter()->void:var i:=besitz.find(waffe);waffe_nehmen(besitz[(i+1)%besitz.size()]);Ton.spiele("klick",-10.0)
 func gib(n:String,mun:=0)->void:
 	if not n in besitz:besitz.append(n)
-	if n=="pistole":munition+=mun
+	if WAFFEN[n].has("magazin"):patronen_dazu(String(WAFFEN[n].mun),mun)
 func hat_waffe(n:String)->bool:return n in besitz
 func staerken()->void:benutze(rucksack.schnell())
 ## Etwas aus dem Rucksack verbrauchen. Bei vollem Leben bleibt es, wo es ist.
 func benutze(id:String)->bool:
 	if ko or not z in [Z.FREI,Z.LUFT,Z.DECKUNG] or leben>=leben_max or not rucksack.verbrauche(id):return false
-	var d:Dictionary=Rucksack.DINGE[id];leben=minf(leben_max,leben+float(d.heilt));Ton.spiele(d.ton,-4.0);fig.tu("aufheben",1.1);Spiel.hud.hinweis(d.satz,2.5);return true
+	var d:Dictionary=Rucksack.DINGE[id];leben=minf(leben_max,leben+float(d.heilt)*(koennen.heilung() if id!="verband" else 2.0));Ton.spiele(d.ton,-4.0);fig.tu("aufheben",1.1);Spiel.hud.hinweis(d.satz,2.5);return true
 func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if ko or unverwundbar>0.0 or z==Z.FEST or z==Z.ROLLE:return
 	_heil=0.0;kamera.ruck(clampf(m*.018,.12,.6));Eingabe.ruettle(.5,.9,.18)
@@ -248,6 +291,9 @@ func schaden(m:float,durch:Node3D,art:="schlag",ort:=Vector3.ZERO)->void:
 	if z==Z.RAD and m>4.0:absitzen(true)
 	if z==Z.KLETTERN:m*=.5
 	m*=Einstellungen.haerte()
+	if ruestung>0.0 and art in ["schlag","schuss","explosion","auto"]:   # Die Weste faengt 70 Prozent, bis sie durch ist
+		var ab:=minf(ruestung,m*.7);ruestung-=ab;m-=ab
+		if ruestung<=0.0:Spiel.hud.hinweis("Die Weste ist hin.",2.5)
 	super.schaden(m,durch,art,ort);Spiel.hud.schmerz(m,durch)
 	if z==Z.AUTO:_taumel=0.0
 func umfallen(d:Node3D,a:String)->void:
@@ -302,6 +348,7 @@ func _klettern(dt:float)->void:
 func _ins_wasser()->void:
 	z=Z.SCHWIMMEN;fig.zustand("schwimm_ruhe",.3);zielt=false;fig.ziele(0,0);fig.koerper.ziel_menge=0.0;Ton.spiele3d("platsch",global_position+Vector3.UP,0.0);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),1.0);velocity.y*=.25;hoehe_setzen(0.0);_duck_toggle=false;waffe_nehmen("faust")
 func _schwimmen(dt:float)->void:
+	if velocity.length()>1.0:uebe("ausdauer",dt*1.6)
 	var ri:=_richtung();var st:=minf(ri.length(),1.0);var v:=0.0
 	if not Eingabe.controller:rennt=Eingabe.gedrueckt("rennen")
 	elif Eingabe.eben("rennen"):rennt=not rennt
@@ -441,9 +488,9 @@ func _ausnahmen()->Array[RID]:
 	return l
 ## Aus dem fahrenden Auto zielen und schiessen. Maus: rechts zielen, links schiessen. Controller: L halten, Y schiesst (ZL und ZR sind Bremse und Gas)
 func _auto_waffe(dt:float)->void:
-	var will:=hat_waffe("pistole") and (Eingabe.gedrueckt("ducken") if Eingabe.controller else Eingabe.gedrueckt("zielen")) and auto.global_basis.y.y>.5
+	var sw:=schusswaffe_dabei();var will:=sw!="" and (Eingabe.gedrueckt("ducken") if Eingabe.controller else Eingabe.gedrueckt("zielen")) and auto.global_basis.y.y>.5
 	if will!=zielt:
-		zielt=will;waffe_nehmen("pistole" if will else "faust");fig.koerper.hand_zeigt=Vector3.ZERO;_abzug=0.0
+		zielt=will;waffe_nehmen(sw if will else "faust");fig.koerper.hand_zeigt=Vector3.ZERO;_abzug=0.0
 		if will:_zielhilfe()
 	if not zielt:return
 	_zielpunkt();var k:=fig.koerper;var schulter:=global_transform*Vector3(.06,1.02,.02);var ri:=(ziel_punkt-schulter).normalized();var l:=auto.global_basis.inverse()*ri
@@ -454,16 +501,17 @@ func _auto_waffe(dt:float)->void:
 	if Eingabe.eben("schlagen") or (not Eingabe.controller and Eingabe.eben("schiessen")):_abzug=.2
 	if _abzug<=0.0 or _schuss_t>0.0 or lade_t>0.0:return
 	_abzug=0.0
-	if magazin<=0:Ton.spiele("leer",-6.0);_schuss_t=.25;_auto_laden();return
+	if mag()<=0:Ton.spiele("leer",-6.0);_schuss_t=.25;_auto_laden();return
 	var h:=schuss(ziel_punkt,streuung,1|2|4|8);streuung=minf(streuung+.018,.07);kamera.ruck(.10);Eingabe.ruettle(.3,.5,.10);Spiel.schuss_gefallen.emit(global_position)
-	if h.get("mensch",false):Spiel.hud.treffer(h.get("kopf",false))
+	if h.get("mensch",false):Spiel.hud.treffer(h.get("kopf",false));uebe("schuetze",7.0)
 	elif h.get("collider") is Fahrzeug:Spiel.hud.treffer(false)
 func _auto_laden()->void:
-	if lade_t>0.0 or magazin>=12 or munition<=0:return
-	lade_t=1.6;Ton.spiele("laden",-6.0)
+	if lade_t>0.0 or mag()>=mag_max() or vorrat()<=0:return
+	lade_t=1.6*ladezeit();Ton.spiele("laden",-6.0)
 func _im_auto(dt:float)->void:
 	if not is_instance_valid(auto):aussteigen(true);return
 	var t:=auto.sitz();global_transform=t;fig.fern=1.0;kamera.auto_v=auto.linear_velocity.length()
+	if auto.linear_velocity.length()>11.0:uebe("fahren",dt*.7)
 	_auto_waffe(dt);auto.steuern(Eingabe.staerke("gas")-Eingabe.staerke("bremse"),Eingabe.lauf().x,Eingabe.gedrueckt("handbremse"))
 	if Eingabe.eben("hupe"):auto.hupen()
 	_klemmt=_klemmt+dt if maxf(Eingabe.staerke("gas"),Eingabe.staerke("bremse"))>.5 and auto.linear_velocity.length()<.7 else maxf(0.0,_klemmt-dt*1.5)

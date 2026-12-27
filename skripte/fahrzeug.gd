@@ -6,6 +6,9 @@ const LACK:=[Color(.23,.022,.018),Color(.022,.065,.16),Color(.035,.12,.09),Color
 static var typen:={}
 var art:="kombi";var d:Dictionary;var modell:Node3D;var karosse:MeshInstance3D;var raeder:Array[MeshInstance3D]=[]
 var gas:=0.0;var lenk:=0.0;var hand:=false;var _lw:=0.0;var fahrer:Node3D=null;var licht_an:=false;var _brems:=false
+## Grundwerte je Modell: [Kraft, Hoechsttempo, Griff]
+const TYP:={"klein":[5000.0,28.0,1.0],"limousine":[6100.0,34.0,1.02],"lieferwagen":[6000.0,27.0,.95],"flitzer":[8300.0,45.0,1.16],"gelaende":[7300.0,31.0,1.10],"oldtimer":[5300.0,29.0,.94]}
+var griff:=1.0;var bremse_f:=1.0
 var leben:=100.0;var robust:=1.0;var frei:=true;var boden_raeder:=0;var v_max:=31.0;var kraft:=5600.0;var sirene:=false;var blaulicht:=false
 var _rad_dreh:=0.0;var _feder:=[0.0,0.0,0.0,0.0];var _alt_v:=Vector3.ZERO;var _t:=0.0;var _motor:AudioStreamPlayer3D;var _quietsch:AudioStreamPlayer3D;var _sir:AudioStreamPlayer3D;var _strahl:Array[SpotLight3D]=[];var _quer:=0.0
 var gehoert_spieler:=false;var verkehr:Dictionary={};var blinker:=0;var _rauch_t:=0.0;var insasse:Figur;var gestohlen:=false;var _krach:=0.0;var ruhig:=0.0
@@ -15,6 +18,7 @@ static func neu(a:String,farbe:=-1)->Fahrzeug:
 	var f:=Fahrzeug.new();f.art=a;f.d=typen[a];f._bauen(farbe);return f
 func _bauen(farbe:int)->void:
 	name="Auto_"+art;mass=1650.0 if art in ["lieferwagen","rolvering","rettung","feuerwehr"] else 1200.0;collision_layer=4;collision_mask=1|2|4|8;center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM;center_of_mass=Vector3(0,.42,0);gravity_scale=1.35;linear_damp=.03;angular_damp=.9;contact_monitor=true;max_contacts_reported=4;can_sleep=true
+	if TYP.has(art):kraft=TYP[art][0];v_max=TYP[art][1];griff=TYP[art][2]
 	var pm:=PhysicsMaterial.new();pm.friction=.25;pm.bounce=.12;physics_material_override=pm
 	var W:=float(d.W);var L:=float(d.L);var h:=float(d.h);var k:=CollisionShape3D.new();k.shape=_huelle(W,L);k.position=Vector3(0,.62,0);add_child(k)
 	var k2:=CollisionShape3D.new();var b2:=BoxShape3D.new();b2.size=Vector3(W*1.6,h-.9,L*(.86 if h>1.8 else .52));k2.shape=b2;k2.position=Vector3(0,.9+(h-.9)*.5,(.0 if h>1.8 else .22));add_child(k2)
@@ -170,9 +174,9 @@ func _physics_process(dt:float)->void:
 		if ruhig>1.5 and (leben>0.0 or ausgebrannt):sleeping=true;_rad_bilder(dt);return
 	var max_l:=lerpf(.62,.13,clampf(absf(vf)/28.0,0.0,1.0));_lw=lerpf(_lw,lenk*max_l,1.0-exp(-dt*(7.0 if absf(lenk)>.05 else 10.0)))
 	var rr:=float(d.rr);var W:=float(d.W)-.12;var feder_l:=.30;boden_raeder=0;_quer=0.0;var last:=mass*9.8*1.35*.25;var rueck:=gas<-.05 and vf<.6;var bremse:=(gas<-.05 and vf>.6) or (gas>.05 and vf<-.6);_brems=bremse or (hand and absf(vf)>.5)
-	var nass:=1.0-.16*Zeit.nass;var zug:=0.0
+	var fk:Faehigkeiten=(fahrer as Spieler).koennen if fahrer is Spieler else null;var nass:=(1.0-.16*Zeit.nass)*griff*(fk.griff() if fk else 1.0);var zug:=0.0
 	if not bremse and not hand:
-		if gas>0.05:zug=gas*kraft*clampf(1.12-vf/v_max,0.0,1.0)
+		if gas>0.05:zug=gas*kraft*(fk.zug() if fk else 1.0)*clampf(1.12-vf/v_max,0.0,1.0)
 		elif rueck:zug=gas*kraft*.7*clampf(1.0+vf/9.0,0.0,1.0)
 	for i in 4:
 		var lp:=Vector3(W*(-1.0 if i%2==0 else 1.0),rr+.2032,-float(d.radV) if i<2 else -float(d.radH));var p:=t*lp;var laenge:=feder_l+rr
@@ -187,7 +191,7 @@ func _physics_process(dt:float)->void:
 		var mu:=1.32*(.55 if platt[i] else 1.0)*nass*(.42 if hand and i>=2 else 1.0)*(1.06 if i>=2 else .98);var fs:=clampf(-vs*mass*.25/dt*.55,-mu*maxf(fn,last*.4),mu*maxf(fn,last*.4));_quer=maxf(_quer,absf(vs))
 		var fl:=0.0
 		if zug!=0.0:fl=zug*(.5 if i>=2 else .0)
-		if bremse:fl-=signf(vl)*minf(absf(vl)*mass*.25/dt*.5,2600.0*absf(gas)*nass)
+		if bremse:fl-=signf(vl)*minf(absf(vl)*mass*.25/dt*.5,2600.0*absf(gas)*nass*bremse_f)
 		if hand and i>=2:fl-=signf(vl)*minf(absf(vl)*mass*.25/dt*.5,2400.0)
 		if zug==0.0 and not bremse:fl-=vl*(38.0 if fahrer!=null or not verkehr.is_empty() else 260.0)
 		# Angriffspunkt leicht angehoben: das Auto wankt, kippt aber nicht

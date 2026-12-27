@@ -66,7 +66,7 @@ func _erzeuge(p:Vector3,sofort:=false)->void:
 		var zu:=false
 		for a in autos:if is_instance_valid(a) and a.global_position.distance_to(o)<11.0:zu=true
 		if zu:continue
-		var hf:=o.x>200.0 or Zeit.stunde<6.0;var art:String=["kombi","klein","limousine","kombi","klein","taxi","lieferwagen","rolvering" if hf else "kombi"][randi()%8];var a:=Fahrzeug.neu(art);add_child(a);autos.append(a);setze_auf_spur(a,i,0.0,o);return
+		var hf:=o.x>200.0 or Zeit.stunde<6.0;var art:String=["kombi","klein","limousine","kombi","klein","taxi","lieferwagen","rolvering" if hf else "kombi","oldtimer","gelaende"][mini(randi()%19>>1,9)];var a:=Fahrzeug.neu(art);add_child(a);autos.append(a);setze_auf_spur(a,i,0.0,o);return
 func setze_auf_spur(a:Fahrzeug,i:int,s0:float,o:=Vector3.INF)->void:
 	a.starr();a.verkehr={"spur":i,"p":netz.spuren[i].p.duplicate(),"s":s0,"v":netz.spuren[i].tempo*.7,"naechste":-1,"knoten":-1,"halt":0.0,"warte":0.0,"i":1,"si":0.0}
 	if o!=Vector3.INF:
@@ -266,7 +266,7 @@ func nimm(a:Fahrzeug)->void:
 	if a.insasse and a.fahrer==null:
 		var p:=a.ausstieg();raus(a,true,["He! Mein Auto!","Hilfe! Diebstahl!","Das ist doch nicht zu fassen!"][randi()%3]);Spiel.vergehen("autodiebstahl",p)
 	elif a.has_meta("park") and not a.gestohlen:Spiel.vergehen("autoknacken",a.global_position)
-	_freigeben(a);a.gestohlen=true;s.einsteigen(a)
+	_freigeben(a);a.gestohlen=not a.has_meta("mein");s.einsteigen(a)
 func naechstes_auto(p:Vector3,w:=2.9)->Fahrzeug:
 	var b:Fahrzeug=null;var bd:=w
 	for a in autos:

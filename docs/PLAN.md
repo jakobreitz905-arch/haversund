@@ -126,6 +126,15 @@ Nach dem Schluss hat jedes Ende sein eigenes Nachspiel: „Erster Arbeitstag“ 
 
 **Besitz:** Vier Läden kann man kaufen, ausbauen und bei Überfällen verteidigen. Sie bringen jeden Tag Taler.
 
+## Ausrüstung und Figur
+
+- **Fähigkeiten** (Ausdauer, Kraft, Schießen, Fahren, Schleichen) wachsen durch Tun, je zehn Stufen
+- **Talente:** neun Stück, bezahlt mit Punkten aus Aufträgen und Stufen
+- **Waffen:** Fäuste, Brecheisen, Schlagholz, Pistole, Revolver, Doppelflinte, Leuchtpistole; Schusswaffen lassen sich mit Magazin, Lauf und Griffstück umbauen
+- **Schutzweste** in zwei Stärken, zu sehen als blauer Bogen an der Minikarte
+- **Autos:** sieben Modelle zu kaufen, drei davon neu (Admiral 58, Dünenfuchs, Sturmvogel GT); Motor, Bremsen, Reifen, Verstärkung und Lack; ein Anruf bringt den Wagen
+- **Aussehen:** zwölf Figuren, freie Farben für Oberteil, Hose, Schuhe und Haare, fünf Rucksäcke oder keiner
+
 ## Meine Annahmen, die du ändern kannst
 
 - Stadtname Haversund, Hauptfigur Mika Reents mit vier Aussehen zur Wahl

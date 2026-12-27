@@ -8,7 +8,7 @@ var akt:="";var _tok:=0;var _dt:=.016;var _t:=55.0;var _zuletzt:=[];var figuren:
 var _plausch:=8.0;var _komm:=6.0;var _rad_t:=0.0;var _nass:=0.0
 func _physics_process(dt:float)->void:
 	var sp:=Spiel.spieler;if sp==null:return
-	_dt=dt;takt.emit();Spiel.hud.neben=ziel+(Spiel.neben.marken() if Spiel.neben else [])+(Spiel.besitz.marken() if Spiel.besitz else [])
+	_dt=dt;takt.emit();Spiel.hud.neben=ziel+(Spiel.neben.marken() if Spiel.neben else [])+(Spiel.besitz.marken() if Spiel.besitz else [])+(Spiel.garage.marken() if Spiel.garage else [])
 	if akt!="" and (Spiel.auftraege.aktiv or not Spiel.laeuft or (Spiel.fahndung>0 and not akt in ["taschendieb","jagd","notarzt"])):ende(false)
 	if not _bereit():return
 	_alltag(dt)

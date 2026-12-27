@@ -6,7 +6,18 @@ instance uniform float treffer : instance_index(0)=0.0;
 instance uniform vec4 toenung : source_color, instance_index(1)=vec4(1.0);
 instance uniform vec4 raumlicht : instance_index(2)=vec4(0.0);   // rgb Licht im Innenraum, a = Anteil
 varying vec3 wpos;varying float sonne_sicht;
+#ifdef HAAR
+uniform vec4 haarfarbe=vec4(0.0);   // a=1: Haare gefaerbt
+#elif !defined(HAUT)
+// Kleiderfarben der Spielfigur (kleidung.gd): rgb Farbe, a mittlere Helligkeit des Stoffs im Original, 0 = unveraendert
+uniform vec4 kleid_o=vec4(0.0);uniform vec4 kleid_u=vec4(0.0);uniform vec4 kleid_s=vec4(0.0);uniform vec3 hautton=vec3(0.0);
+varying vec3 teil;
+vec3 stoff(vec3 c,vec4 k,float m){if(k.a<=0.0||m<=0.0)return c;float l=dot(c,vec3(.3,.59,.11));return mix(c,k.rgb*clamp(l/k.a,.12,2.4),m);}
+#endif
 void vertex(){wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+#if !defined(HAAR) && !defined(HAUT)
+	teil=COLOR.rgb;
+#endif
 #ifdef HAAR
 	if(IN_SHADOW_PASS)VERTEX=vec3(0.0);   // feine Straehnen wuerden sonst volle, eckige Schatten auf den Kopf werfen
 #endif
@@ -20,6 +31,14 @@ void fragment(){
 	ALPHA=clamp((c.a-.08)*1.25,0.0,1.0);if(ALPHA<.02)discard;vec3 nm=vec3(0.0,0.0,1.0);float g=.22;
 #else
 	vec3 q=texture(normale,UV).rgb;float g=q.b;vec3 nm=vec3(q.rg*2.0-1.0,0.0);nm.z=sqrt(max(1.0-dot(nm.xy,nm.xy),.05));
+#endif
+#ifdef HAAR
+	if(haarfarbe.a>0.0)c.rgb=haarfarbe.rgb*clamp(dot(c.rgb,vec3(.3,.59,.11))/.16,.25,2.2);
+#elif !defined(HAUT)
+	if(kleid_o.a+kleid_u.a+kleid_s.a>0.0){
+		float lc=dot(c.rgb,vec3(.3,.59,.11))+.004,lh=dot(hautton,vec3(.3,.59,.11))+.004;float frei=smoothstep(.10,.24,length(c.rgb/lc-hautton/lh)*.34+abs(log(lc/lh))*.13);
+		vec3 k=stoff(c.rgb,kleid_o,smoothstep(.35,.65,teil.r));k=stoff(k,kleid_u,smoothstep(.35,.65,teil.g));k=stoff(k,kleid_s,smoothstep(.35,.65,teil.b));c.rgb=mix(c.rgb,k,frei);
+	}
 #endif
 	vec3 N=normalize(NORMAL);
 #ifdef HAAR

@@ -139,6 +139,7 @@ func _fahne_hoehe()->float:return 62.0 if _fahnen>0 or _fahne_t>0.0 else 0.0
 func _minikarte(g:Vector2,s:Spieler)->void:
 	var m:=mini.position+mini.size*.5;var r:=mini.size.x*.5;bild.draw_arc(m,r+3,0,TAU,72,Color(.04,.06,.075,.9),9.0,true)
 	var h:=clampf(s.leben/s.leben_max,0.0,1.0);var c:=HELL.lerp(SIGNAL,clampf((.5-h)*2.4,0,1));bild.draw_arc(m,r+3,PI*.72,PI*.72+PI*.93,48,Color(1,1,1,.13),5.0,true);if h>.0:bild.draw_arc(m,r+3,PI*.72,PI*.72+PI*.93*h,48,c,5.0,true)
+	if s.ruestung>0.5:bild.draw_arc(m,r+11,PI*.72,PI*.72+PI*.93*clampf(s.ruestung/100.0,0,1),48,Color(.55,.78,.92,.95),4.0,true)   # Weste
 	var gier:=Spiel.kamera.gier;var mpp:=r/(_zoom*1024.0);var zu:=func(p:Vector3)->Vector2:var d:=Vector2(p.x-s.global_position.x,p.z-s.global_position.z).rotated(gier);return d*mpp
 	# Norden
 	var n:=Vector2(0,-1).rotated(gier)*(r+3);bild.draw_circle(m+n,12,Color(.04,.06,.075,1));_s(f_fett,m+n+Vector2(-6,7),"N",19,HELL,false)
@@ -174,8 +175,9 @@ func _marken(g:Vector2,s:Spieler)->void:
 func _waffe(g:Vector2,s:Spieler)->void:
 	if s.z==Spieler.Z.AUTO and not s.zielt:return
 	var x:=g.x-64.0;var y:=g.y-74.0-(110.0 if s.z==Spieler.Z.AUTO else 0.0)
-	if s.waffe=="pistole":
-		var t:=str(s.magazin);var u:="/ "+str(s.munition);x-=_w(f_schmal,u,32);_s(f_schmal,Vector2(x,y),u,32,Color(HELL,.65));x-=_w(f_schmal,t,64)+12;_s(f_schmal,Vector2(x,y),t,64,HELL if s.magazin>3 else SIGNAL)
+	if s.schusswaffe():
+		if s.besitz.size()>2:var n:String=Mensch.WAFFEN[s.waffe].name;_s(f_schmal,Vector2(x-_w(f_schmal,n,22),y+28),n,22,Color(HELL,.6))
+		var t:=str(s.mag());var u:="/ "+str(s.vorrat());x-=_w(f_schmal,u,32);_s(f_schmal,Vector2(x,y),u,32,Color(HELL,.65));x-=_w(f_schmal,t,64)+12;_s(f_schmal,Vector2(x,y),t,64,HELL if s.mag()*4>s.mag_max() else SIGNAL)
 		if s.lade_t>0.0:_s(f_fett,Vector2(x-6,y-62),"Lädt nach",22,GOLD)
 	elif s.waffe!="faust" or s.besitz.size()>1:var t:String=Mensch.WAFFEN[s.waffe].name;_s(f_fett,Vector2(x-_w(f_fett,t,28),y),t,28,Color(HELL,.85))
 	var st:=s.rucksack.schnell()

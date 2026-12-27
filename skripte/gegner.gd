@@ -103,7 +103,7 @@ func _wahrnehmen(dt:float,d:float)->void:
 	if sieht:
 		sicht_t=0.0;letzte=s.global_position
 		if a!=A.KAMPF:
-			var r:=lerpf(4.5,.50,clampf(d/weite_sicht,0.0,1.0))*lerpf(1.0,.55,s.geduckt)*(1.8 if a!=A.RUHE else 1.0);gewahr+=r*dt*Einstellungen.wachsam()
+			var r:=lerpf(4.5,.50,clampf(d/weite_sicht,0.0,1.0))*lerpf(1.0,.55*s.koennen.auffaellig(),s.geduckt)*(1.8 if a!=A.RUHE else 1.0);gewahr+=r*dt*Einstellungen.wachsam();if a==A.RUHE and s.geduckt>.5 and d<22.0:s.uebe("leise",dt*2.2)
 			if gewahr>=1.0:alarm()
 			elif gewahr>.5 and a==A.RUHE:verdacht(s.global_position)
 	else:
