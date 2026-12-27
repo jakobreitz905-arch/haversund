@@ -40,6 +40,16 @@ func lade(n:String,mit_baum:=false)->void:
 	# sofort eine Haltung einnehmen: ohne laufende Bewegung stuende das Modell mit ausgebreiteten Armen da
 	if mit_baum:_baum_bauen();baum.advance(.02)
 	else:ap.play(voll(["stehen1","stehen2","stehen3"][randi()%3]));ap.advance(randf()*2.5)
+## Alte Leute bekommen graues Haar
+const ALT:={"Levke":.95,"Opa Tönnies":.9,"Kapitän Wobbe":.7}
+func ergraue(name_:String)->void:
+	if not ALT.has(name_) or has_meta("grau"):return
+	set_meta("grau",true)
+	for i in netz.mesh.get_surface_count():
+		var n:=(netz.mesh as ArrayMesh).surface_get_name(i);if n!="kopf" and n!="haar":continue
+		var m:=(netz.get_active_material(i) as ShaderMaterial).duplicate() as ShaderMaterial;if n=="kopf":m.set_shader_parameter("grau",ALT[name_])
+		else:m.set_shader_parameter("haarfarbe",Vector4(.42,.41,.40,1.0));m.set_shader_parameter("dunkel",0.0)
+		netz.set_surface_override_material(i,m)
 func voll(n:String)->String:
 	if (info.f if frau else info.m).has(n):return "g/"+n
 	return ("k/"+n) if info.k.has(n) else "g/stehen2"

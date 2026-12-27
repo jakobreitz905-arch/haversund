@@ -46,7 +46,7 @@ func _physics_process(dt:float)->void:
 				a=Passant.neu(q.modell);Spiel.leute.add_child(a);Spiel.leute.leute.append(a);if q.get("fest",false):a.fest_y=o.y
 				a.setze(o if weg.is_empty() else weg[0],float(q.ort[2]));if q.has("halt"):a.halte(q.halt)
 				if q.has("ding"):var m:=Requisit.mesh(q.ding[0],70.0);add_child(m);m.global_position=Vector3(o.x+q.ding[1],o.y,o.z+q.ding[2]);a.tree_exiting.connect(m.queue_free)
-			a.rolle="rolle";a.name_anzeige=q.wer;a.unverletzlich=true;a.ansprechbar=false;a.t=Passant.T.STEHT;a.ruhe=q.get("anim","warten");a.steh(a.ruhe,.3,randf())
+			a.rolle="rolle";a.name_anzeige=q.wer;a.fig.ergraue(q.wer);a.unverletzlich=true;a.ansprechbar=false;a.t=Passant.T.STEHT;a.ruhe=q.get("anim","warten");a.steh(a.ruhe,.3,randf())
 			if not weg.is_empty():a.t=Passant.T.ROLLE;a.geh(weg,2.6)
 			alt[id]=a;figur[id]=a;punkte[id]=Spiel.punkt(a,"Ansprechen: "+q.wer,_ansprechen.bind(q),2.3,func():return Spiel.fahndung==0 and not Spiel.auftraege.aktiv,1.2);punkte[id]["blick"]=true
 		elif not da and (d>112.0 or not frei or not Spiel.leute._sichtbar(a.global_position)):_ab(id,not Spiel.auftraege.aktiv);continue

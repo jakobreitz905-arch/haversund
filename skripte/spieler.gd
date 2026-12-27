@@ -74,15 +74,19 @@ func _rucksack_an()->void:
 	var i:=fig.sk.find_bone("Bip01 Spine2");var r:=fig.sk.get_bone_global_rest(i);b.transform=r.affine_inverse()*Transform3D(Basis(),Vector3(0,r.origin.y+.02,r.origin.z+(.115 if fig.frau else .135)))
 func modell_wechseln(n:String)->void:figur_setzen(n);_rucksack_an();aussehen_neu()
 func frei()->bool:return z in [Z.FREI,Z.LUFT,Z.DECKUNG,Z.SCHWIMMEN]
+var _nass:=false   # im Wasser angehalten (Zettel lesen, waehlen): danach geht es dort weiter, auch unter Wasser
+func _hand_los()->void:var k:=fig.koerper;k.hand_menge=0.0;k._hm=0.0;k._einzeln="";k.hand_bezug=null;k.anschlag=0.0
 func fest(ja:bool)->void:
 	if z==Z.EINSTIEG:_einstieg_ende(true);fig.zustand("",.2)
 	if ja:
+		if z==Z.SCHWIMMEN:_nass=true
+		_hand_los()
 		if z==Z.DECKUNG:_deck_ende()
 		if z==Z.RAD:absitzen()
 		if z!=Z.AUTO and z!=Z.KO:z=Z.FEST
 		if z==Z.AUTO and zielt:waffe_nehmen("faust");fig.koerper.hand_zeigt=Vector3.ZERO
 		zielt=false;_schlag_wunsch=0.0;kamera.zielen=false;velocity=Vector3(0,velocity.y,0)
-	elif z==Z.FEST:z=Z.FREI
+	elif z==Z.FEST:z=Z.SCHWIMMEN if _nass else Z.FREI;_nass=false
 	folge_ziel=Vector3.INF
 ## Fuer Zwischenszenen: zu einem Punkt gehen
 func gehe_zu(p:Vector3,v:=1.5)->void:folge_ziel=p;folge_tempo=v;folge_fertig=false
@@ -90,6 +94,8 @@ func _richtung()->Vector3:
 	var e:=Eingabe.lauf();if e.length()<.05:return Vector3.ZERO
 	var g:=kamera.gier;return Basis(Vector3.UP,g)*Vector3(e.x,0,e.y)
 func _physics_process(dt:float)->void:
+	if z==Z.FEST and _nass:velocity=Vector3.ZERO;fig.zustand("schwimm_ruhe",.4);fig.fern=1.0;return
+	if z!=Z.SCHWIMMEN:luft=_luft_max()
 	if z!=Z.SCHWIMMEN and (taucht or _tauch_n!=0.0):_auftauchen();_tauch_n=0.0;fig.transform=Transform3D.IDENTITY
 	fig.koerper.fuss_menge=0.0;fig.koerper.fuss_halt=0.0;fig.koerper.in_luft=false;fig.koerper.hocke=0.0
 	if fig==null:return
@@ -326,11 +332,11 @@ func versetze(p:Vector3,blick:float)->void:
 	if z==Z.AUTO:aussteigen(true)
 	if z==Z.RAD:absitzen()
 	if z in [Z.KLETTERN,Z.DECKUNG,Z.SCHWIMMEN,Z.LUFT,Z.ROLLE]:z=Z.FREI;fig.zustand("",.01)
-	global_position=p;rotation.y=blick;ziel_blick=blick;velocity=Vector3.ZERO;letzter_boden=p;_sy=0.0;reset_physics_interpolation();kamera.setze(self,blick)
+	_nass=false;_auftauchen();_hand_los();global_position=p;rotation.y=blick;ziel_blick=blick;velocity=Vector3.ZERO;letzter_boden=p;_sy=0.0;reset_physics_interpolation();kamera.setze(self,blick)
 	if Navi.aktuell:Navi.aktuell.gleich()
 # ---- Rolle ---------------------------------------------------------------
 func _rolle_start(ri:Vector3)->void:
-	_rolle_ri=ri.normalized() if ri.length()>.2 else -vorn()*-1.0;ziel_blick=atan2(-_rolle_ri.x,-_rolle_ri.z);rotation.y=ziel_blick;_rolle_t=.78;z=Z.ROLLE;zielt=false;_schlag={};unverwundbar=.45;fig.tu("rolle",1.75,true,.16,.25);hoehe_setzen(1.0);Ton.spiele3d("wusch",brust(),-8.0,.8)
+	_rolle_ri=ri.normalized() if ri.length()>.2 else -vorn()*-1.0;ziel_blick=atan2(-_rolle_ri.x,-_rolle_ri.z);rotation.y=ziel_blick;_rolle_t=.78;z=Z.ROLLE;_hand_los();zielt=false;_schlag={};unverwundbar=.45;fig.tu("rolle",1.75,true,.16,.25);hoehe_setzen(1.0);Ton.spiele3d("wusch",brust(),-8.0,.8)
 func _rollen(dt:float)->void:
 	_rolle_t-=dt;var v:=5.4 if _rolle_t>.3 else 3.0;velocity.x=_rolle_ri.x*v;velocity.z=_rolle_ri.z*v;velocity.y-=SCHWERE*dt;bewege(dt);dreh(dt);fig.ziele(0,0);fig.koerper.ziel_menge=0.0
 	if _rolle_t<=0.0:z=Z.FREI;_duck_toggle=not kopffrei();hoehe_setzen(1.0 if _duck_toggle else .3)
@@ -393,7 +399,7 @@ func _auftauchen()->void:
 	if not taucht:return
 	taucht=false;Ton.unter_wasser(false);Spiel.hud.fortschritt_=-1.0;Ton.spiele3d("platsch",global_position+Vector3.UP,-8.0,1.2);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),.7)
 func _ins_wasser()->void:
-	z=Z.SCHWIMMEN;fig.zustand("schwimm_ruhe",.3);zielt=false;fig.ziele(0,0);fig.koerper.ziel_menge=0.0;Ton.spiele3d("platsch",global_position+Vector3.UP,0.0);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),1.0);velocity.y*=.25;hoehe_setzen(0.0);_duck_toggle=false;waffe_nehmen("faust")
+	z=Z.SCHWIMMEN;_hand_los();fig.zustand("schwimm_ruhe",.3);zielt=false;fig.ziele(0,0);fig.koerper.ziel_menge=0.0;Ton.spiele3d("platsch",global_position+Vector3.UP,0.0);Wirkung.spritzer(Vector3(global_position.x,.05,global_position.z),1.0);velocity.y*=.25;hoehe_setzen(0.0);_duck_toggle=false;waffe_nehmen("faust")
 func _schwimmen(dt:float)->void:
 	if taucht:_tauchen(dt);return
 	luft=minf(luft+dt*9.0,_luft_max())
@@ -471,8 +477,9 @@ func steige_ein(f:Fahrzeug,opfer:=false)->void:
 	if not _frei_bis(pl,f):seite=1-seite;pl=f.tuer_platz(seite)
 	if not _frei_bis(pl,f):einsteigen(f);return
 	_ein={"f":f,"seite":seite,"t":0.0,"ph":0,"von":global_position,"rot":rotation.y,"dauer":clampf(Vector2(pl.x-global_position.x,pl.z-global_position.z).length()/3.4,.06,.95),"raus":false,"opfer":opfer}
-	z=Z.EINSTIEG;zielt=false;waffe_nehmen("faust");fig.ziele(0,0);fig.koerper.ziel_menge=0.0;_unten=0.0;fig.koerper.unten=0.0;rennt=false;_duck_toggle=false;kaps.disabled=true;velocity=Vector3.ZERO
+	z=Z.EINSTIEG;_hand_los();zielt=false;waffe_nehmen("faust");fig.ziele(0,0);fig.koerper.ziel_menge=0.0;_unten=0.0;fig.koerper.unten=0.0;rennt=false;_duck_toggle=false;kaps.disabled=true;velocity=Vector3.ZERO
 func _frei_bis(p:Vector3,f:Fahrzeug)->bool:
+	var by:=Spiel.welt.boden_y(p.x,p.z);if absf(by-p.y)>.9:return false   # Kaikante, Boeschung, Wasser
 	var q:=PhysicsShapeQueryParameters3D.new();var c:=CapsuleShape3D.new();c.radius=.22;c.height=1.4;q.shape=c;q.transform=Transform3D(Basis(),Vector3(p.x,Spiel.welt.boden_y(p.x,p.z)+1.0,p.z));q.collision_mask=1|4;q.exclude=[get_rid(),f.get_rid()];return get_world_3d().direct_space_state.intersect_shape(q,1).is_empty()
 func steige_aus()->void:
 	var f:=auto;if f==null:return
@@ -481,11 +488,16 @@ func steige_aus()->void:
 	if seite==1 and not _frei_bis(f.tuer_platz(1),f):aussteigen();return
 	f.steuern(0,0,true);aussteigen(true);z=Z.EINSTIEG;kaps.disabled=true;fig.zustand("fahren",.01);_ein={"f":f,"seite":seite,"t":0.0,"ph":0,"raus":true};f.tuer(seite,true);_sitz_lage(f,0);kamera.ziel=self;kamera.modus=Kamera.M.FOLGEN
 func _sitz_lage(f:Fahrzeug,seite:int)->void:var t:=f.sitz_platz(fig,seite);global_transform=t;reset_physics_interpolation()
-func _einstieg_ende(gut:bool)->void:
+func _einstieg_ende(gut:bool,fertig:=false)->void:
+	# Abgebrochen: Tueren zu, und wer schon halb im Wagen steckt, steht wieder daneben
+	var wa:Variant=_ein.get("f");if not fertig and wa!=null and is_instance_valid(wa):
+		var fw:=wa as Fahrzeug;for i in 2:fw.tuer(i,false)
+		if int(_ein.get("ph",0))>=2 or _ein.get("raus",false):global_position=fw.ausstieg();letzter_boden=global_position;reset_physics_interpolation()
 	fig.koerper.hand_menge=0.0;fig.koerper.hand_bezug=null;fig.koerper.neigung_vor=0.0;kaps.disabled=false;_ein={};z=Z.FREI;fig.position.y=0.0;rotation=Vector3(0,rotation.y,0)
 	if not gut:fig.zustand("",.2);versetze(letzter_boden+Vector3.UP*.05,rotation.y)
 func _einstieg(dt:float)->void:
-	var f:Fahrzeug=_ein.get("f");if not is_instance_valid(f) or ko:_einstieg_ende(false);return
+	var wf:Variant=_ein.get("f");if wf==null or not is_instance_valid(wf) or ko:_einstieg_ende(false);return
+	var f:=wf as Fahrzeug;if f.leben<=0.0 or f.ausgebrannt:_einstieg_ende(true);fig.zustand("",.2);return
 	_ein.t+=dt;var t:float=_ein.t;var s:int=_ein.seite;var pl:=f.tuer_platz(s);pl.y=Spiel.welt.boden_y(pl.x,pl.z) if absf(Spiel.welt.boden_y(pl.x,pl.z)-pl.y)<.6 else pl.y;var g:=atan2(f.global_basis.z.x,f.global_basis.z.z);var zur:=g+(-PI*.5 if s==0 else PI*.5);var k:=fig.koerper;fig.fern=1.0
 	if _ein.raus:_ausstieg_takt(f,s,pl,g,dt);return
 	match int(_ein.ph):
@@ -513,8 +525,8 @@ func _einstieg(dt:float)->void:
 			if t>.05 and _ein.has("auf"):_ein.erase("auf");f.tuer(1,false)
 			var u:=smoothstep(0.0,.42,t);global_position=f.sitz_platz(fig,1).origin.lerp(f.sitz_platz(fig,0).origin,u)+Vector3.UP*sin(u*PI)*.05;rotation.y=g;k.neigung=sin(u*PI)*.3
 			if t>.42:_fertig_drin(f,0)
-	if absf(f.linear_velocity.length())>3.5 and int(_ein.get("ph",0))<2:f.tuer(s,false);_einstieg_ende(true)
-func _fertig_drin(f:Fahrzeug,s:int)->void:_einstieg_ende(true);einsteigen(f);f.tuer(s,false)
+	if absf(f.linear_velocity.length())>3.5 and int(_ein.get("ph",0))<2:_einstieg_ende(true)
+func _fertig_drin(f:Fahrzeug,s:int)->void:_einstieg_ende(true,true);einsteigen(f);f.tuer(s,false)
 func _ausstieg_takt(f:Fahrzeug,s:int,pl:Vector3,g:float,_dt:float)->void:
 	var t:float=_ein.t;var k:=fig.koerper;var raus:=g+(PI*.5 if s==0 else -PI*.5)
 	if t<.22:global_position=f.sitz_platz(fig,s if t>.12 else 0).origin;rotation.y=g;return
@@ -522,7 +534,7 @@ func _ausstieg_takt(f:Fahrzeug,s:int,pl:Vector3,g:float,_dt:float)->void:
 	global_position=f.sitz_platz(fig,s).origin.lerp(pl,e)+Vector3.UP*sin(u*PI)*.04;rotation.y=lerp_angle(g,raus,smoothstep(.0,.8,u));ziel_blick=raus;k.neigung_vor=sin(u*PI)*.40;k.neigung=sin(u*PI)*(.18 if s==0 else -.18);fig.tempo_setzen(1.2*u,0.0)
 	if u>=1.0:
 		if not _ein.has("zu"):_ein["zu"]=true;f.tuer(s,false)
-		_einstieg_ende(true);global_position=pl+Vector3.UP*.03;velocity=Vector3.ZERO;letzter_boden=pl;naechstes={};_interakt_t=.25;reset_physics_interpolation()
+		_einstieg_ende(true,true);global_position=pl+Vector3.UP*.03;velocity=Vector3.ZERO;letzter_boden=pl;naechstes={};_interakt_t=.25;reset_physics_interpolation()
 func einsteigen(f:Fahrzeug)->void:
 	if z==Z.EINSTIEG:_einstieg_ende(true)
 	if z==Z.AUTO or f==null:return

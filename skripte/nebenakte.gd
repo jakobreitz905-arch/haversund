@@ -3,7 +3,7 @@ class_name Nebenakte extends RefCounted
 ## Ein Abbruch von aussen (K.O., Pausenmenue) laesst alle Wartestellen in auftraege.gd false liefern.
 var a:Auftraege;var n:Neben
 const ICH:=Auftraege.ICH
-const MODELL:={"Levke":"Female_Adult_12","Wiebke":"Sports_Female_02","Frau Doktor Ahlers":"Business_Female_04","Opa Tönnies":"Male_Adult_13","Kapitän Wobbe":"Pilot_Male_01","Telse":"Female_Adult_02","Herr Albers":"Male_Adult_10","Torwart Hinnerk":"Sports_Male_03","Frau Notenboom":"Female_Adult_13"}
+const MODELL:={"Levke":"Female_Adult_02","Wiebke":"Sports_Female_02","Frau Doktor Ahlers":"Business_Female_04","Opa Tönnies":"Male_Adult_13","Kapitän Wobbe":"Pilot_Male_01","Telse":"Female_Adult_02","Herr Albers":"Male_Adult_10","Torwart Hinnerk":"Sports_Male_03","Frau Notenboom":"Female_Adult_13"}
 ## ort: x, z, Blick. von/bis: Uhrzeit, ueber 24 heisst bis in die Nacht. ab: so viele Auftraege muessen geschafft sein
 const LISTE:=[
 	{"id":"admiral","name":"Käpt'n Schnauze","wer":"Frau Petersen","modell":"Female_Adult_11","ort":[-34.0,-14.0,-1.57],"wo":"Marktplatz","von":7,"bis":20,"anim":"nervoes","ruf":["Admiral! Admiiiral! Nein, nicht Sie.","Hat jemand einen Beagle gesehen? Er ist rund und hört nicht.","He, du! Du hast doch junge Beine!"],"lohn":25,"ruhm":4,"meldung":"BEAGLE ADMIRAL WIEDER AN LAND"},
@@ -225,7 +225,7 @@ func q_licht(p:Passant)->int:
 	if not await a.gespraech(p,[["Dr. Alke Wieck","Jede Nacht. Draußen vor der Mole. Ein grünes Licht, das wandert."],[ICH,"Ein Boot?"],["Dr. Alke Wieck","Ohne Motor, ohne Funk, ohne Namen? Ich tippe auf leuchtende Quallen. Oder den Klabautermann. Fördergelder gäbe es für beides."],["Dr. Alke Wieck","Geh heute Nacht bis ans Ende der Mole und schau es dir an. Ich würde ja selbst, aber ich habe Schuhe an."]]):return 0
 	if Zeit.stunde<22.0 and Zeit.stunde>3.0:
 		if not await a.zeitsprung(22.3,"22:18 Uhr, an der Mole",b(-146,204),PI):return 0
-	var boot:=a.ding("ruder0",Vector3(20,0,428),0.0);boot.visibility_range_end=500.0;var q:=Vector3(-33.6,0,377.4);var lv:=Passant.neu(MODELL["Levke"]);Spiel.leute.add_child(lv);Spiel.leute.leute.append(lv);a.dinge.append(lv);lv.rolle="rolle";lv.name_anzeige="Levke";lv.unverletzlich=true;lv.ansprechbar=false;lv.fest_y=.10;lv.t=Passant.T.ROLLE;lv.ruhe="rudern";a.rollen["Levke"]=lv
+	var boot:=a.ding("ruder0",Vector3(20,0,428),0.0);boot.visibility_range_end=500.0;var q:=Vector3(-33.6,0,377.4);var lv:=Passant.neu(MODELL["Levke"]);Spiel.leute.add_child(lv);Spiel.leute.leute.append(lv);a.dinge.append(lv);lv.rolle="rolle";lv.name_anzeige="Levke";lv.fig.ergraue("Levke");lv.unverletzlich=true;lv.ansprechbar=false;lv.fest_y=.10;lv.t=Passant.T.ROLLE;lv.ruhe="rudern";a.rollen["Levke"]=lv
 	var la:=OmniLight3D.new();la.light_color=Color(.35,1.0,.55);la.omni_range=9.0;la.shadow_enabled=false;boot.add_child(la);la.position=Vector3(1.25,1.0,0);var ku:=MeshInstance3D.new();var km:=SphereMesh.new();km.radius=.11;km.height=.22;ku.mesh=km;var mt:=StandardMaterial3D.new();mt.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mt.disable_fog=true;ku.material_override=mt;ku.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;ku.position=Vector3(1.25,.92,0);boot.add_child(ku)
 	var bahn:=[Vector3(20,0,428),Vector3(-66,0,430),Vector3(-88,0,388),Vector3(-66,0,366),q];var zu:=[0.0];var L:=0.0;for i in 4:L+=(bahn[i] as Vector3).distance_to(bahn[i+1])
 	var takt:=func(dt:float)->void:

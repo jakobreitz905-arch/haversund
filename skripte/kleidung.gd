@@ -33,8 +33,8 @@ static func _netz(f:Figur)->ArrayMesh:
 	for s in alt.get_surface_count():
 		var a:=alt.surface_get_arrays(s)
 		if s==0:
-			var c:PackedColorArray=[];c.resize((a[0] as PackedVector3Array).size())
-			for i in c.size():var m:=maske(a,i,g);c[i]=Color(m.r,m.g,m.b,1.0)
+			var c:PackedColorArray=[];c.resize((a[0] as PackedVector3Array).size());var fr:PackedColorArray=a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR]!=null else PackedColorArray()
+			for i in c.size():var m:=maske(a,i,g);c[i]=Color(m.r,m.g,m.b,fr[i].a if i<fr.size() else 1.0)   # a: vorgerechnete Verschattung
 			a[Mesh.ARRAY_COLOR]=c
 		neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);neu.surface_set_material(s,alt.surface_get_material(s))
 	if alt is ArrayMesh:neu.custom_aabb=(alt as ArrayMesh).custom_aabb   # gross genug fuer jede Haltung

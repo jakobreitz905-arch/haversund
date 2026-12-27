@@ -4,7 +4,7 @@ class_name KaltesWasser extends Zwischenspiel
 const MODELL_K:={"Swantje":"Female_Adult_03","Volontär Bosse":"Male_Adult_02"}
 const LISTE_K:=[
 	{"id":"k1","haupt":true,"name":"Sechs Meter tief","wer":"Swantje","modell":"Female_Adult_03","ort":[-90.0,187.0,0.0],"wo":"an der Kaimauer","von":0,"bis":24,"anim":"umsehen","ruf":["Mika? Kannst du tauchen?","Drei Jahre liegt sie jetzt da unten."],"lohn":40,"ruhm":2,"ab":8,"nach_eins":["e1","e2","e3"]},
-	{"id":"k2","haupt":true,"name":"Die andere Lampe","wer":"Levke","modell":"Female_Adult_12","ort":[-318.0,212.0,0.0],"wo":"an der Strandpromenade","von":0,"bis":24,"anim":"warten","ruf":["Peilung dreihundertvierzig. Ich wusste es.","Komm her, Kind. Ich bin alt, aber nicht blind."],"lohn":40,"ruhm":2,"ab":8,"nach":["k1"]},
+	{"id":"k2","haupt":true,"name":"Die andere Lampe","wer":"Levke","modell":"Female_Adult_02","ort":[-318.0,212.0,0.0],"wo":"an der Strandpromenade","von":0,"bis":24,"anim":"warten","ruf":["Peilung dreihundertvierzig. Ich wusste es.","Komm her, Kind. Ich bin alt, aber nicht blind."],"lohn":40,"ruhm":2,"ab":8,"nach":["k1"]},
 	{"id":"k3","haupt":true,"name":"Harms hält Kurs","wer":"Inken Sörgel","modell":"Female_Adult_14","ort":[-3.6,128.5,-1.57],"wo":"vor dem Boten, Ankergasse","von":0,"bis":24,"anim":"notiz","ruf":["Mika! Haversund wählt! Und du glaubst nicht, wen!","Hast du die Plakate gesehen? Die lächeln!"],"lohn":0,"ruhm":4,"ab":8,"nach":["k1"]},
 	{"id":"k4","haupt":true,"name":"Der Mann mit dem Knie","wer":"Wachtmeisterin Tietje","modell":"Police_Female_02","ort":[234.6,-95.5,-1.57],"wo":"vor der Stadtwache","von":0,"bis":24,"anim":"warten","ruf":["Reents! Mir fehlt ein Bürodiener.","Der Kaffee war noch warm. Der Mann nicht mehr da."],"lohn":70,"ruhm":2,"ab":8,"nach":["k2"]},
 	{"id":"k5","haupt":true,"name":"Nacht der Stimmen","wer":"Volontär Bosse","modell":"Male_Adult_02","ort":[24.0,-71.0,3.14],"wo":"am Rathausplatz","von":0,"bis":24,"anim":"nervoes","ruf":["Die Urne! Die Urne vom Hafen ist weg!","Frau Sörgel sagt, ich soll ruhig bleiben! ICH BIN RUHIG!"],"lohn":50,"ruhm":2,"ab":8,"nach":["k3","k4"]},
@@ -65,7 +65,7 @@ func q_k1(sw:Passant)->int:
 	for x in [[Vector3(-.6,1.9,.2),"Uhr ansehen","Die Borduhr","Sie steht auf 2:17 Uhr.\nDas Glas ist heil. Das Werk ist ersoffen, nicht zerbrochen.\n\nZwei Uhr siebzehn. Da war das Feuer seit einer Stunde aus."],[Vector3(.7,1.7,.6),"Ruder ansehen","Das Ruder","Hart nach Steuerbord gelegt und mit einem Seil gesichert.\nNiemand sichert ein Ruder, wenn er ausweichen will.\nSo macht man es, wenn man auf etwas zuhält.\n\nDer Kompass zeigt noch die letzte Fahrt: 340 Grad. Zum Strand."],[Vector3(3.2,.7,3.4),"Kiste öffnen","Logbuch, in Öltuch gewickelt","2:05 Uhr. Feuer Haversund in Sicht. Peilung 340.\nSteht heute weiter westlich als sonst. Wird wohl an mir liegen.\n2:11 Uhr. Alle sechs Sekunden, wie es sich gehört. Halte drauf zu.\n\nDanach kommt nichts mehr."]]:
 		if not await a.nimm("Untersuche das Wrack der „Swantje Marie“",w0+(x[0] as Vector3),x[1],2.5,{"wasser":true,"hoch":.9,"dy":3.0}):return 0
 		if x[1]=="Kiste öffnen":Ton.spiele("fund",-4.0)
-		s().luft=maxf(s().luft,24.0);if not await a.zettel(x[2],x[3]):return 0
+		s().luft=maxf(s().luft,30.0);if not await a.zettel(x[2],x[3]):return 0
 	if not await a.rede([[ICH,"Ein Feuer. Alle sechs Sekunden. Aber der Turm war aus."],[ICH,"Da hat jemand ein zweites angemacht. An der falschen Stelle."]]):return 0
 	var l:=[a.gegner("Construction_Male_03",-114,333,2.2,"schlaeger",62.0),a.gegner("Security_Male_01",-103,344,2.2,"schlaeger",62.0)];for e in l:e.a=Gegner.A.FEST
 	if not await a.gehe("Kletter zurück auf die Mole",b(-108,338),8.0,{"dy":2.2}):return 0
@@ -103,8 +103,11 @@ func q_k2(le:Passant)->int:
 		2:if not await a.rede([[ICH,"Noch zehn Minuten Docht. Dann steht ihr im Dunkeln. Genau wie die „Swantje Marie“."]]):return 0
 	var l2:=a.person("Levke",b(-354,236),-1.57,"stehen1")
 	if not await a.sprich("Erzähl es Levke",l2,[["Levke","Harms. Der kleine Harms! Dem habe ich mal eine Flaschenpost geschenkt. Er hat das Pfand verlangt."],[ICH,"Er hat zwei Männer auf dem Gewissen."],["Levke","Und dein Onkel hat drei Jahre geglaubt, er wäre es. Sag es ihm. Heute noch. Sonst sage ich es, und ich bin nicht so sanft."]]):return 0
-	if Folgen.hat("jonte_bruch"):Folgen.post("Jonte","Mika? Ich bin in Dänemark. Levke hat mich gefunden, frag mich nicht wie. … Ein zweites Licht, sagt sie. Ich habe es trotzdem ausgelassen, meins. Aber … danke, dass ihr nachgesehen habt. Ich glaube, ich komme zurück.",60.0);Folgen.merke("jonte_zurueck")
-	else:Folgen.post("Jonte","Levke war hier. Sie hat gebrüllt, und dann hat sie mich umarmt. … Ein zweites Licht. Drei Jahre, Mika. Ich habe jede Nacht bis sechs gezählt.",50.0)
+	if Folgen.hat("jonte_bruch"):
+		var wj:=await a.wahl("Levke hat Jontes Adresse. In Dänemark.",["Schreib ihm: Komm nach Hause, Onkel","Er weiß, wo er uns findet"]);if wj<0:return 0
+		if wj==1:return 1
+		Folgen.post("Jonte","Mika? Ich bin in Dänemark. Levke hat mich gefunden, frag mich nicht wie. … Ein zweites Licht, sagt sie. Ich habe es trotzdem ausgelassen, meins. Aber … danke, dass ihr nachgesehen habt. Ich glaube, ich komme zurück.",60.0);Folgen.merke("jonte_zurueck");return 1
+	Folgen.post("Jonte","Levke war hier. Sie hat gebrüllt, und dann hat sie mich umarmt. … Ein zweites Licht. Drei Jahre, Mika. Ich habe jede Nacht bis sechs gezählt.",50.0)
 	return 1
 # ==== 3 Harms haelt Kurs ======================================================
 func q_k3(ik:Passant)->int:
@@ -223,7 +226,7 @@ func q_k5(bs:Passant)->int:
 	s().fig.tu("aufheben",1.0);Ton.spiele("klotz",-5.0);var o:=["Ungeöffnet ins Rathaus bringen","Den Deckel anheben. Nur gucken"];if harms:o.append("Ab ins Hafenbecken damit")
 	var w:=await a.wahl("Vierhundertzwölf Stimmen, und niemand sieht zu.",o);if w<0:return 0
 	if w==1:
-		if not await a.zettel("Obenauf liegen ein paar Zettel","„Harms“\n„%s“\n„%s, aber nur mit Bänken“\n„Der Leuchtturm“\n„Ist das hier für die Post?“\n„%s“ (mit Herz)\n\nDaneben liegt ein Bleistift. Er ist gespitzt."%[_kurz(gegenkandidat()),_kurz(kandidat()) if not harms else "Mika",_kurz(kandidat())]):return 0
+		if not await a.zettel("Obenauf liegen ein paar Zettel","„%s“\n„%s“\n„%s, aber nur mit Bänken“\n„Der Leuchtturm“\n„Ist das hier für die Post?“\n„%s“ (mit Herz)\n\nDaneben liegt ein Bleistift. Er ist gespitzt."%(["Harms",_kurz(kandidat()),_kurz(gegenkandidat()),_kurz(kandidat())] if not harms else ["Harms",_kurz(gegenkandidat()),_kurz(gegenkandidat()),_kurz(gegenkandidat())])):return 0
 		var w2:=await a.wahl("Der Bleistift liegt gut in der Hand.",["Deckel zu","Sechzig Kreuze. Merkt keiner"]);if w2<0:return 0
 		if w2==0:Folgen.merke("urne_ehrlich")
 		else:Folgen.merke("urne_gefaelscht");Folgen.plus({"presse":-1})
@@ -242,11 +245,12 @@ func q_k6(hk:Passant)->int:
 	Leuchtfeuer.aus();_sturm_an();Spiel.fahndung_aus=true;Ton.musik("finale");var k:=_lampe(b(-400,262))
 	var schiff:=a.ding("kutter1",Vector3(-60,-.2,760),0.0);schiff.scale=Vector3.ONE*3.6;(schiff as GeometryInstance3D).visibility_range_end=2000.0;var sl:=OmniLight3D.new();sl.omni_range=30.0;sl.light_color=Color(1,.75,.45);sl.light_energy=9.0*Zeit.vor/maxf(Zeit.belichtung*Zeit.anpassung,1.0);schiff.add_child(sl);sl.position.y=4.0
 	var kurs:=schiff.create_tween();kurs.tween_property(schiff,"global_position",Vector3(-240,-.2,520),260.0)
-	if not await a.rede([["Hauke Tamms","Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!"]]+([["Hauke Tamms","Dein Onkel ist hier, Mika. Er sagt, 212 Stufen schafft er noch. Einmal."]] if jonte else [["Hauke Tamms","Ich würde ja selbst. Aber mein Rücken und 212 Stufen, das wird nichts vor Weihnachten."]])+([["Hauke Tamms","Und Tietje steht mit laufendem Motor an der Promenade."]] if tietje else [])):return 0
-	var w:=await a.wahl("Draußen ein Schiff. Am Strand Dr. Harms.",["Zum Turm. Das Feuer muss an","Zum Strand. Harms darf nicht entkommen"]);if w<0:return 0
+	var zu:=func()->int:_sturm_aus();Leuchtfeuer.an(Spiel.welt);return 0
+	if not await a.rede([["Hauke Tamms",("Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!" if falle else "Er hat eine neue Lampe! Alle sechs Sekunden, vom Strand! Die halten auf das falsche Feuer zu!")]]+([["Hauke Tamms","Dein Onkel ist hier, Mika. Er sagt, 212 Stufen schafft er noch. Einmal."]] if jonte else [["Hauke Tamms","Ich würde ja selbst. Aber mein Rücken und 212 Stufen, das wird nichts vor Weihnachten."]])+([["Hauke Tamms","Und Tietje steht mit laufendem Motor an der Promenade."]] if tietje else [])):return zu.call()
+	var w:=await a.wahl("Draußen ein Schiff. Am Strand Dr. Harms.",["Zum Turm. Das Feuer muss an","Zum Strand. Harms darf nicht entkommen"]);if w<0:return zu.call()
 	var gut:=0
 	if w==0:gut=await _k6_turm(k,schiff)
-	else:gut=await _k6_strand(k,falle)
+	else:gut=await _k6_strand(k,falle,tietje)
 	if gut==0:_sturm_aus();Leuchtfeuer.an(Spiel.welt);return 0
 	if w==0:
 		if gut==1:Folgen.merke("schiff_gerettet")
@@ -263,11 +267,11 @@ func _k6_turm(_k:Node3D,schiff:Node3D)->int:
 	var recht:bool=t[0]>0.0;Ton.spiele("tuer_auf",-3.0);s().fest(true);await h().blende(1.0,.6);s().fest(false);s().versetze(Spiel.ort("leuchtturm","oben")+Vector3.UP*.05,PI);h().blende(0.0,.8)
 	if not await a.nimm("Leg den Hebel um",Spiel.ort("leuchtturm","licht")-Vector3.UP*1.3,"Leuchtfeuer einschalten",4.2,{"dy":4.0,"je":je}):return 0
 	recht=recht and t[0]>0.0;h().zeit_bis=-1.0;Ton.spiele("hebel",-2.0);var lf:=Leuchtfeuer.an(Spiel.welt);lf.rotation.y=2.6
-	Spiel.in_gespraech=true;s().fest(true);h().leiste=1.0;var sp:=schiff.global_position;Spiel.kamera.fliege([[Vector3(-46,27,404),Vector3(-26,26,392)],[Vector3(-70,30,420),sp],[sp+Vector3(40,9,-50),sp+Vector3.UP*4.0]],9.0);a.spaeter(3.0,func():Ton.spiele("nebelhorn",-3.0))
+	Spiel.in_gespraech=true;s().fest(true);h().leiste=1.0;var sp:=schiff.global_position;Spiel.kamera.fliege([[Vector3(-46,27,404),Vector3(-26,26,392)],[Vector3(-70,30,420),sp],[sp+Vector3(40,9,-50),sp+Vector3.UP*4.0],[sp+Vector3(-34,6,-46),sp+Vector3.UP*4.0]],17.0);a.spaeter(3.0,func():Ton.spiele("nebelhorn",-3.0))
 	a.rede([["Funk der „Nordstern“","Haversund, hier Nordstern! Wir haben zwei Feuer! Eins muss lügen! … Turm steht! Ruder hart Backbord!"],["Funk der „Nordstern“","Wir sind frei! Wir sind frei, ihr verrückten Landratten!" if recht else "Grundberührung! Wir sitzen auf! Alle Mann an Deck, alle wohlauf, aber der Koffer schwimmt!"]])
 	while not Spiel.kamera.flug_fertig():if not await a.warte(.05):Spiel.in_gespraech=false;return 0
 	Spiel.in_gespraech=false;h().leiste=0.0;s().fest(false);Spiel.kamera.frei();return 1 if recht else 2
-func _k6_strand(k:Node3D,falle:bool)->int:
+func _k6_strand(k:Node3D,falle:bool,tietje:bool)->int:
 	if not await a.zeitsprung(23.6,"23:36 Uhr, am Strand",b(-352,236),PI*.5):return 0
 	_sturm_an();var l:=[];var viele:=2 if falle else (5 if Folgen.hat("harms_gewarnt") else 4)
 	for x in [["Security_Male_01",-394,259],["Construction_Male_07",-405,258],["Male_Adult_09",-398,269],["Construction_Male_03",-388,265],["Security_Female_01",-410,266]].slice(0,viele):l.append(a.gegner(x[0],x[1],x[2],-1.57,"schlaeger",64.0))
@@ -279,7 +283,7 @@ func _k6_strand(k:Node3D,falle:bool)->int:
 		k.set_meta("an",false);Ton.spiele("klotz",-4.0)
 	Ton.musik("spannung");var ha:=a.person("Dr. Harms",Vector3(-331.0,3.1,343.0),PI,"nervoes");ha.fest_y=3.1
 	if not await a.sprich("Harms ist auf die Seebrücke gelaufen. Da geht es nicht weiter",ha,[["Dr. Harms","Reents. Bleiben Sie stehen. Ich bin Beamter."],[ICH,"Sie sind am Ende. Wörtlich. Dahinter kommt Dänemark."],["Dr. Harms","Zwei Fischer, Reents. Zwei! Dafür elf Jahre Ordnung! Wissen Sie, wie viele Straßenlaternen diese Stadt mir verdankt?"],[ICH,"Eine zu viel."]]):return 0
-	var w:=await a.wahl("Dr. Harms schaut ins Wasser. Dann zu dir.",["Tietje wartet am Strand. Gehen wir","Es sind vierzig Meilen. Viel Spaß","Was ist Ihnen mein Schweigen wert?"]);if w<0:return 0
+	var w:=await a.wahl("Dr. Harms schaut ins Wasser. Dann zu dir.",["Tietje wartet am Strand. Gehen wir" if tietje else "Wir gehen jetzt zu Tietje. Zu Fuß. Durch den Regen","Es sind vierzig Meilen. Viel Spaß","Was ist Ihnen mein Schweigen wert?"]);if w<0:return 0
 	match w:
 		0:Folgen.merke("harms_gefasst");Folgen.plus({"wache":2});if not await a.gespraech(ha,[["Dr. Harms","Ich verlange einen Anwalt."],[ICH,"Sie sind einer."],["Dr. Harms","… Dann verlange ich einen besseren."]]):return 0
 		1:
@@ -299,7 +303,7 @@ func _wahltag(turm:bool,jonte:bool,tietje:bool)->int:
 	for i in 10:var w:=-1.0+i*.22;volk.append(statist(b(-4.0+sin(w)*(6.5+(i%3)),-9.6+cos(w)*(6.5+(i%3))),w,["hoeren1","warten","stehen1","hoeren2"][i%4]))
 	var ik:=a.person("Inken Sörgel",b(-4.0,-9.6),PI,"notiz");var harms_text:="Und Dr. Harms sitzt auf der Wache und diktiert Beschwerden." if gefasst else ("Dr. Harms wurde zuletzt gesehen, wie er sehr entschlossen nach Dänemark ruderte." if Folgen.hat("harms_weg") else "Dr. Harms lässt grüßen. Er sagt, er sei die ganze Nacht zu Hause gewesen. Mit nassen Schuhen.")
 	if Folgen.hat("harms_weg") and sieger=="Dr. Harms":sieger="Bürodiener Pohl";Folgen.merke("bm_harms",false);Folgen.merke("bm_pohl")
-	var pr:=p if not harms_vorn or Folgen.hat("kand_harms") else 100-p
+	var pr:=maxi(p,100-p)
 	var z:=[["Inken Sörgel","Haversund! Die „Nordstern“ "+("liegt am Kai. Dreißig Leute, alle nass, alle da!" if Folgen.hat("schiff_gerettet") else "liegt auf den Steinen. Alle dreißig sind an Land. Die Akten nicht.")],["Inken Sörgel",harms_text]]
 	if Folgen.hat("jonte_feuer"):z.insert(1,["Inken Sörgel","Angezündet hat das Feuer Jonte Reents. 212 Stufen. Oben hat er sich hingesetzt und bis sechs gezählt. Die ganze Nacht."])
 	z.append(["Inken Sörgel",{"Bürodiener Pohl":"Und jetzt die Wahl. Gewonnen hat mit %d Prozent: Dr. Harms. Er ist leider verhindert. Nach Paragraf neun übernimmt der dienstälteste Angestellte. Das ist … Herr Pohl?"%maxi(pr,51),"Dr. Harms":"Und jetzt die Wahl. Mit %d Prozent gewinnt … Dr. Harms. Er hält Kurs. Wohin, hat er nicht gesagt."%maxi(pr,51),"Mika Reents":"Und jetzt die Wahl. Mit %d Prozent gewinnt der Name mit dem Bleistift. Mika. Du musst jetzt etwas sagen."%maxi(pr,51)}.get(sieger,"Und jetzt die Wahl. Mit %d Prozent gewinnt: %s!"%[maxi(pr,51),sieger])])

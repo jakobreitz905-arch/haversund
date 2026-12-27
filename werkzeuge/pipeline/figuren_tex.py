@@ -7,8 +7,10 @@ import os,sys,glob
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
-R='/home/user/lager/rocketbox/avatare/';Z='/home/user/spiel/figuren/tex/';SCHRIFT='/home/user/spiel/schrift/BarlowCondensed-SemiBold.ttf'
+SPIEL=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));R=os.environ.get('AVATARE','/home/user/lager/rocketbox/avatare/');Z=SPIEL+'/figuren/tex/';SCHRIFT=SPIEL+'/schrift/BarlowCondensed-SemiBold.ttf'
 HAUPT={'Female_Adult_04','Male_Adult_20','Female_Adult_07','Male_Adult_04','Gardener_Male_01','Male_Adult_05','Female_Adult_09','Female_Adult_14','Male_Adult_03','Business_Male_04','Police_Male_03','Pilot_Male_03','Police_Female_02'}
+# Rollen mit Gespraechen und haeufige Gegner: Gesicht in doppelter Aufloesung
+NAH={'Male_Adult_08','Business_Female_02','Business_Male_02','Business_Male_06','Female_Adult_13','Female_Adult_03','Female_Adult_12','Construction_Female_01','Construction_Male_06','Construction_Male_08','Construction_Male_03','Construction_Male_07','Male_Adult_09','Male_Adult_11','Male_Adult_02','Security_Male_01','Security_Female_01','Delivery_Male_01','Male_Adult_10','Male_Adult_13','Female_Adult_11','Sports_Female_02','Business_Female_04','Male_Adult_01','Male_Adult_12','Female_Adult_01','Female_Adult_05','Female_Adult_08','Male_Adult_07','Male_Adult_14','Pilot_Male_01'}
 TEIL={'body':'koerper','head':'kopf','opacity':'haar','helmet':'helm','tools':'werkzeug','equipment':'ausruestung','equpiment':'ausruestung','hat':'hut','glasses':'brille'}
 IMPORT='''[remap]
 
@@ -146,7 +148,7 @@ def neu_motive(name,b):
     if name=='Pilot_Male_01':auflage(b,(918,2018),164,60,lambda z,w,h:(z.rounded_rectangle([0,0,w,h],int(h*.15),fill=(206,214,226)),schrift(z,w*.5,h*.5,h*.36,w*.84,'FÄHRLINIE HAVERSUND',(34,52,84))))
     return b
 def mach(name):
-    o=R+name+'/';k=[f for f in os.listdir(o) if '_body_color' in f and f.endswith('.tga')];k.sort();kz=k[0].split('_')[0];h=name in HAUPT;aus=[]
+    o=R+name+'/';k=[f for f in os.listdir(o) if '_body_color' in f and f.endswith('.tga')] or [f for f in os.listdir(o) if '_head_color' in f];k.sort();kz=k[0].split('_')[0];h=name in HAUPT;aus=[]
     def suche(teil,art):
         for n in (f'{kz}_{teil}_{art}.tga',f'{kz}_{teil}_{art}_a.tga',f'{kz}_{teil}_{art}_blue.tga'):
             if os.path.exists(o+n):return o+n
@@ -154,7 +156,7 @@ def mach(name):
     for te,zi in TEIL.items():
         f=suche(te,'color')
         if not f:continue
-        haar=te in('opacity','glasses');gf={'koerper':1024,'kopf':1024 if h else 512,'haar':512}.get(zi,512);b=lade(f,2048 if (name.startswith('Police') and te in('body','head')) or (name=='Police_Female_02' and te=='hat') or (te=='body' and (name in('Male_Adult_09','Female_Adult_08','Male_Adult_06') or name in NEU)) else gf,'RGBA' if haar else 'RGB')
+        haar=te in('opacity','glasses');gf={'koerper':1024,'kopf':1024 if h or name in NAH else 512,'haar':512}.get(zi,512);b=lade(f,2048 if (name.startswith('Police') and te in('body','head')) or (name=='Police_Female_02' and te=='hat') or (te=='body' and (name in('Male_Adult_09','Female_Adult_08','Male_Adult_06') or name in NEU)) else gf,'RGBA' if haar else 'RGB')
         if name=='Police_Male_03' and te=='body':
             schild(b,(1023,443),246,78,180,3);schild(b,(1251.7,1157.4),74,21,8,1.4);b=blau(b)
             for x in(289.8,1761.8):auflage(b,(x,1046.5),124,150,aermel)
@@ -175,7 +177,7 @@ def mach(name):
         if te=='body':b=neu_motive(name,b)
         if b.width!=gf:b=b.resize((gf,gf),Image.LANCZOS)
         p=f'{Z}{name}_{zi}_f.webp';b.save(p,quality=88,method=4);aus.append(p)
-        n=suche(te,'normal');s=suche(te,'specular');gn={'koerper':1024 if h else 512,'kopf':512 if h else 256}.get(zi,256)
+        n=suche(te,'normal');s=suche(te,'specular');gn={'koerper':1024 if h else 512,'kopf':512 if h or name in NAH else 256}.get(zi,256)
         if n and zi!='haar':
             q=np.asarray(lade(n,gn)).copy();g=np.asarray(lade(s,gn,'L'),np.float32) if s else np.full((gn,gn),40.);q[...,2]=np.clip(g*2.2,0,255);p=f'{Z}{name}_{zi}_n.webp';Image.fromarray(q).save(p,quality=90,method=4);aus.append(p)
     for p in aus:

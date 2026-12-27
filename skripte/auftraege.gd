@@ -122,7 +122,7 @@ func person(n:String,ort:Vector3,blick:float,anim:="stehen1",innen:=false)->Pass
 		for x in rest:if is_instance_valid(x) and x is Passant and x.name_anzeige==n:a=x;rest.erase(x);break
 	Spiel.leute.sperre(n)
 	if a==null:
-		a=Passant.neu(_modell(n) if _modell(n)!="" else "Male_Adult_08");Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
+		a=Passant.neu(_modell(n) if _modell(n)!="" else "Male_Adult_08");Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.rolle="rolle";a.name_anzeige=n;a.fig.ergraue(n);a.unverletzlich=true;a.ansprechbar=false;a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,0.0,1.0,randf())
 	elif a.global_position.distance_to(ort)>9.0:a.setze(ort,blick);a.fest_y=ort.y if innen else -999.0;a.fig.spiele(anim,.2)
 	a.t=Passant.T.ROLLE;a.ruhe=anim;a.pfad=[];rollen[n]=a;if not a in dinge:dinge.append(a)
 	return a

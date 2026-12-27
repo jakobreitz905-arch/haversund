@@ -8,7 +8,8 @@ func lauf()->void:
 	var n:=a.size()-4;var mitte:=Vector3(0,w.boden_y(0,-52),-52);c.fov=float(OS.get_environment("FOV")) if OS.get_environment("FOV")!="" else 40.0
 	var figs:=[];var abst:=float(OS.get_environment("ABST")) if OS.get_environment("ABST")!="" else .95
 	for i in n:
-		var t:=a[4+i].split(":");var f:=Figur.neu(t[0]);add_child(f);var x:=(i-(n-1)*.5)*abst;f.global_position=Vector3(mitte.x+x,w.boden_y(x,mitte.z),mitte.z);f.rotation.y=PI+(float(t[3]) if t.size()>3 else .35);f.fern=1.0
+		var t:=a[4+i].split(":");var f:=Figur.neu(t[0].get_slice("@",0));add_child(f);if "@" in t[0]:f.ergraue(t[0].get_slice("@",1))
+		var x:=(i-(n-1)*.5)*abst;f.global_position=Vector3(mitte.x+x,w.boden_y(x,mitte.z),mitte.z);f.rotation.y=PI+(float(t[3]) if t.size()>3 else .35);f.fern=1.0
 		f.spiele(t[1],0.0,1.0,float(t[2]));f.ap.advance(0.0);f.set_process(false);f.netz.set_instance_shader_parameter("raumlicht",Vector4.ZERO);figs.append(f)
 	var bh:=float(OS.get_environment("BLICK")) if OS.get_environment("BLICK")!="" else .92
 	c.global_position=mitte+Vector3(0,bh+.3 if bh<1.4 else bh,maxf(n*abst*.78,2.6));c.look_at(mitte+Vector3(0,bh,0));w.lampen_neu(c.global_position);get_viewport().disable_3d=false

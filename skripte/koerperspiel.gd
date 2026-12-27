@@ -113,7 +113,7 @@ func _process_modification_with_delta(dt:float)->void:
 	if _ho>0.0:
 		_drehe_global(s,iw,Quaternion(Vector3.RIGHT,-.20*_ho));_drehe_global(s,i1,Quaternion(Vector3.RIGHT,-.30*_ho));_drehe_global(s,i2,Quaternion(Vector3.RIGHT,-.22*_ho));_drehe_global(s,ik,Quaternion(Vector3.RIGHT,.58*_ho))
 	_fed_v+=(-_fed*270.0-_fed_v*23.0)*dt;_fed=clampf(_fed+_fed_v*dt,-.34,.04)
-	if _fm>.01 or fuss_menge>.01 or absf(_fed)>.002 or _ho>.01:_fuesse(s,dt)
+	if f.fern<40.0 and (_fm>.01 or fuss_menge>.01 or absf(_fed)>.002 or _ho>.01):_fuesse(s,dt)
 	if ziel_menge>.02 and ziel_ri!=Vector3.ZERO:
 		var soll:Vector3=(s.global_basis.inverse()*ziel_ri).normalized()
 		for k in 2:
