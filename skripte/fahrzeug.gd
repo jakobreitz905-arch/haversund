@@ -35,7 +35,7 @@ var mitfahrer:Array[Figur]=[]
 func _rad_z()->float:return float((d.sitz as Array)[2])+(.79 if float(d.h)>1.8 else .52)
 ## Platz einer Figur im Auto (0 Fahrer, 1 Beifahrer, 2 und 3 hinten): Arme erreichen das Lenkrad, der Kopf bleibt unter dem Dach
 func platz(f:Figur,i:=0)->Vector3:
-	var kopf:=1.15 if f.frau else 1.21;var z:=_rad_z()-.37 if i<2 else float((d.sitz as Array)[2])-.82
+	var kopf:=1.15 if f.frau else 1.21;var z:=_rad_z()-.345 if i<2 else float((d.sitz as Array)[2])-.82
 	return Vector3(-.38 if i%2==0 else .38,minf(.06,float(d.h)-.245-kopf),-z)
 func sitz()->Transform3D:
 	var t:=get_global_transform_interpolated() if Engine.is_in_physics_frame()==false else global_transform
@@ -105,13 +105,14 @@ func _brennen(dt:float)->void:
 		_brand=5.0;Ton.spiele3d("krach",global_position,-6.0,.6,60.0)
 		for x in [-.3,.3]:var f:=Szenen.flamme(.8);add_child(f);f.position=Vector3(x,.92,-float(d.L)*.36);_flammen.append(f)
 		if fahrer is Spieler:Spiel.hud.hinweis("Der Wagen brennt! {aktion} zum Aussteigen!",3.5)
-		if insasse:Spiel.verkehr.raus(self,true)
+		if insasse and not has_meta("auftrag"):Spiel.verkehr.raus(self,true)
 		Spiel.leute.schreck(global_position,14.0)
+	if has_meta("auftrag"):return   # Was mit Autos der Auftraege geschieht, bestimmt die Geschichte
 	_brand-=dt
 	if _brand<=0.0:_verpuffen()
 var _aus_t:=0.0
 func _verpuffen()->void:
-	ausgebrannt=true;_aus_t=_t+25.0;_flammen_weg();var o:=global_position+Vector3.UP*.7
+	ausgebrannt=true;_aus_t=_t+25.0;remove_meta("fest");var selbst:Node=fahrer;_flammen_weg();var o:=global_position+Vector3.UP*.7
 	if fahrer is Spieler:var s:=fahrer as Spieler;s.aussteigen(true);s.schaden(70.0,self,"explosion",o)
 	Ton.spiele3d("donner",o,6.0,1.5,200.0);Ton.spiele3d("krach",o,4.0,.55,160.0);Wirkung.explosion(o);Spiel.laerm.emit(o,60.0,self);frei=true;freeze=false;sleeping=false;verkehr={}
 	apply_central_impulse(Vector3.UP*mass*5.2);apply_torque_impulse(Vector3(randf_range(-1,1),0,randf_range(-1,1))*mass*1.6)
@@ -119,6 +120,7 @@ func _verpuffen()->void:
 	for i in 4:platt[i]=true;beule(global_transform*Vector3((-1.0 if i%2==0 else 1.0)*float(d.W),.7,(-1.0 if i<2 else 1.0)*float(d.L)*.4),.3)
 	for g:String in ["leute","gegner","spieler"]:
 		for m in get_tree().get_nodes_in_group(g):
+			if m==selbst:continue
 			var e:float=(m as Node3D).global_position.distance_to(o);if e<6.5 and m.has_method("schaden"):m.schaden(95.0*(1.0-e/6.5)+8.0,self,"explosion",o)
 	for a in Spiel.verkehr.autos:
 		if a==self or not is_instance_valid(a):continue

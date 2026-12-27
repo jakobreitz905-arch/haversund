@@ -59,7 +59,9 @@ func _physics_process(dt:float)->void:
 	if t==T.STEHT:return
 	if t==T.FLIEHT:
 		_flucht-=dt
-		if _flucht<=0.0 and pfad.is_empty():t=T.WEG;Spiel.leute.neuer_weg(self)
+		if _flucht<=0.0:
+			t=T.WEG;if pfad.is_empty():Spiel.leute.neuer_weg(self)
+		elif pfad.is_empty() or pi>=pfad.size():Spiel.leute.fluchtweg(self,_vor);t=T.FLIEHT
 	if pfad.is_empty() or pi>=pfad.size():
 		if v>0.0:
 			v=0.0;pfad=[];fig.spiele(ruhe,.3);angekommen.emit()
@@ -144,14 +146,16 @@ func gaffe(ort:Vector3,ruft:bool)->void:
 	else:ruhe=["nervoes","umsehen"][randi()%2]
 	_warte=dauer;schau(ort);if ruft:Spiel.ruf(self,["Das kommt in den Boten!","Ich halt das mal fest.","Soll ich die Wache rufen? Nein? Gut.","Zehn Taler auf den Rucksack!","Nicht vor meiner Haustür!"][randi()%5] if randf()<.7 else "Oha.",2.8)
 	await get_tree().create_timer(dauer,false).timeout
-	_gafft=false;if ko or t==T.FLIEHT:return
+	_gafft=false
+	if not filmt:ruhe=alt
+	if ko or t==T.FLIEHT:return
 	if filmt and halt=="film":lass()
-	elif not filmt:ruhe=alt
+var _vor:=Vector3.ZERO
 func fliehe(vor:Vector3)->void:
 	if ko or unverletzlich or t==T.ROLLE:return
 	_aufbrechen();lass()
 	if t!=T.FLIEHT and randf()<.4:Ton.stimme(self,"schreck")
-	t=T.FLIEHT;_flucht=randf_range(7.0,12.0);_warte=0.0;_halt=0.0;Spiel.leute.fluchtweg(self,vor)
+	t=T.FLIEHT;_flucht=randf_range(7.0,12.0);_warte=0.0;_halt=0.0;_vor=vor;Spiel.leute.fluchtweg(self,vor);t=T.FLIEHT   # geh() stellt auf normales Gehen um
 func schaden(m:float,durch:Node3D,art:="schlag",_ort:=Vector3.ZERO)->void:
 	if ko or unverletzlich:return
 	_aufbrechen();leben-=m;fig.blitz();var s:=durch is Spieler or (durch is Fahrzeug and (durch as Fahrzeug).fahrer is Spieler)

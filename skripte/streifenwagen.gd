@@ -20,7 +20,9 @@ func _schiessen(dt:float,s:Spieler,d:float)->void:
 static func neu(a:Fahrzeug,m:="jagd")->Streifenwagen:
 	var s:=Streifenwagen.new();s.auto=a;s.modus=m;a.add_child(s);a.befreien();a.fahrer=null;a.verkehr={"ki":true};return s
 func _physics_process(dt:float)->void:
-	if not is_instance_valid(auto) or auto.leben<=0.0 or auto.gehoert_spieler:queue_free();return
+	if not is_instance_valid(auto) or auto.leben<=0.0 or auto.gehoert_spieler:
+		if is_instance_valid(auto) and not auto.has_meta("auftrag"):auto.remove_meta("fest")   # Wracks raeumt der Verkehr weg, sobald niemand hinsieht
+		queue_free();return
 	auto.verkehr={"ki":true};auto.frei=true;_t-=dt;var p:=auto.global_position;var vor:=-auto.global_basis.z;var v:=auto.linear_velocity.dot(vor);var zp:=ziel_ort
 	if modus=="jagd" and ziel and is_instance_valid(ziel):zp=ziel.global_position
 	if zp==Vector3.INF or ruhe>0.0:ruhe-=dt;auto.steuern(-.6 if v>.5 else 0.0,0.0,v<2.0);return

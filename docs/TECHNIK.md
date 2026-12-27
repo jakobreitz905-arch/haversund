@@ -28,13 +28,17 @@ Die wichtigsten Skripte:
 | `welt.gd` | lädt Stadtteile, Räume und Lampen rund um den Spieler |
 | `zeit.gd` | Uhr, Sonne, Wetter |
 | `auftraege.gd`, `geschichte.gd` | Bausteine für Aufträge und die acht Aufträge selbst |
-| `gegner.gd`, `streifenwagen.gd` | Gegner und Stadtwache |
-| `passanten.gd`, `verkehr.gd`, `bahn.gd` | Leben in der Stadt |
+| `gegner.gd` | Gegner und Stadtwache zu Fuß |
+| `passanten.gd`, `bahn.gd` | Leben in der Stadt |
 | `szenen.gd`, `gerede.gd` | feste Straßenszenen und Gespräche der Passanten |
 | `ereignisse.gd` | zufällige Ereignisse in der Nähe |
 | `neben.gd`, `nebenakte.gd` | Auftraggeber und Ablauf der 14 Nebenaufträge |
 | `radler.gd`, `fahrrad.gd` | Radfahrer im Verkehr und das eigene Fahrrad |
 | `tier.gd`, `fauna.gd` | Tiere und Vögel |
+| `rucksack.gd`, `ablage.gd` | Vorräte der Spielfigur; Spielstände absturzsicher schreiben und lesen |
+| `grenze.gd` | Umkehr am Kartenrand |
+| `fahrzeug.gd`, `verkehr.gd`, `streifenwagen.gd` | Fahrphysik, Insassen, Schäden und Feuer; Verkehr; Fahrer-KI der Wache |
+| `ton.gd`, `sprache.gd` | Klang, Raumhall, Musik; Untertitel in Sprechsilben zerlegen |
 | `gras.gd` | Rasen aus einzelnen Halmen rund um die Kamera, gelesen aus `stadt/rasen.res` |
 | `geheimnisse.gd` | Flaschenposten, Läden, Botengänge |
 | `hud.gd`, `menue.gd` | Anzeigen und Menüs |
@@ -86,9 +90,21 @@ werkzeuge/skripte/packen.sh <eingang.zip> <ziel.zip>   # dichter packen, falls d
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
-Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand`
+Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd`
 
 `neben` spielt alle 14 Nebenaufträge durch (`NEBEN="rennen,post"` wählt einzelne aus), `ereignisse_ganz` alle zehn Ereignisse.
+
+Kleine Regelwerke lassen sich ohne die Stadt in Sekunden prüfen:
+
+```bash
+godot --headless --path . res://test/skript.tscn -- test/ablage.gd      # ebenso test/rucksack.gd und test/sprache.gd
+```
+
+**Spielstände:** `ablage.gd` schreibt erst eine Zwischendatei (`.neu`), behält den letzten guten Stand als Sicherung (`.alt`) und vermerkt eine Version. Ändert sich der Aufbau, `VERSION` hochzählen und in `_heben` einen Schritt ergänzen, sonst passen alte Stände nicht mehr.
+
+**Haltung messen:** Das Skelett liefert beim Auslesen die Pose vor den Korrekturen aus `koerperspiel.gd`. Wer Hände prüft, misst am Knochenhalter (`fig.hand("L").get_parent()`).
+
+**Auftragsautos** tragen das Merkmal `auftrag`: Sie explodieren nicht, und ihre Fahrer steigen nicht von selbst aus.
 
 **Selbstprüfung der Stadt:** Beim Bauen meldet das Programm Löcher im Boden, schwebende Gegenstände und ungültige Ecken. Erst wenn dort „alle Ecken gueltig“ steht, ist die Stadt in Ordnung.
 
@@ -100,7 +116,7 @@ Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speich
 
 | Datei | Inhalt |
 |---|---|
-| `spielstand.json` | Spielstand |
+| `spielstand.json` | Spielstand, daneben `.alt` als Sicherung |
 | `einstellungen.cfg` | Einstellungen |
 | `leistungstest.txt` | Ergebnis des letzten Leistungstests |
 | `startwache.cfg` | merkt sich fehlgeschlagene Starts |

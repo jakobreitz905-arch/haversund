@@ -143,7 +143,7 @@ func _panne()->bool:
 	if best<0:return false
 	var k:=_tok;var v:=Spiel.verkehr;var q0:=Verkehr.punkt(n.spuren[best].p,bs)
 	for b in v.autos:if is_instance_valid(b) and b.global_position.distance_to(q0)<9.0:return false
-	var a:=Fahrzeug.neu(["klein","kombi","limousine"][randi()%3]);v.add_child(a);v.autos.append(a);dinge.append(a);a.set_meta("fest",true);a.set_meta("zu",true);v.setze_auf_spur(a,best,bs);a.verkehr["eile"]=0.0;a.verkehr["v"]=0.0;var h:=a.global_basis.z;var re:=a.global_basis.x
+	var a:=Fahrzeug.neu(["klein","kombi","limousine"][randi()%3]);v.add_child(a);v.autos.append(a);dinge.append(a);a.set_meta("fest",true);a.set_meta("auftrag",true);a.set_meta("zu",true);v.setze_auf_spur(a,best,bs);a.verkehr["eile"]=0.0;a.verkehr["v"]=0.0;var h:=a.global_basis.z;var re:=a.global_basis.x
 	var m:=_figur("",a.global_position+re*1.75-h*1.2,Szenen.blick(a.global_position+re*1.75-h*1.2,a.global_position-h*2.0),"denken");var rt:=[0.0];var rl:=_rufer(m,["Entschuldigung? Könntest du kurz schieben? Er springt nur im Rollen an.","Er hat gestern noch gefahren. Bergab.","Bitte! Hinter mir hupt schon mein Schwager."]);ziel=[{"node":a,"farbe":FARBE,"text":"Panne"}]
 	var je:=func(t:float)->bool:
 		rt[0]-=_dt;if rt[0]<0.0:rt[0]=.5;Wirkung.rauch(a.global_position-a.global_basis.z*1.6+Vector3.UP*.95)
@@ -260,7 +260,7 @@ func _notarzt()->bool:
 		var vorg:=[];for x in n.spuren.size():if (n.spuren[x].folge as Array).has(r[0]) and n.spuren[x].a!=n.spuren[r[0]].b:vorg.append(x)
 		if vorg.is_empty() or L>190.0:break
 		r.push_front(vorg[randi()%vorg.size()]);L+=n.spuren[r[0]].l
-	var a:=Fahrzeug.neu("rettung");v.add_child(a);v.autos.append(a);dinge.append(a);a.set_meta("fest",true);a.set_meta("zu",true);v.setze_auf_spur(a,r[0],minf(4.0,zs));a.verkehr["route"]=r.slice(2);a.verkehr["eile"]=2.1;if r.size()>1:a.verkehr["naechste"]=r[1]
+	var a:=Fahrzeug.neu("rettung");v.add_child(a);v.autos.append(a);dinge.append(a);a.set_meta("fest",true);a.set_meta("auftrag",true);a.set_meta("zu",true);v.setze_auf_spur(a,r[0],minf(4.0,zs));a.verkehr["route"]=r.slice(2);a.verkehr["eile"]=2.1;if r.size()>1:a.verkehr["naechste"]=r[1]
 	a.sirene_an(true);v._fahrer(a,"Medical_Male_02");t=0.0
 	while true:
 		await takt;t+=_dt
@@ -298,7 +298,7 @@ func _jagd()->bool:
 		r.append(f[randi()%f.size()])
 	var k:=_tok;var au:Array=[]
 	for i in 2:
-		var a:=Fahrzeug.neu(["limousine","wache"][i],3 if i==0 else -1);v.add_child(a);v.autos.append(a);dinge.append(a);a.set_meta("fest",true);a.set_meta("zu",true);v.setze_auf_spur(a,r[0],24.0-i*17.0);a.verkehr["route"]=r.slice(2);a.verkehr["naechste"]=r[1];a.verkehr["eile"]=2.35;v._fahrer(a,"Male_Adult_08" if i==0 else "Police_Male_03");au.append(a)
+		var a:=Fahrzeug.neu(["limousine","wache"][i],3 if i==0 else -1);v.add_child(a);v.autos.append(a);dinge.append(a);a.set_meta("fest",true);a.set_meta("auftrag",true);a.set_meta("zu",true);v.setze_auf_spur(a,r[0],24.0-i*17.0);a.verkehr["route"]=r.slice(2);a.verkehr["naechste"]=r[1];a.verkehr["eile"]=2.35;v._fahrer(a,"Male_Adult_08" if i==0 else "Police_Male_03");au.append(a)
 	au[1].sirene_an(true);var t:=0.0;var da:=false;var alt:=999.0
 	while t<48.0:
 		await takt;t+=_dt

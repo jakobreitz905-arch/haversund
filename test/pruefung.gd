@@ -590,7 +590,7 @@ func t_stimmung()->void:
 	for i in 3:var a:=Passant.neu(Spiel.leute.modelle[i]);Spiel.leute.add_child(a);Spiel.leute.leute.append(a);a.setze(Spiel.boden(-3.0+i*3.0,50.0),0.0);a.rolle="passant";a.geh([a.global_position,Spiel.boden(-3.0+i*3.0,20.0)]);l.append(a)
 	await w(.4);Spiel.leute.gaffen(s.global_position);await w(1.5);var still:=l.filter(func(a:Passant)->bool:return a._gafft and a.v<.1).size();ok(still==3,"Schaulustige bleiben stehen: %d von 3"%still);await w(10.5);var los:=l.filter(func(a:Passant)->bool:return not a._gafft and a.halt!="film").size();ok(los==3,"und gehen danach weiter: %d"%los)
 	Spiel.leute.gaffen(s.global_position);await w(.5);for a in l:a.fliehe(s.global_position)
-	await w(1.0);ok(l.all(func(a:Passant)->bool:return a.v>1.0),"Bei Gefahr rennen Schaulustige sofort los")
+	await w(2.0);ok(l.all(func(a:Passant)->bool:return a.t==Passant.T.FLIEHT and a.v>2.2),"Bei Gefahr rennen Schaulustige sofort los")
 	Spiel.leute.alle_weg();Zeit.setze(6.0,.3,.4,0.0);var k0:=Zeit.umgebung.adjustment_saturation;Zeit.nebel=1.0;Zeit.ziel_nebel=1.0;Zeit.aktualisiere();ok(Zeit.umgebung.adjustment_saturation<k0-.05,"Seenebel daempft die Farben");Zeit.setze(12.0);ok(Zeit.nebel==0.0,"Ein Zeitsprung loest den Nebel auf")
 	Einstellungen.wackeln=0.0;druck("vor");druck("rennen");await w(1.0);var r0:=absf(Spiel.kamera.c.global_rotation.z);alle_los();Einstellungen.wackeln=1.0;ok(r0<.001,"Kamerawackeln aus: Bild bleibt ruhig (%.4f)"%r0)
 	Spiel.leute.aus=false;Spiel.fahndung_aus=false
@@ -600,7 +600,7 @@ func _wagen(art:String,o:Vector3,w_:=0.0)->Fahrzeug:
 func t_schaden()->void:
 	var s:=Spiel.spieler;Spiel.leute.aus=true;Spiel.leute.alle_weg();Spiel.verkehr.aus=true;Spiel.verkehr.neu_ordnen();Spiel.fahndung_aus=true;var o:=Spiel.boden(20,-30);s.versetze(o+Vector3(0,.1,9),0.0);await w(.6)
 	for art in ["kombi","klein","limousine","wache","lieferwagen"]:
-		var f:=_wagen(art,o);Spiel.verkehr._fahrer(f);f.starr();f.insasse.fern=2.0;await w(1.0);var sk:=f.insasse.sk;var inv:=f.global_transform.affine_inverse();var hand:=inv*(sk.global_transform*sk.get_bone_global_pose(sk.find_bone("Bip01 L Hand")).origin);var kopf:=inv*(sk.global_transform*sk.get_bone_global_pose(sk.find_bone("Bip01 Head")).origin)
+		var f:=_wagen(art,o);Spiel.verkehr._fahrer(f);f.starr();f.insasse.fern=2.0;f.insasse.hand("L");await w(1.0);var sk:=f.insasse.sk;var inv:=f.global_transform.affine_inverse();var hand:=inv*(f.insasse.hand("L").get_parent() as Node3D).global_position;var kopf:=inv*(sk.global_transform*sk.get_bone_global_pose(sk.find_bone("Bip01 Head")).origin)   # die Hand am Knochenhalter messen: Das Skelett selbst liefert die Haltung vor der Korrektur
 		ok(hand.distance_to(f.lenkrad(-1.0))<.09 and kopf.y+.17<float(f.d.h)-.03 and kopf.y>.95,"%s: Hand %.2f m vom Lenkrad, Kopf bis %.2f unter Dach %.2f"%[art,hand.distance_to(f.lenkrad(-1.0)),kopf.y+.17,f.d.h]);Spiel.verkehr.autos.erase(f);f.queue_free();await w(.2)
 	var a:=_wagen("kombi",o+Vector3(0,0,0));var b:=_wagen("klein",o+Vector3(0,0,-14),PI*.5);await w(.8);a.remove_meta("fest");b.remove_meta("fest");Spiel.verkehr._fahrer(b);s.einsteigen(a);await w(.3);a.linear_velocity=Vector3(0,0,-16);druck("gas");await w(1.3);alle_los();await w(1.0)
 	ok(a.beulen.size()>0 and b.beulen.size()>0 and a.leben<99.0 and b.leben<99.0 and s.auto==a,"Zusammenstoss: %d und %d Beulen, Zustand %.0f und %.0f"%[a.beulen.size(),b.beulen.size(),a.leben,b.leben]);ok(b.insasse==null,"Der andere Fahrer steigt aus und schimpft")
@@ -620,13 +620,14 @@ func t_autoschuss()->void:
 	Spiel.leute.aus=false;Spiel.verkehr.aus=false;Spiel.fahndung_aus=false
 func t_jagd()->void:
 	var s:=Spiel.spieler;Spiel.fahndung_aus=false;Zeit.setze(12.0);s.versetze(Spiel.boden(240,-20)+Vector3.UP*.1,0.0);await w(1.5);var a:=_wagen("limousine",s.global_position+Vector3(3,0,0));a.remove_meta("fest");await w(.5);s.einsteigen(a);s._auto_richten();await w(.4);Spiel.fahndung_setzen(4);var nah:=0;var sperre:=0;var l0:=a.leben;var t0:=0.0
-	Einstellungen.schwer=1;var weg:=0.0
+	Einstellungen.schwer=1;var weg:=0.0;var fest:=0.0
 	while t0<55.0 and Spiel.laeuft and s.auto==a:
 		# einfacher Fluchtfahrer: folgt der naechsten Spur
 		var e:=Spiel.netz.naechste_spur(a.global_position,-a.global_basis.z);var q:PackedVector3Array=Spiel.netz.spuren[e[0]].p;var L:=0.0;for i in range(1,q.size()):L+=q[i].distance_to(q[i-1])
 		var zi:=Verkehr.punkt(q,float(e[1])+9.0)
 		if float(e[1])+9.0>L and Spiel.netz.spuren[e[0]].folge.size()>0:zi=Spiel.netz.spuren[Spiel.netz.spuren[e[0]].folge[0]].p[1]
-		var lo:=a.global_transform.affine_inverse()*zi;var wi:=atan2(lo.x,-lo.z);druck("gas",a.linear_velocity.length()<15.0*clampf(1.2-absf(wi),.4,1.0));druck("links",wi<-.06);druck("rechts",wi>.06);var p0:=a.global_position;await w(.1);t0+=.1;weg+=p0.distance_to(a.global_position)
+		var lo:=a.global_transform.affine_inverse()*zi;var wi:=atan2(lo.x,-lo.z);fest=fest+.1 if a.linear_velocity.length()<1.2 else maxf(0.0,fest-.05);var rueck:=fest>1.4;if fest>3.2:fest=0.0
+		druck("bremse",rueck);druck("gas",not rueck and a.linear_velocity.length()<15.0*clampf(1.2-absf(wi),.4,1.0));druck("links",(wi<-.06)!=rueck);druck("rechts",(wi>.06)!=rueck);var p0:=a.global_position;await w(.1);t0+=.1;weg+=p0.distance_to(a.global_position)
 		var n:=0;for x in Spiel.streifen:if is_instance_valid(x) and x.auto.global_position.distance_to(a.global_position)<40.0:n+=1
 		nah=maxi(nah,n);sperre=maxi(sperre,Spiel.sperren.size())
 	alle_los();ok(weg>120.0 and nah>0,"Verfolgung ueber %.0f m: bis %d Wagen dicht dran, Sperren %d, Zustand %.0f -> %.0f, Leben %.0f"%[weg,nah,sperre,l0,a.leben if is_instance_valid(a) else -1.0,s.leben])

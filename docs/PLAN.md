@@ -1,6 +1,6 @@
 # Haversund: Plan und Stand
 
-Stand: 26. Dezember 2026, Version 0.2
+Stand: 27. Dezember 2026, Version 0.3 in Arbeit
 
 **Kurz gesagt:** ein eigenes 3D-Open-World-Actionspiel in einer nordischen Hafenstadt. Mika Reents kommt nach Hause, weil Onkel Jonte verschwunden ist. Der Leuchtturm ist dunkel, und jemand verdient daran.
 
@@ -30,6 +30,7 @@ Du hast mir erlaubt, alle Etappen am Stück zu bauen. Einen Zwischenstand hast d
 | 5 | Fahndung, Stadtwache, Autos, Verkehr | ja | offen |
 | 6 | Musik, Geräusche, Menüs, Feinschliff | ja | offen |
 | 7 | Lebendige Stadt, Straßenszenen, Nebenaufträge, Grafikstufe „Sehr hoch“ | ja | offen |
+| 8 | Rucksack, Kartenrand, Stimmung, Sprechstimmen, Autos mit Schäden und Verfolgungsjagden | ja | offen |
 
 ## Die Stadt
 
@@ -48,6 +49,17 @@ Rund 1 × 1 km: Altstadt mit Marktplatz, Hafen mit Kai und Mole, Frachthafen, St
 - Zehn Ereignisse, die zufällig in deiner Nähe passieren: Taschendieb, Autopanne, Tourist, Streit, Mensch über Bord, verlorene Geldbörse, entlaufener Hund, Notarzt, Verfolgungsjagd, Wettlauf
 - Ansehen: Wer hilft, wird freundlicher gegrüßt, und der „Haversunder Bote“ berichtet am nächsten Tag
 - Fahrräder an zwölf Ständern, frei benutzbar
+
+## Neu in Etappe 8
+
+- **Rucksack** (Taste I oder im Pausenmenü): Waffen wechseln, Kaffee, Fischbrötchen und Verbandszeug benutzen; Einkaufen im Fischladen und bei Herrn Quast
+- **Nahkampf:** früh gedrückte Schläge zählen, Treffer halten das Bild kurz an, Schaulustige bleiben stehen und filmen
+- **Autos:** Fahrer mit Händen am Lenkrad, Beifahrer, Beulen, Kratzer, gesprungene Scheiben, platte Reifen, Feuer und Explosion
+- **Verfolgungen:** aus dem Auto schießen (rechte Maustaste oder L halten); ab Stufe 3 rammt und schießt die Wache, ab Stufe 4 kommen Straßensperren. Während der Aufträge und auf „Leicht“ eine Stufe später
+- **Stimmung:** Tiefenunschärfe in Gesprächen, sattere Abende, Seenebel am Morgen, Hall je nach Ort, Kamera mit Körpergefühl
+- **Sprechstimmen:** Silben ohne echte Worte, passend zum Untertitel, jede Figur mit eigener Tonlage
+- **Kartenrand:** Wald statt kahler Hügel; wer zu weit geht oder schwimmt, kommt mit einem Spruch zurück
+- **Spielstand:** Sicherung schützt vor Datenverlust bei einem Absturz
 
 ## Die 14 Nebenaufträge
 
@@ -85,7 +97,7 @@ Rund 1 × 1 km: Altstadt mit Marktplatz, Hafen mit Kai und Mole, Frachthafen, St
 
 - Stadtname Haversund, Hauptfigur Mika Reents mit vier Aussehen zur Wahl
 - Ton der Geschichte: trockener norddeutscher Humor, kein Blut, Gegner gehen k. o.
-- keine Sprachaufnahmen, nur Untertitel
+- keine Sprachaufnahmen: Untertitel mit Sprechlauten
 - Geld heißt Taler, Kaffee heilt
 - Schwierigkeit Leicht, Normal oder Schwer, jederzeit umstellbar
 

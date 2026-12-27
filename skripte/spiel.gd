@@ -214,6 +214,13 @@ func _fahndung_takt(dt:float)->void:
 		for s in streifen:if is_instance_valid(s) and not s.has_meta("leer") and s.auto.leben>0.0:wagen+=1
 		if wagen<[0,1,1,2,3,3][fahndung] and p.z<240.0:_streife()
 		if aktiv<[0,1,3,4,6,8][fahndung] and spieler.z!=Spieler.Z.AUTO:_fusswache()
+## Der Streifenwagen verliert seinen Fahrer: Die Besatzung steigt aus und sucht zu Fuss weiter
+func streife_leeren(a:Fahrzeug)->void:
+	a.leeren()
+	for s in streifen:
+		if not is_instance_valid(s) or s.auto!=a or s.has_meta("leer"):continue
+		s.set_meta("leer",true);s.ruhe=999.0
+		if fahndung>0:for k in 2:_wache_rein(a.global_transform*Vector3(1.6 if k==0 else -1.6,0,.3),a.rotation.y)
 func _wache_rein(p:Vector3,blick:float)->Gegner:
 	var sp:=fahndung>=4 and randf()<.6;var g:=Gegner.neu("Police_Female_01" if sp else "Police_Male_03","spezial" if sp else "wache",110.0);welt.add_child(g);p.y=welt.boden_y(p.x,p.z)+.05;g.setze(p,blick);g.heim=Vector3.INF;g.letzte=letzter_ort;g.a=Gegner.A.KAMPF;g.sicht_t=1.0;g.treff=.34+.05*fahndung;wachen.append(g);return g
 func _fusswache()->void:
@@ -226,7 +233,7 @@ func _fusswache()->void:
 var sperren:Array[Fahrzeug]=[];var _sperre_t:=8.0
 func _sperre(dt:float)->void:
 	for i in range(sperren.size()-1,-1,-1):
-		var a:=sperren[i];if not is_instance_valid(a):sperren.remove_at(i);continue
+		var a:=sperren[i];if not is_instance_valid(a) or a.gehoert_spieler or a.ausgebrannt:sperren.remove_at(i);continue
 		if a.global_position.distance_to(spieler.global_position)>210.0 or (fahndung==0 and not verkehr._sichtbar(a.global_position)):sperren.remove_at(i);verkehr.autos.erase(a);Uebergang.entferne(a)
 	if fahndung<4 or auftraege.aktiv or spieler.auto==null or not sperren.is_empty():return
 	_sperre_t-=dt;var v:=spieler.auto.linear_velocity;if _sperre_t>0.0 or v.length()<9.0:return
@@ -238,6 +245,7 @@ func _sperre(dt:float)->void:
 			var r2:=(q[k+1]-q[k]).normalized();if absf(r2.dot(f))<.6:continue
 			bw=e.dot(f)/l;best=q[k];ri=r2
 	if best==Vector3.INF:return
+	for b in verkehr.autos:if is_instance_valid(b) and b.has_meta("fest") and b.global_position.distance_to(best)<12.0:return
 	_sperre_t=30.0;var re:=ri.cross(Vector3.UP)
 	for k in 2:
 		var o:=best+re*(k*-4.6+.4);o.y=welt.boden_y(o.x,o.z)+.15
@@ -256,7 +264,7 @@ func _streife()->void:
 	for b in verkehr.autos:if is_instance_valid(b) and b.global_position.distance_to(o)<9.0:return
 	var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(ri,Vector3.UP),o+Vector3.UP*.12);a.reset_physics_interpolation();a.v_max=33.0;a.kraft=6400.0;var s:=Streifenwagen.neu(a);s.ziel=spieler;s.tempo=15.0+fahndung*2.3;streifen.append(s);a.linear_velocity=ri*9.0;a.sirene_an(true);a.licht_an=true;verkehr._fahrer(a)
 func fahndung_leeren()->void:
-	for a in sperren:if is_instance_valid(a):verkehr.autos.erase(a);a.queue_free()
+	for a in sperren:if is_instance_valid(a) and not a.gehoert_spieler:verkehr.autos.erase(a);a.queue_free()
 	sperren.clear()
 	for g in wachen:if is_instance_valid(g) and not g.has_meta("fest"):g.queue_free()
 	for s in streifen:if is_instance_valid(s):verkehr.autos.erase(s.auto);s.auto.queue_free()

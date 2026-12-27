@@ -32,6 +32,7 @@ func fest(ja:bool)->void:
 		if z==Z.DECKUNG:_deck_ende()
 		if z==Z.RAD:absitzen()
 		if z!=Z.AUTO and z!=Z.KO:z=Z.FEST
+		if z==Z.AUTO and zielt:waffe_nehmen("faust");fig.koerper.hand_zeigt=Vector3.ZERO
 		zielt=false;_schlag_wunsch=0.0;kamera.zielen=false;velocity=Vector3(0,velocity.y,0)
 	elif z==Z.FEST:z=Z.FREI
 	folge_ziel=Vector3.INF

@@ -119,7 +119,7 @@ func ding(vorlage:String,ort:Vector3,dreh:=0.0,fest:=Vector3.ZERO)->Node3D:
 	if fest!=Vector3.ZERO:var b:=StaticBody3D.new();b.collision_layer=1;b.collision_mask=0;var c:=CollisionShape3D.new();var s:=BoxShape3D.new();s.size=fest;c.shape=s;c.position.y=fest.y*.5;b.add_child(c);m.add_child(b)
 	return m
 func auto(art:String,ort:Vector3,dreh:float,farbe:=-1)->Fahrzeug:
-	var f:=Fahrzeug.neu(art,farbe);Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_transform=Transform3D(Basis(Vector3.UP,dreh),ort+Vector3.UP*.15);f.reset_physics_interpolation();f.set_meta("fest",true);f.gestohlen=true;dinge.append(f);return f
+	var f:=Fahrzeug.neu(art,farbe);Spiel.verkehr.add_child(f);Spiel.verkehr.autos.append(f);f.global_transform=Transform3D(Basis(Vector3.UP,dreh),ort+Vector3.UP*.15);f.reset_physics_interpolation();f.set_meta("fest",true);f.set_meta("auftrag",true);f.gestohlen=true;dinge.append(f);return f
 # ---- Zeit ------------------------------------------------------------------
 func warte(z:float)->bool:
 	var k:=_tok;var t:=0.0

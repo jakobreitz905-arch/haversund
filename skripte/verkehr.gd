@@ -220,14 +220,16 @@ func unfall(a:Fahrzeug,rel:float)->void:
 	if rel<7.0:a.hupen();return
 	raus(a,rel>15.0,["Mein Auto! Das war mal gerade!","Wo hast du denn fahren gelernt? Auf dem Autoscooter?","Das bezahlst du! In Raten!","Rechts vor links! RECHTS! VOR! LINKS!","Der war fast abbezahlt!"].pick_random())
 func fahrer_ko(a:Fahrzeug)->void:
-	var war_fest:=a.has_meta("fest");raus(a,true);if war_fest:a.verkehr={}
+	if a.has_meta("auftrag"):return
+	if a.art=="wache":Spiel.streife_leeren(a)
+	else:raus(a,true)
 	Spiel.vergehen("schuss",a.global_position)
 ## Schuesse in der Naehe: Autos geben Gas
 func schreck(o:Vector3,r:float)->void:
 	for a in autos:
 		if is_instance_valid(a) and not a.verkehr.is_empty() and a.verkehr.has("p") and not a.verkehr.has("eile") and a.global_position.distance_to(o)<r:
-			var b:=a as Fahrzeug;b.verkehr["eile"]=1.9;get_tree().create_timer(randf_range(6.0,10.0),false).timeout.connect(func():if is_instance_valid(b):b.verkehr.erase("eile"))
-			if randf()<.4:b.hupen()
+			a.verkehr["eile"]=1.9;get_tree().create_timer(randf_range(6.0,10.0),false).timeout.connect(_ruhig.bind(a.get_instance_id()))
+			if randf()<.4:a.hupen()
 ## Das Auto, das auf Parkplatz i steht (l: x, y, z, Drehung)
 static func parkauto(i:int,l:Array)->Fahrzeug:
 	var a:=Fahrzeug.neu(["kombi","klein","limousine","klein","kombi","lieferwagen"][hash(i*31)%6],hash(i*17)%10);a.transform=Transform3D(Basis(Vector3.UP,l[3]+PI),Vector3(l[0],l[1]+.12,l[2]));return a
@@ -272,3 +274,5 @@ func naechstes_auto(p:Vector3,w:=2.9)->Fahrzeug:
 		var l:=a.global_transform.affine_inverse()*p;var q:=Vector3(clampf(l.x,-float(a.d.W),float(a.d.W)),0,clampf(l.z,-float(a.d.L)*.42,float(a.d.L)*.42));var e:=Vector2(l.x-q.x,l.z-q.z).length()
 		if e<bd-1.3 and a._alt_v.length()<7.0:bd=e+1.3;b=a
 	return b
+func _ruhig(id:int)->void:
+	var a:=instance_from_id(id) as Fahrzeug;if a:a.verkehr.erase("eile")
