@@ -3,9 +3,9 @@ class_name Besitz extends Node3D
 ## Stand: Spiel.stand.folgen.haus = {id:{"stufe":1..3,"kaputt":false}}
 const FARBE:=Color(.98,.80,.42)
 const LISTE:=[
-	{"id":"fisch","name":"Fischladen in der Ankergasse","ort":[2.3,129.6,-1.57],"preis":220,"ertrag":18,"tafel":"tafel_t_fisch"},
+	{"id":"fisch","name":"Fischladen in der Ankergasse","ort":[3.75,131.2,-1.57],"preis":220,"ertrag":18,"tafel":"tafel_t_fisch"},
 	{"id":"bude","name":"Strandbude an der Promenade","ort":[-291.9,216.4,3.14],"preis":320,"ertrag":26,"tafel":"tafel_t_eis"},
-	{"id":"anker","name":"Gasthaus zum guten Anker","ort":[22.4,174.2,3.14],"preis":650,"ertrag":55,"tafel":"tafel_t_anker"},
+	{"id":"anker","name":"Kneipe „Zum trockenen Anker“","ort":[21.4,173.3,3.14],"preis":650,"ertrag":55,"tafel":"tafel_t_anker"},
 	{"id":"rad","name":"Radverleih am Markt","ort":[34.0,-70.0,0.0],"preis":420,"ertrag":36,"tafel":"tafel_t_rad"}]
 var _t:=0.0;var _aerger_t:=420.0;var tafeln:Array[Node3D]=[];var trupp:Array[Gegner]=[];var alte:Array[Gegner]=[];var ueberfall:={};var _rest:=0.0
 static func _d()->Dictionary:

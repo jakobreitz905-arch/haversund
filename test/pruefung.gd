@@ -295,14 +295,14 @@ func t_besitz()->void:
 		var o:=b.ort(q);var r:=get_viewport().get_world_3d().direct_space_state;var f:=PhysicsShapeQueryParameters3D.new();var k:=SphereShape3D.new();k.radius=.35;f.shape=k;f.transform.origin=o+Vector3.UP*.9;f.collision_mask=1;ok(r.intersect_shape(f).is_empty(),"%s: Tafel steht frei bei %s"%[q.name,o.snapped(Vector3.ONE*.1)])
 		if not r.intersect_shape(f).is_empty():
 			for i in 60:var x:=o+Vector3((i%10-5)*1.0,0,floorf(i/10.0)*1.0-1.0);x.y=Spiel.welt.boden_y(x.x,x.z);f.transform.origin=x+Vector3.UP*.9;if r.intersect_shape(f).is_empty():print("      frei: ",x.snapped(Vector3.ONE*.1))
-	var q:Dictionary=Besitz.LISTE[0];var o:=b.ort(q);s.geld=1000;s.versetze(o+Vector3(1.1,.1,0),PI*.5);Spiel.kamera.gier=PI*.5;await w(1.2);tipp("aktion");await w(.5);ok(not h.wahl_.is_empty(),"Angebot offen: "+str(h.wahl_.get("t","")));tipp("weiter");await w(.6)
+	var q:Dictionary=Besitz.LISTE[0];var o:=b.ort(q);s.geld=1000;s.versetze(o+Vector3(-1.1,.1,0),-PI*.5);Spiel.kamera.gier=-PI*.5;await w(1.2);tipp("aktion");await w(.5);ok(not h.wahl_.is_empty(),"Angebot offen: "+str(h.wahl_.get("t","")));tipp("weiter");await w(.6)
 	ok(Besitz.meins("fisch") and s.geld==1000-int(q.preis),"Gekauft, Geld %d, bringt %d"%[s.geld,Besitz.tageslohn()]);tipp("aktion");await w(.5);tipp("weiter");await w(.6);ok(Besitz.tageslohn()==27,"Ausgebaut: %d am Tag"%Besitz.tageslohn())
 	Spiel.folgen._tag=Zeit.tag;var g:=s.geld;Zeit.tag+=1;await w(1.5);ok(s.geld==g+27,"Tageseinnahmen %d"%(s.geld-g))
 	b.starte_aerger();await w(1.5);ok(b.trupp.size()==3 and not b.marken().is_empty(),"Ueberfall: %d Schlaeger"%b.trupp.size());await w(1.0);var kampf:=0;for e in b.trupp:if e.a==Gegner.A.KAMPF:kampf+=1
 	ok(kampf>0,"%d greifen an"%kampf);g=s.geld
 	for e in b.trupp:e.schaden(200.0,s,"schlag",e.brust())
 	await w(1.5);ok(b.ueberfall.is_empty() and s.geld>g,"Verteidigt, %d Taler"%(s.geld-g));b.starte_aerger();s.versetze(Spiel.boden(4.0,20.0)+Vector3.UP*.1,0.0);b._rest=1.0;await w(2.0)
-	ok(Besitz.tageslohn()==0,"Nicht gekommen: verwuestet, kein Ertrag");b.leeren();s.versetze(o+Vector3(1.1,.1,0),PI*.5);await w(1.2);tipp("aktion");await w(.5);tipp("weiter");await w(.6);ok(Besitz.tageslohn()==27,"Hergerichtet");Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand();ok(Besitz.tageslohn()==27 and Folgen.wert("hafen")>0,"Besitz und Ruf gespeichert und geladen")
+	ok(Besitz.tageslohn()==0,"Nicht gekommen: verwuestet, kein Ertrag");b.leeren();s.versetze(o+Vector3(-1.1,.1,0),-PI*.5);await w(1.2);tipp("aktion");await w(.5);tipp("weiter");await w(.6);ok(Besitz.tageslohn()==27,"Hergerichtet");Spiel.speichern(false);Spiel.neuer_stand();Spiel.laden_stand();ok(Besitz.tageslohn()==27 and Folgen.wert("hafen")>0,"Besitz und Ruf gespeichert und geladen")
 ## Jedes Zufallsereignis einmal starten und laufen lassen
 func t_ereignisse()->void:
 	var e:=Spiel.ereignisse;var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("bot",true)
