@@ -233,7 +233,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 			_einstellung(a,b,2 if i==0 else ([0,1,0,0,1][i%5]));a.fig.koerper.blick_ziel=_kopf(b);b.fig.koerper.blick_ziel=_kopf(a)
 		h.sage(n,t,0.0,true);var rede_s:=Ton.rede(a,t,-8.0,true,n,_modell(n))
 		if a:
-			a.fig.koerper.spricht=true;var ge:String=["reden1","reden2","reden3","reden4"][(i+t.length())%4]
+			a.fig.koerper.spricht=true;var ge:=_geste(t,i);if b and b!=a:_hoert_zu(b,t)
 			if a is Passant and not String(a.ruhe).begins_with("sitz") and a.ruhe!="tisch1" and a.ruhe!="hocken":a.fig.spiele(ge,.45)
 			elif a is Mensch and a.fig.baum:a.fig.tu(ge,1.0,false,0.0,.5)
 		var u:=0.0;var weiter:=false
@@ -252,6 +252,20 @@ func gespraech(partner:Node3D,z:Array)->bool:
 		i+=1
 		if ueberspringen:break
 	_gespraech_ende();return true
+## Koerpersprache aus dem Satz: Ausrufe gestikulieren, Trauriges sinkt, kurze Antworten nicken oder schuetteln den Kopf
+static func _geste(t:String,i:int)->String:
+	var k:=t.to_lower();var kurz:=t.length()<34
+	if kurz and (k.begins_with("nein") or k.begins_with("nö")):return "nein"
+	if kurz and (k.begins_with("ja") or k.begins_with("doch") or k.begins_with("abgemacht") or k.begins_with("gut")):return "ja"
+	if t.count("!")>=2:return "reden_wut" if ("schläg" in k or "dieb" in k or "raus" in k or "halt" in k or "wut" in k) else "reden_eifrig"
+	for x in ["tut mir leid","tot","unglück","verlor","schuld","allein","traurig","nicht mehr","vermiss"]:if x in k:return "reden_traurig"
+	if "!" in t:return "reden_eifrig"
+	if t.begins_with("…") or "weiß es nicht" in k or "weiß ich nicht" in k:return "schulter"
+	return ["reden1","reden2","reden3","reden4"][(i+t.length())%4]
+## Wer zuhoert, tut auch etwas: nickt bei langen Saetzen, neigt sich bei Fragen vor
+func _hoert_zu(b:Node3D,t:String)->void:
+	if not (b is Passant) or String((b as Passant).ruhe).begins_with("sitz") or (b as Passant).ruhe in ["hocken","tisch1","nervoes"]:return
+	b.fig.spiele("hoeren2" if t.length()>70 or "?" in t else "hoeren1",.6)
 func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,Kapitel.MODELL_H.get(n,Zwischenspiel.MODELL_Z.get(n,""))))
 func _gespraech_ende()->void:
 	Ton.schweig()

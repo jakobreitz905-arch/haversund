@@ -46,13 +46,17 @@ func schau(p:Vector3)->void:var d:=p-global_position;if Vector2(d.x,d.z).length(
 func brust()->Vector3:return global_position+Vector3.UP*1.25
 func kopf()->Vector3:return global_position+Vector3.UP*1.62
 func _boden(x:float,z:float)->float:return fest_y if fest_y>-900.0 else Welt.aktuell.boden_y(x,z)
-var _dt2:=0.0
+var _dt2:=0.0;var _fuesse:=false
+func _fuss_takt()->void:
+	var k:=fig.koerper;k.tempo=v;k.fuss_menge=1.0;k.fuss_halt=clampf((3.4-v)/1.2,0.0,1.0);if k.fuss_l_ort==Vector3.INF:return
+	k.fuss_l=clampf(_boden(k.fuss_l_ort.x,k.fuss_l_ort.z)-global_position.y,-.2,.2);k.fuss_r=clampf(_boden(k.fuss_r_ort.x,k.fuss_r_ort.z)-global_position.y,-.2,.2)
 func _physics_process(dt:float)->void:
 	if fern>85.0 and t==T.WEG and (_n&1)==0:_n+=1;_dt2=dt;return
 	dt+=_dt2;_dt2=0.0;_n+=1;_t+=dt;_gruss=maxf(0.0,_gruss-dt)
 	if _n%10==0:
 		var c:=get_viewport().get_camera_3d();if c:fern=c.global_position.distance_to(global_position);fig.fern=fern
 	if ko:return
+	if _fuesse and _weich_t<=0.0:_fuss_takt()
 	if _weich_t>0.0:
 		_weich_t-=dt;var u:=clampf(1.0-_weich_t/_weich_d,0.0,1.0);global_position=_weich_von.lerp(_weich_nach,u*u*(3.0-2.0*u));_y=global_position.y
 		if _hecht:return   # der Sprung geht vor: keine Gehanimation, keine Drehung
@@ -124,6 +128,9 @@ func _umsehen(f:Vector3)->void:
 			if absf(l.x)>W or absf(l.z)>L or absf(l.y)>1.6:continue
 			if a._alt_v.length()>1.2:_halt=.6;break
 			var re:=f.cross(Vector3.UP);var s:=(a.global_position-global_position).dot(re);_ausweich=clampf(_ausweich-signf(s if absf(s)>.05 else .1)*.5,-2.4,2.4);break
+	# In der Naehe stehen auch die Fuesse der Leute richtig: Bordstein, Stufe, Hang
+	if fern<13.0 and fest_y<-900.0 and not String(ruhe).begins_with("sitz") and not String(ruhe).begins_with("tisch") and ruhe!="hocken":_fuesse=true
+	else:_fuesse=false;fig.koerper.fuss_menge=0.0;fig.koerper.fuss_halt=0.0
 	# Blick zum Spieler, wenn er nah vorbeigeht
 	if fern<9.0 and sp and sp.global_position.distance_to(global_position)<4.5:fig.koerper.blick_ziel=sp.kopf()
 	else:fig.koerper.blick_ziel=Vector3.INF
@@ -194,6 +201,15 @@ func ausgeredet()->void:
 	if t==T.STEHT and not ko:fig.spiele(ruhe,.4)
 func weitergehen()->void:
 	if not ko and t==T.STEHT:Spiel.leute.neuer_weg(self)
+## Hinfallen ohne k. o.: kurz liegen, aufstehen, weglaufen
+func stolpere(v0:Vector3)->void:
+	if ko:return
+	ko=true;t=T.KO;collision_layer=0;var pu:=Puppe.los(fig,v0+Vector3.UP*1.4,Vector3.ZERO,global_position);Ton.stimme(self,"schmerz")
+	if not pu:fig.spiele("tod",.1)
+	await get_tree().create_timer(randf_range(1.5,2.3),false).timeout
+	if is_instance_valid(self) and is_inside_tree() and leben>0.0:
+		aufwachen();await get_tree().create_timer(1.3,false).timeout
+		if is_instance_valid(self) and is_inside_tree() and not ko and Spiel.spieler:fliehe(Spiel.spieler.global_position)
 func aufwachen()->void:
 	var pu:=Puppe.von(fig);if pu:_y=global_position.y;pu.aufstehen()
 	ko=false;leben=40.0;collision_layer=2;steh("strecken",.8);get_tree().create_timer(3.0,false).timeout.connect(weitergehen)

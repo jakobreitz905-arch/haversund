@@ -36,6 +36,37 @@ func _bauen(farbe:int)->void:
 func _ready()->void:_rad_bilder(0.0)
 # ---- Insassen ------------------------------------------------------------
 var mitfahrer:Array[Figur]=[]
+# ---- Vordertueren: eigenes Netz nur, solange eine Tuer offen ist --------------------
+var _tueren:Array[MeshInstance3D]=[];var _tz:=[0.0,0.0];var _tw:=[0.0,0.0]
+static var _tuernetze:={}
+func hat_tueren()->bool:return ResourceLoader.exists("res://stadt/vorlagen/auto_%s_o.res"%art)
+## seite: 0 Fahrer (links), 1 Beifahrer
+func tuer(seite:int,auf:bool)->void:
+	if not hat_tueren():return
+	_tz[seite]=1.0 if auf else 0.0
+	if _tueren.is_empty():
+		if not auf:return
+		if not _tuernetze.has(art):_tuernetze[art]=[karosse.mesh,load("res://stadt/vorlagen/auto_%s_o.res"%art),load("res://stadt/vorlagen/auto_%s_tl.res"%art),load("res://stadt/vorlagen/auto_%s_tr.res"%art)]
+		karosse.mesh=_tuernetze[art][1]
+		for i in 2:
+			var m:=MeshInstance3D.new();m.mesh=_tuernetze[art][2+i];modell.add_child(m);_tueren.append(m)
+			for n in ["lack","schmutz","bruch"]+BEULE:var w:Variant=karosse.get_instance_shader_parameter(n);if w!=null:m.set_instance_shader_parameter(n,w)
+	Ton.spiele3d("autotuer",global_position+Vector3.UP,-3.0 if auf else -1.0,1.12 if auf else .92)
+func _tueren_takt(dt:float)->void:
+	if _tueren.is_empty():return
+	var zu:=true
+	for i in 2:
+		_tw[i]=lerpf(_tw[i],_tz[i],1.0-exp(-dt*(9.0 if _tz[i]>0.0 else 13.0)));if _tw[i]<.012 and _tz[i]<=0.0:_tw[i]=0.0
+		if _tw[i]>0.0 or _tz[i]>0.0:zu=false
+		var s:=1.0 if i==0 else -1.0;var a:=Vector3(s*float(d.W)*.95,0,float((d.tuer as Array)[0]));var b:=Basis(Vector3.UP,-s*_tw[i]*1.12);_tueren[i].transform=Transform3D(b,a-b*a)
+	if zu:
+		for m in _tueren:m.queue_free()
+		_tueren.clear();karosse.mesh=_tuernetze[art][0]
+## Stelle neben der Tuer, an der man einsteigt, und der Griff (Welt)
+func tuer_platz(seite:int)->Vector3:var z:=float((d.tuer as Array)[1])-.05;return global_transform*Vector3((-1.0 if seite==0 else 1.0)*(float(d.W)+.50),0,-z)
+func tuer_griff(seite:int)->Vector3:var z:=float((d.tuer as Array)[1])+.17;return global_transform*Vector3((-1.0 if seite==0 else 1.0)*(float(d.W)+.03),.86,-z)
+func sitz_platz(fg:Figur,seite:int)->Transform3D:return global_transform*Transform3D(Basis(),platz(fg,seite))
+func _process(dt:float)->void:_tueren_takt(dt)
 func _rad_z()->float:return float((d.sitz as Array)[2])+(.79 if float(d.h)>1.8 else .52)
 ## Platz einer Figur im Auto (0 Fahrer, 1 Beifahrer, 2 und 3 hinten): Arme erreichen das Lenkrad, der Kopf bleibt unter dem Dach
 func platz(f:Figur,i:=0)->Vector3:
@@ -50,7 +81,10 @@ func lenkrad(s:float)->Vector3:
 func _haende()->void:
 	var f:Figur=(fahrer as Mensch).fig if fahrer is Mensch else insasse
 	if f and is_instance_valid(f) and f.fern<45.0 and not (fahrer is Spieler and (fahrer as Spieler).zielt):var k:=f.koerper;k.hand_bezug=self;k.hand_l=lenkrad(-1.0);k.hand_r=lenkrad(1.0);k.hand_menge=1.0;k.neigung=lerpf(k.neigung,clampf(_lw*absf(_alt_v.length())*.012,-.10,.10),.1)
+## Fuesse ueber dem Wagenboden halten
+static func fuesse_hoch(k:Koerperspiel)->void:k.in_luft=true;k.fuss_menge=1.0;k.fuss_l=.15;k.fuss_r=.15
 func setz_hinein(f:Figur,i:int)->void:
+	fuesse_hoch(f.koerper)
 	f.position=platz(f,i);add_child(f);f.spiele("fahren",0.0,1.0,randf());f.netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if i==0:insasse=f;_haende();return
 	mitfahrer.append(f);var k:=f.koerper;var p:=f.position;k.hand_bezug=self;k.hand_l=p+Vector3(-.13,.67,-.27);k.hand_r=p+Vector3(.12,.67,-.29);k.hand_menge=1.0

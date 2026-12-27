@@ -131,8 +131,8 @@ func t_aussteigen()->void:
 	var raus:=0;var rein:=0
 	for k in 14:
 		if s.z!=Spieler.Z.AUTO:s.einsteigen(best)
-		await w(.4);s._interakt_t=float(k)*.008-.004;tipp("aktion");await w(.25);raus+=int(s.z==Spieler.Z.FREI);await w(.6)
-		if s.z==Spieler.Z.FREI:var an:=str(s.naechstes.get("text","nichts"));tipp("aktion");await w(.4);rein+=int(s.z==Spieler.Z.AUTO);if s.z!=Spieler.Z.AUTO:print("      nicht eingestiegen: ",an," Zustand ",Spieler.Z.keys()[s.z]," Gespraech ",Spiel.in_gespraech," Fahndung ",Spiel.fahndung)
+		await w(.4);s._interakt_t=float(k)*.008-.004;tipp("aktion");await w(1.2);raus+=int(s.z==Spieler.Z.FREI);await w(.3)
+		if s.z==Spieler.Z.FREI:var an:=str(s.naechstes.get("text","nichts"));tipp("aktion");await w(2.4);rein+=int(s.z==Spieler.Z.AUTO);if s.z!=Spieler.Z.AUTO:print("      nicht eingestiegen: ",an," Zustand ",Spieler.Z.keys()[s.z]," Gespraech ",Spiel.in_gespraech," Fahndung ",Spiel.fahndung)
 	ok(raus==14,"Aussteigen klappt in %d von 14 Faellen"%raus);ok(rein==14,"danach wieder einsteigen in %d von 14 Faellen"%rein)
 ## Ein Passant direkt vor der Stossstange darf das Auto nicht aufhalten
 func t_wegda()->void:
@@ -303,6 +303,37 @@ func t_hechten()->void:
 		else:weg+=1
 		s.aussteigen(true);a.queue_free();await w(.2)
 	ok(weg>=n*.6,"%d von %d springen rechtzeitig, %d getroffen, Sprung sichtbar bei %d"%[weg,n,ko_,rollt.size()]);ok(rollt.size()>=weg-3,"Auch Gehende hechten sichtbar")
+## Wie fluessig sind die Bewegungen? Je Aktion: groesster Haltungssprung in Grad je Bild (60/s) und Rutschen des Standfusses in cm je Schritt
+func t_gang()->void:
+	var s:=Spiel.spieler;var sk:=s.fig.sk;Einstellungen.set_meta("keine_ereignisse",true);Spiel.leute.aus=true;Spiel.leute.alle_weg();Eingabe.controller=false
+	var kn:={};for n in ["L Thigh","R Thigh","L Calf","R Calf","L UpperArm","R UpperArm","L Forearm","R Forearm","Spine1","Spine2","Head","Pelvis"]:kn[n]=sk.find_bone("Bip01 "+n)
+	var fertig:={};var le:=sk.find_bone("Bip01 L Toe0");var rz:=sk.find_bone("Bip01 R Toe0")
+	s.fig.koerper.modification_processed.connect(func()->void:   # erst hier ist die Haltung wirklich fertig
+		for n in kn:fertig[n]=(sk.global_basis*sk.get_bone_global_pose(kn[n]).basis).get_rotation_quaternion()
+		fertig["lz"]=sk.global_transform*sk.get_bone_global_pose(le).origin;fertig["rz"]=sk.global_transform*sk.get_bone_global_pose(rz).origin)
+	var alt:={};var fa:=[Vector3.INF,Vector3.INF];var messen:=func(name_:String,akt:Callable,dauer:float)->void:
+		var mx:=0.0;var wo:="";var wann:=0.0;var rutsch:=0.0;var steht:=0;var mxl:=[];akt.call();alt.clear();fa=[Vector3.INF,Vector3.INF]
+		for i in int(dauer*60):
+			await get_tree().physics_frame;await get_tree().process_frame
+			for n in kn:
+				var q:Quaternion=fertig[n]
+				if alt.has(n):var d:=rad_to_deg((alt[n] as Quaternion).angle_to(q));if d>mx:mx=d;wo=n;wann=i/60.0
+				if name_ in ["Schleichen","Losgehen"] and alt.has(n) and n in ["R Calf","L Forearm"]:var d3:=rad_to_deg((alt[n] as Quaternion).angle_to(q));if d3>9.0:print("        %.2f %s %.0f Grad | va %.2f vz %.2f halt %s fest %s fw %s zehe %.3f %.3f"%[i/60.0,n,d3,s.fig._va,s.fig._vz,s.fig.koerper.fuss_halt,s.fig.koerper._fest,s.fig.koerper._fw,fertig.lz.y-s.global_position.y,fertig.rz.y-s.global_position.y])
+				alt[n]=q
+			var k:=s.fig.koerper;var fu:=[fertig.lz,fertig.rz]
+			for q2 in 2:   # Zehen am Boden = Standfuss
+				if (fa[q2] as Vector3).is_finite() and s.is_on_floor() and s.z==Spieler.Z.FREI and fu[q2].y-s.global_position.y<.055 and fa[q2].y-s.global_position.y<.055:var dd:Vector3=fu[q2]-fa[q2];dd.y=0;rutsch+=dd.length();steht+=1
+			fa=fu
+		mxl=[mx,wo,wann];print("     %-22s Sprung %5.1f Grad/Bild (%s bei %.2f s)   Standfuss rutscht %.1f cm/s"%[name_,mx,wo,wann,rutsch/maxf(1,steht)*6000.0])
+	Spiel.kamera.gier=PI;s.versetze(Spiel.boden(-30,-20)+Vector3.UP*.1,PI);await w(1.0)
+	await messen.call("Stehen",func():pass,3.0)
+	await messen.call("Losgehen",func():Input.action_press("vor"),.6);await messen.call("Laufen 3,35",func():pass,2.0)
+	await messen.call("Lossprinten",func():Input.action_press("rennen"),.7);await messen.call("Sprint",func():pass,1.2);await messen.call("Bremsen",func():Input.action_release("rennen");Input.action_release("vor"),.9)
+	await messen.call("Umkehren",func():Spiel.kamera.gier=0.0;Input.action_press("vor"),.5);await messen.call("Kehre im Lauf",func():Spiel.kamera.gier=PI,.7)
+	await messen.call("Sprung im Lauf",func():Input.action_press("springen"),1.5);Input.action_release("springen");Input.action_release("vor");await w(.6)
+	await messen.call("Sprung im Stand",func():Input.action_press("springen"),1.5);Input.action_release("springen")
+	await messen.call("Ducken",func():Input.action_press("ducken"),.6);await messen.call("Schleichen",func():Input.action_press("vor"),1.5);Input.action_release("vor");await messen.call("Aufstehen",func():Input.action_release("ducken"),.7);if s.geduckt>.5:tipp("ducken");await w(.8)
+	Spiel.kamera.gier=0.0;await messen.call("Rolle",func():Input.action_press("rolle"),1.4);Input.action_release("rolle");await w(.4);await messen.call("Schlag",func():Input.action_press("schlagen"),.9);Input.action_release("schlagen");alle_los();ok(true,"gemessen")
 ## Wo liegt die naechste Fahrspur zu einem Ort? ORTE="x z|x z"
 func t_spuren()->void:
 	for q in OS.get_environment("ORTE").split("|"):
@@ -336,7 +367,7 @@ func t_koennen()->void:
 	# Garage
 	Spiel.stand.garage=[];s.geld=6000;m.seite_auf("werkstatt");m.auf("w_kauf");await w(.2);m.wahl=6;m._gewaehlt();ok(is_instance_valid(Spiel.garage.schau) and Spiel.garage.schau.art=="flitzer","Vorschau: %s"%(Spiel.garage.schau.art if is_instance_valid(Spiel.garage.schau) else "-"));m._ok();await w(.2);ok(Garage.liste().size()==1 and m.seite=="w_auto:0","Gekauft, Umbauseite offen");m.zurueck();await w(.1);ok(m.offen and m.seite=="werkstatt","Zurueck fuehrt in die Werkstatt: %s"%m.seite);m.auf("w_auto:0")
 	m.wahl=0;m._ok();m._ok();ok(int(Garage.liste()[0].motor)==2,"Motor Stufe 2");m.zu();await w(.3);ok(Spiel.garage.rufe(0),"Wagen gerufen");await w(1.5);var f:Fahrzeug=Spiel.garage.wagen.get(0);ok(is_instance_valid(f) and f.v_max>50.0 and f.global_position.distance_to(s.global_position)<80.0,"Steht %d m entfernt, Hoechsttempo %d, aufrecht %.2f"%[int(f.global_position.distance_to(s.global_position)),int(f.v_max),f.global_basis.y.y])
-	Spiel.verkehr.nimm(f);await w(.3);ok(s.auto==f and Spiel.fahndung==0,"Einsteigen ohne Fahndung");Input.action_press("gas");var spitze:=0.0
+	Spiel.verkehr.nimm(f);await w(2.4);ok(s.auto==f and Spiel.fahndung==0,"Einsteigen ohne Fahndung");Input.action_press("gas");var spitze:=0.0
 	for i in 300:await get_tree().physics_frame;spitze=maxf(spitze,f.linear_velocity.length())
 	Input.action_release("gas");ok(spitze>12.0,"Faehrt %.0f m/s bei %s, gas %.1f frei %s kraft %d Raeder %d gesperrt %s Zustand %s"%[spitze,f.global_position.snapped(Vector3.ONE*.1),f.gas,f.frei,int(f.kraft),f.boden_raeder,Eingabe.gesperrt,Spieler.Z.keys()[s.z]]);s.aussteigen(true);await w(.4)
 	var hof:=Spiel.garage.hole(0);await w(1.5);ok(hof.global_basis.y.y>.95 and hof.linear_velocity.length()<.6,"Auf dem Hof bei %s"%hof.global_position.snapped(Vector3.ONE*.1))

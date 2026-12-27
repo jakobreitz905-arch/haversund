@@ -93,7 +93,7 @@ func _anim(dt:float,h:Vector3)->void:
 		var l:=global_basis.inverse()*h;var w:=atan2(-l.x,-l.z)
 		if absf(w)>PI*.56:rueck=-1.0;w=wrapf(w+PI,-PI,PI)
 		u=clampf(w,-1.35,1.35)
-	_unten=lerp_angle(_unten,u,1.0-exp(-dt*8.0));fig.koerper.unten=_unten;fig.tempo_setzen(v,geduckt,rueck)
+	_unten=lerp_angle(_unten,u,1.0-exp(-dt*8.0));fig.koerper.unten=_unten;fig.koerper.tempo=v;fig.koerper.steht=v<.15 and geduckt<.3;fig.koerper.fuss_halt=clampf((6.4-v)/2.2,0.0,1.0) if is_on_floor() and fig.fern<22.0 else 0.0;fig.koerper.fuss_menge=1.0 if fig.koerper.fuss_halt>0.0 else 0.0;fig.koerper.hocke=geduckt if v>.3 and fig.fern<30.0 else 0.0;fig.tempo_setzen(v,0.0 if fig.koerper.hocke>0.0 else geduckt,rueck)
 	var zi:=waffe=="pistole" and a==A.KAMPF and (_hoch>0.0 or not ducken_soll) and sicht_t<4.0;_zielm=move_toward(_zielm,1.0 if zi else 0.0,dt*5.0);var s:=_sp();var zr:=(s.brust()-muendung()).normalized()
 	fig.ziele(_zielm,clampf(asin(clampf(zr.y,-1,1))/1.1,-1,1));fig.koerper.ziel_menge=_zielm*(1.0 if zr.dot(vorn())>.2 else 0.0);fig.koerper.ziel_ri=zr
 	fig.koerper.blick_ziel=s.kopf() if (a==A.KAMPF or gewahr>.4) and sicht_t<3.0 else Vector3.INF

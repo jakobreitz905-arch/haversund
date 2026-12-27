@@ -64,7 +64,7 @@ func _process(dt:float)->void:
 	# Leute in der Ferne werfen keinen eigenen Schatten mehr: spart viele Zeichenaufrufe auf vollen Plaetzen
 	var sw:=fern<float(Einstellungen.wert("weite"))*(.46 if _schatten else .42)
 	if sw!=_schatten:_schatten=sw;netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sw else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if baum:baum.advance(s)
+	if baum:_gang(s);baum.advance(s)
 	else:ap.advance(s)
 	if aktion_ende>0.0:aktion_ende=maxf(0.0,aktion_ende-s)
 	_raum_t-=s
@@ -102,7 +102,7 @@ func _oben_filter(k:AnimationNode)->void:
 func _baum_bauen()->void:
 	var b:=AnimationNodeBlendTree.new();baum=AnimationTree.new();baum.name="Baum"
 	var lauf:=AnimationNodeBlendSpace1D.new();lauf.min_space=0.0;lauf.max_space=8.0;lauf.sync_mode=AnimationNodeBlendSpace1D.SYNC_MODE_INDEPENDENT
-	lauf.add_blend_point(_anim("stehen3"),0.0,-1,&"stehen");_lauf_v=[0.0];_lauf_t=[1.0]
+	lauf.add_blend_point(_anim("stehen1"),0.0,-1,&"stehen");_lauf_v=[0.0];_lauf_t=[1.0]
 	for n in ["langsam","gehen2","joggen","laufen","sprint"]:
 		var i:=inf(n);var v:=float(i.tempo)*bein;lauf.add_blend_point(_anim(n),v,-1,StringName(n));_lauf_v.append(v);_lauf_t.append(float(i.takt))
 	b.add_node("lauf",lauf);b.add_node("lauf_takt",AnimationNodeTimeScale.new());b.connect_node("lauf_takt",0,"lauf")
@@ -122,20 +122,26 @@ var _zustand:="normal";var _z_slot:="a"
 func zustand(n:String,blend:=.25)->void:
 	if n=="":n="normal"
 	if n==_zustand:return
-	_zustand=n;var t:AnimationNodeTransition=(baum.tree_root as AnimationNodeBlendTree).get_node("zustand");t.xfade_time=blend
+	_zustand=n;var t:AnimationNodeTransition=(baum.tree_root as AnimationNodeBlendTree).get_node("zustand");t.xfade_time=0.0;koerper.uebergang(blend+.12)   # hart umschalten, die Traegheit im Koerper glaettet
 	if n=="normal":baum.set("parameters/zustand/transition_request","normal");return
 	_z_slot="b" if _z_slot=="a" else "a";((baum.tree_root as AnimationNodeBlendTree).get_node(_z_slot+"_anim") as AnimationNodeAnimation).animation=voll(n);baum.set("parameters/%s_takt/scale"%_z_slot,1.0);baum.set("parameters/zustand/transition_request",_z_slot)
 func zustand_takt(s:float)->void:baum.set("parameters/%s_takt/scale"%_z_slot,s)
 ## Stelle in der laufenden Ganzkoerper-Bewegung (0..1)
 func zustand_stelle()->float:var p=baum.get("parameters/%s_anim/current_position"%_z_slot);return fposmod(float(p),laenge(_zustand))/maxf(laenge(_zustand),.01) if p!=null else 0.0
-func tempo_setzen(v:float,geduckt:float,rueck:=1.0)->void:
+## Tempo, Hocke und Laufrichtung der Beine. Die Werte laufen weich nach (_gang), damit Losgehen und Anhalten nicht umspringen
+var _vz:=0.0;var _va:=0.0;var _gz:=0.0;var _ga:=0.0;var _rueck:=1.0;var luft_takt:=1.0
+func tempo_setzen(v:float,geduckt:float,rueck:=1.0)->void:_vz=v;_gz=geduckt;_rueck=rueck
+func _gang(dt:float)->void:
+	_va=lerpf(_va,_vz,1.0-exp(-dt*(14.0 if _vz>_va else 9.0)));if absf(_va-_vz)<.02:_va=_vz
+	_ga=move_toward(lerpf(_ga,_gz,1.0-exp(-dt*7.0)),_gz,dt*.4);var v:=_va
 	baum.set("parameters/lauf/blend_position",v);var t:=1.0
 	for i in _lauf_v.size()-1:
 		if v>=_lauf_v[i] and (v<_lauf_v[i+1] or i==_lauf_v.size()-2):
 			var f:=clampf((v-_lauf_v[i])/(_lauf_v[i+1]-_lauf_v[i]),0.0,1.0);t=lerpf(_lauf_t[i],_lauf_t[i+1],f)
 			if i==0:t=lerpf(1.0,_lauf_t[1],f)
 			if i==_lauf_v.size()-2 and v>_lauf_v[i+1]:t*=v/_lauf_v[i+1]
-	baum.set("parameters/lauf_takt/scale",t*rueck);baum.set("parameters/haltung/blend_amount",geduckt);baum.set("parameters/duck/blend_position",clampf(v/.7,0.0,1.0));baum.set("parameters/duck_takt/scale",(clampf(v*.62,.55,1.6) if v>.2 else 1.0)*rueck)
+	if _va>.35 and _vz>.35:t*=clampf(_vz/_va,.6,1.8)   # Schrittfolge nach dem echten Tempo, nicht nach dem nachlaufenden
+	baum.set("parameters/lauf_takt/scale",t*_rueck*luft_takt);baum.set("parameters/haltung/blend_amount",_ga);baum.set("parameters/duck/blend_position",clampf(v/.7,0.0,1.0));baum.set("parameters/duck_takt/scale",(clampf(v/.95,.35,1.9) if v>.2 else 1.0)*_rueck)
 func ziele(menge:float,neig:float)->void:
 	baum.set("parameters/waffe/blend_amount",menge);baum.set("parameters/ziel/blend_position",clampf(neig,-1.0,1.0))
 ## Einmalige Aktion; ganz=true bewegt den ganzen Koerper, sonst nur den Oberkoerper
@@ -143,5 +149,6 @@ func tu(n:String,tempo:=1.0,ganz:=false,start:=0.0,aus:=.22)->float:
 	var b:AnimationNodeBlendTree=baum.tree_root;var k:="ganz" if ganz else "tun";var a:AnimationNodeAnimation=b.get_node(k+"_anim");a.animation=voll(n);a.use_custom_timeline=start>0.0
 	if start>0.0:a.start_offset=start;a.timeline_length=laenge(n)-start;a.loop_mode=Animation.LOOP_NONE
 	(b.get_node(k) as AnimationNodeOneShot).fadeout_time=aus
+	if ganz:koerper.uebergang(.22)
 	baum.set("parameters/%s_takt/scale"%k,tempo);baum.set("parameters/%s/request"%k,AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE);aktion_ende=(laenge(n)-start)/tempo;return aktion_ende
 func brich_ab(ganz:=false)->void:baum.set("parameters/%s/request"%("ganz" if ganz else "tun"),AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)

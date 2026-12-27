@@ -262,11 +262,19 @@ func neu_ordnen()->void:
 	autos=autos.filter(func(x):return is_instance_valid(x) and (x.gehoert_spieler or x.has_meta("fest")));geparkt.clear();belegt.clear();_erst=true;_t=0.0
 ## Der Spieler nimmt ein Auto; sitzt jemand drin, steigt die Person aus und laeuft weg
 func nimm(a:Fahrzeug)->void:
-	var s:=Spiel.spieler
-	if a.insasse and a.fahrer==null:
-		var p:=a.ausstieg();raus(a,true,["He! Mein Auto!","Hilfe! Diebstahl!","Das ist doch nicht zu fassen!"][randi()%3]);Spiel.vergehen("autodiebstahl",p)
-	elif a.has_meta("park") and not a.gestohlen:Spiel.vergehen("autoknacken",a.global_position)
-	_freigeben(a);a.gestohlen=not a.has_meta("mein");s.einsteigen(a)
+	var s:=Spiel.spieler;var opfer:=a.insasse!=null and a.fahrer==null
+	if a.has_meta("park") and not a.gestohlen and not opfer:Spiel.vergehen("autoknacken",a.global_position)
+	if opfer and s.kann_tuer(a):   # anhalten, der Fahrer bleibt sitzen, bis die Tuer offen ist
+		a.verkehr={};a.frei=true;a.freeze=false;a.steuern(0,0,true);s.steige_ein(a,true);return
+	if opfer:raube(a)
+	_freigeben(a);a.gestohlen=not a.has_meta("mein");s.steige_ein(a)
+## Der Fahrer fliegt raus, die Stadt bekommt es mit
+func raube(a:Fahrzeug)->void:var p:=a.ausstieg();_reisse_raus(a,Spiel.spieler);Spiel.vergehen("autodiebstahl",p);_freigeben(a);a.gestohlen=true
+## Fahrer aus dem Wagen ziehen: Er landet neben der Tuer auf dem Pflaster, rappelt sich auf und rennt
+func _reisse_raus(a:Fahrzeug,s:Spieler)->void:
+	var q:=raus(a,true,["He! Mein Auto!","Hilfe! Diebstahl!","Das ist doch nicht zu fassen!"][randi()%3]);if q==null or not a.hat_tueren() or a.linear_velocity.length()>1.6:return
+	var weg:=a.global_basis.x*-1.0;var o:=a.tuer_platz(0);o.y=Spiel.welt.boden_y(o.x,o.z);if s.global_position.distance_to(o)<1.0:o+=a.global_basis.z*.7
+	q.set_meta("sofort",true);q.erscheine(.01);q.setze(o+weg*.15,atan2(-weg.x,-weg.z));q.stolpere(weg*2.4+a.global_basis.z*1.6)
 func naechstes_auto(p:Vector3,w:=2.9)->Fahrzeug:
 	var b:Fahrzeug=null;var bd:=w
 	for a in autos:
