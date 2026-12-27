@@ -288,6 +288,11 @@ func t_abbruch()->void:
 		else:af.neben_ende(false)
 		await w(1.5);ok(not Folgen.hat("ende_hafen") and Folgen.wert("hafen")==0 and int(Spiel.stand.geld if art=="hauptmenue" else s.geld)==100,"%s: Ruf und Geld wie vorher"%art)
 		ok(not Spiel.in_gespraech and not Eingabe.gesperrt and s.z==Spieler.Z.FREI and not af.aktiv and af._vorher.is_empty(),"%s: Spielfigur frei (%s)"%[art,Spieler.Z.keys()[s.z]]);s.geld=100
+## Wo liegt die naechste Fahrspur zu einem Ort? ORTE="x z|x z"
+func t_spuren()->void:
+	for q in OS.get_environment("ORTE").split("|"):
+		var f:=q.split_floats(" ");var o:=Spiel.boden(f[0],f[1]);var e:=Spiel.netz.naechste_spur(o);var p:PackedVector3Array=Spiel.netz.spuren[e[0]].p;var n:=Verkehr.punkt(p,e[1]);print("     %s -> Spur %d bei %s, %.0f m entfernt, Bodenart %d"%[q,e[0],n.snapped(Vector3.ONE),n.distance_to(o),Spiel.welt.bodenart(f[0],f[1])])
+	ok(true,"Spuren")
 ## Laeden kaufen, ausbauen, Tageslohn, Ueberfall abwehren und verlieren, herrichten
 func t_besitz()->void:
 	var s:=Spiel.spieler;var b:=Spiel.besitz;var h:=Spiel.hud;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.stand.auftrag=3;Spiel.fahndung_setzen(0);Zeit.setze(12.0);Spiel.stand.folgen={"wert":{},"merk":{},"post":[]}

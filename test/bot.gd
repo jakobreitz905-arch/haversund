@@ -21,6 +21,32 @@ func _ready()->void:
 		await st.figurwahl();await get_tree().create_timer(.5).timeout;Spiel.menue.gewaehlt.emit("figur")
 		while not Spiel.laeuft:await get_tree().process_frame
 	print("Spiel laeuft, Auftrag ",Spiel.stand.auftrag);t=0.0;_am=int(Spiel.stand.auftrag)
+	if OS.get_environment("KAP")!="":await _kapitel(OS.get_environment("KAP"))
+## Ein Kapitel des zweiten Teils wirklich spielen: KAP=h3 MERKE=pakt,beweis WAHL=0,2 bot.sh name ab=8 bis=9 zeit=400
+var kap:="";var kap_n:=0;var schaden_s:=0.0;var _lp:=100.0;var _wnr:=0
+func _kapitel(id:String)->void:
+	Einstellungen.set_meta("keine_ereignisse",true)
+	for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
+	var q:=Spiel.neben.finde(id);for m in q.get("wenn",[]):Folgen.merke(m)
+	for x in Kapitel.LISTE_H:
+		if x.id==id:break
+		Spiel.neben.setze_stand(x.id,2)
+	var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));Spiel.spieler.versetze(o+v*1.6+Vector3.UP*.1,d+PI);Spiel.spieler.geld=100
+	for i in 40:
+		await get_tree().create_timer(.25).timeout;if Spiel.neben.figur.has(id) and Spiel.neben.figur[id].global_position.distance_to(o)<1.0:break
+	Spiel.fahndung_setzen(0);kap_n+=1;_wnr=0;schaden_s=0.0;_tt=0.0;Spiel.neben._ansprechen(q);print("[%5.0f s] >>> Kapitel %s %s, Versuch %d, begonnen %s"%[t,id,q.name,kap_n,Spiel.auftraege.aktiv]);kap=id
+func _kap_takt()->bool:
+	var s:=Spiel.spieler;if s.leben<_lp:schaden_s+=_lp-s.leben
+	_lp=s.leben
+	if _n%480==0:
+		var l:=[];for v in Spiel.verkehr.get_children()+Spiel.welt.get_children():if v is Fahrzeug and v!=s.auto:for k in v.get_children():if k is Streifenwagen:l.append("%s %d m v%.0f%s"%[v.art,int(v.global_position.distance_to(s.global_position)),v.linear_velocity.length()," wild" if k.wild else ""])
+		if not l.is_empty():print("     %3.0f s Tempo %.0f, Fahndung %d, Verfolger: %s"%[t,s.auto.linear_velocity.length() if s.auto else 0.0,Spiel.fahndung,l])
+	if Spiel.auftraege.aktiv:return false
+	var gut:=Spiel.neben.stand(kap)==2;print("[%5.0f s] <<< %s %s nach %.0f s, eingesteckt %d Schaden, Taler %d, Ruf %s %s"%[t,kap,"geschafft" if gut else "GESCHEITERT",_tt,int(schaden_s),s.geld,Spiel.stand.folgen.wert,Spiel.stand.folgen.merk.keys()])
+	var id:=kap;kap="";alle_los()
+	if gut or kap_n>=2:print("ENDE Kapitel ",id," festgesteckt ",fest_n);get_tree().quit();set_physics_process(false)
+	else:_kapitel(id)
+	return true
 var _zeile:="";var _lies:=0.0;var _knipst:=false
 func _foto()->void:
 	if _knipst:return
@@ -44,7 +70,8 @@ func _physics_process(dt:float)->void:
 	los();if st==null or Spiel.spieler==null or Spiel.auftraege==null:return
 	if Spiel.menue.hauptmenue or Spiel.menue.offen:return
 	t+=dt;_n+=1;var s:=Spiel.spieler;var h:=Spiel.hud;_tt+=dt;_k-=dt
-	if int(opt.unsterblich)==1 and s.leben<60.0:s.leben=100.0
+	if kap!="" and _kap_takt():return
+	if int(opt.unsterblich)==1 and s.leben<60.0:s.leben=100.0;_lp=100.0
 	_jt=_jt+dt if Spiel.fahndung>0 else 0.0
 	if opt.has("frieden") and _jt>float(opt.frieden):print("[%5.0f s] (Test: Fahndung nach %d s beendet)"%[t,int(_jt)]);Spiel.fahndung_setzen(0)
 	var an:=int(Spiel.stand.auftrag)
@@ -67,7 +94,10 @@ func _physics_process(dt:float)->void:
 		_bt-=dt;if _bt<=0.0:_bt=float(opt.bilder);_foto()
 	_lies-=dt
 	if Spiel.in_gespraech:
-		druck("vor",false);druck("rennen",false);if _n%14==0 and _lies<=0.0:tipp("weiter")
+		druck("vor",false);druck("rennen",false);if not h.wahl_.is_empty() and OS.get_environment("WAHL")!="":
+			if not h.wahl_.has("nr"):h.wahl_["nr"]=_wnr;_wnr+=1
+			var wl:=OS.get_environment("WAHL").split(",");h.wahl_.i=mini(int(wl[mini(int(h.wahl_.nr),wl.size()-1)]),(h.wahl_.l as Array).size()-1)
+		if _n%14==0 and _lies<=0.0:tipp("weiter")
 		return
 	if not Spiel.laeuft or s.z==Spieler.Z.KO:alle_los();return
 	if s.z==Spieler.Z.FEST:druck("vor",false);return

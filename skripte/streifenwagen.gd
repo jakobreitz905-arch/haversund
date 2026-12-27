@@ -2,7 +2,7 @@ class_name Streifenwagen extends Node
 ## Fahrer-KI fuer Verfolgungen: folgt der Straße, rammt nicht mit Absicht, setzt zurueck, wenn das Auto feststeckt
 var auto:Fahrzeug;var modus:="jagd"  # jagd, flucht, ziel
 var ziel:Node3D;var route:PackedVector3Array=[];var ri:=0;var _t:=0.0;var _steck:=0.0;var _rueck:=0.0;var tempo:=17.0;var fertig:=false;var ruhe:=0.0;var ziel_ort:=Vector3.INF
-var _halt_t:=0.0;var eng:PackedByteArray=[] # 1 = enger Weg ueber Hof oder Hafenflaeche
+var _halt_t:=0.0;var _um_t:=0.0;var _um_s:=1.0;var _um_n:=0;var eng:PackedByteArray=[] # 1 = enger Weg ueber Hof oder Hafenflaeche
 var _feuer_t:=2.5;var wild:=false # Verfolger der Nordlinie: rammen und schiessen unabhaengig von der Fahndung
 ## Ab dieser Fahndungsstufe wird gerammt und aus dem Fenster geschossen; waehrend der Auftraege und auf Leicht erst spaeter
 static func hart()->int:return 3+(1 if Einstellungen.schwer==0 else 0)+(1 if Spiel.auftraege and Spiel.auftraege.aktiv else 0)
@@ -36,6 +36,7 @@ func _physics_process(dt:float)->void:
 		while ri<route.size()-1 and Vector2(route[ri].x-p.x,route[ri].z-p.z).length()<(2.6+absf(v)*.16 if _eng(ri) else 5.0+absf(v)*.42):ri+=1
 		if route.size()>0:q=route[mini(ri,route.size()-1)]
 		if modus!="jagd" and ri>=route.size()-1 and p.distance_to(q)<7.0:fertig=true;auto.steuern(-1.0 if v>1.0 else 0.0,0,true);return
+	if _um_t>0.0 and _rueck<=0.0:_um_t-=dt;q=p+(q-p).limit_length(9.0)+auto.global_basis.x*_um_s*(3.4+minf(_um_n,4)*.7)   # am Hindernis vorbei
 	var l:=auto.global_transform.affine_inverse()*q;var w:=atan2(l.x,-l.z);var lenk:=clampf(w*1.9,-1.0,1.0);var soll:=tempo*clampf(1.15-absf(w)*1.25,.28,1.0)
 	if not direkt and _eng(ri):soll=minf(soll,7.5)
 	if not direkt and ri<route.size()-1:
@@ -50,8 +51,14 @@ func _physics_process(dt:float)->void:
 	if _rueck>0.0:_rueck-=dt;auto.steuern(-1.0,-lenk,false);return
 	if soll>3.0 and absf(v)<.8:_steck+=dt
 	else:_steck=maxf(0.0,_steck-dt*2.0)
-	if _steck>1.6:_steck=0.0;_rueck=1.3
+	if _steck>1.6:   # steht jemand im Weg: zuruecksetzen und auf der freieren Seite vorbei
+		_steck=0.0;_rueck=1.3;_um_t=2.6;_um_n+=1;var li:=_platz_da(-1.0);var re:=_platz_da(1.0);_um_s=(-1.0 if li>re else 1.0) if absf(li-re)>1.0 else -_um_s
+	elif absf(v)>9.0:_um_n=0
 	auto.steuern(clampf((soll-v)*.45,-1.0,1.0),lenk,false);_halt_t=_halt_t+dt if absf(v)<1.0 else 0.0
+## Wie weit ist schraeg vorn frei (-1 links, 1 rechts)?
+func _platz_da(s:float)->float:
+	var a:=auto.global_position+Vector3.UP*.7;var b:=a-auto.global_basis.z*12.0+auto.global_basis.x*s*4.5;var q:=PhysicsRayQueryParameters3D.create(a+auto.global_basis.x*s*.6,b,auto.collision_mask);q.exclude=[auto.get_rid()]
+	var e:=auto.get_world_3d().direct_space_state.intersect_ray(q);return 13.0 if e.is_empty() else a.distance_to(e.position)
 func steht()->bool:return _halt_t>.35
 func _frei(a:Vector3,b:Vector3)->bool:
 	var q:=PhysicsRayQueryParameters3D.create(a+Vector3.UP*.8,b+Vector3.UP*.8,1);return auto.get_world_3d().direct_space_state.intersect_ray(q).is_empty()

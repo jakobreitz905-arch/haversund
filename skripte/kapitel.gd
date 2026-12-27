@@ -47,14 +47,14 @@ func q_h1(ik:Passant)->int:
 	Spiel.leute.gesperrt.erase("kontor");return 1
 # ==== 2 Schwarze Ladung (Pakt) ================================================
 func q_h2a(ve:Passant)->int:
-	if not await a.gespraech(ve,[["Vesna Rolvering","Im Frachthafen steht ein Lieferwagen. Er muss zum Wasserturm. Unbeschädigt."],[ICH,"Was ist drin?"],["Vesna Rolvering","Fischmehl. … Das war ein Scherz. Mein Bruder hatte keinen Humor, nur Ausreden."],["Vesna Rolvering","Die Wache hat einen Tipp bekommen. Fahren Sie so, als wüssten Sie das."]]):return 0
+	if not await a.gespraech(ve,[["Vesna Rolvering","Im Frachthafen steht ein Lieferwagen. Er muss in den Wald, unter den Wasserturm. Unbeschädigt."],[ICH,"Was ist drin?"],["Vesna Rolvering","Fischmehl. … Das war ein Scherz. Mein Bruder hatte keinen Humor, nur Ausreden."],["Vesna Rolvering","Die Wache hat einen Tipp bekommen. Fahren Sie so, als wüssten Sie das."]]):return 0
 	var v:=a.auto("lieferwagen",b(240,190),PI*.5);v.kraft=6600.0;v.robust=1.6;var los:=[false]
 	var je:=func()->bool:
 		if not los[0] and s().auto==v and v.global_position.distance_to(b(240,190))>90.0:
-			los[0]=true;Spiel.fahndung_setzen(3);a.rede([["Funk der Stadtwache","Weißer Lieferwagen, Richtung Norden. Anhalten. Und höflich bleiben, falls es doch der Bäcker ist."]]);Ton.musik("jagd")
+			los[0]=true;Spiel.fahndung_setzen(2);a.rede([["Funk der Stadtwache","Weißer Lieferwagen, Richtung Norden. Anhalten. Und höflich bleiben, falls es doch der Bäcker ist."]]);Ton.musik("jagd")
 		return true
-	if not await fahre(v,"Bring den Lieferwagen zum Wasserturm",b(170,-282),10.0,je):return 0
-	Ton.musik("");s().aussteigen(true);var fa:=a.person("Lkw-Fahrer",b(165,-284),0.0,"warten");var zu:=v.leben>70.0
+	if not await fahre(v,"Bring den Lieferwagen zur Waldstraße unter dem Wasserturm",b(126,-349),10.0,je):return 0
+	Ton.musik("");s().aussteigen(true);var fa:=a.person("Lkw-Fahrer",b(121.5,-344.5),0.0,"warten");var zu:=v.leben>70.0
 	if not await a.sprich("Übergib die Ladung",fa,[["Lkw-Fahrer","Alles da? "+("Kein Kratzer. Donnerwetter." if zu else "Der sieht ja aus, als hätte ihn einer gefaltet.")],["Lkw-Fahrer","Bernstein, erste Güte. Sag bloß, das hast du nicht gewusst."],[ICH,"Ich habe es gehofft. Falsch herum."]]):return 0
 	var o:=["Abliefern, Geld nehmen, vergessen","Zwei Kisten bleiben „verschwunden“"];if Folgen.hat("doppel"):o.append("Tietje ein Zeichen geben")
 	var w:=await a.wahl("Vierzig Kisten Bernstein. Was tust du?",o);if w<0:return 0
@@ -63,7 +63,7 @@ func q_h2a(ve:Passant)->int:
 		1:s().geld+=210;Folgen.merke("geklaut");Folgen.plus({"nord":-1});Folgen.post("Vesna Rolvering","Achtunddreißig Kisten, Reents. Ich kann zählen. Das war Ihre einzige Freifahrt.",70.0)
 		2:
 			if not await a.nimm("Gib Tietje das Zeichen vom Wasserturm",b(170,-289),"Taschenlampe schwenken",2.6):return 0
-			Ton.spiele("nebelhorn",-10.0);if not await a.zeitsprung(fmod(Zeit.stunde+1.5,24.0),"Eine Stunde später",b(158,-270),0.0):return 0
+			Ton.spiele("nebelhorn",-10.0);if not await a.zeitsprung(fmod(Zeit.stunde+1.5,24.0),"Eine Stunde später",b(123.5,-341.5),0.0):return 0
 			Folgen.merke("beweis");Folgen.plus({"wache":3,"nord":-2,"hafen":1});Spiel.meldung("BERNSTEIN AM WASSERTURM: WACHE FINDET VIERZIG KISTEN UND IHREN STOLZ");Folgen.post("Wachtmeisterin Tietje","Vierzig Kisten, Reents. Und ein Fahrer, der singt wie eine Möwe. Vesna glaubt noch an einen Zufall. Bleiben Sie dran.",50.0)
 	Ton.spiele("kasse",-4.0);return 1
 # ==== 2 Kein Fussbreit (Absage) ===============================================
@@ -90,6 +90,7 @@ func q_h2b(fr:Passant)->int:
 # ==== 3 Der Zeuge =============================================================
 func q_h3(ti:Passant)->int:
 	if not await a.gespraech(ti,[["Wachtmeisterin Tietje","Friedo Janssen will aussagen. Unser alter Wachführer. Gegen seinen Bruder im Geiste und gegen die ganze Nordlinie."],[ICH,"Und das glauben Sie ihm?"],["Wachtmeisterin Tietje","Ich glaube seiner Angst. Die Hälfte meiner Leute hat Umschläge genommen. Ich weiß nur nicht, welche Hälfte. Deshalb fahren Sie."],["Wachtmeisterin Tietje","Zum Museum am Markt. Da wartet der Richter. Er wollte es unauffällig. Er trägt einen Zylinder."]]):return 0
+	Spiel.fahndung_aus=true   # im Auftrag der Wache: Tietje haelt den Ruecken frei
 	var v:=a.auto("kombi",b(243,-90),PI,3);v.kraft=6900.0;v.v_max=34.0;v.robust=1.7;v.fahrgast("Male_Adult_08");var ver:Array[Streifenwagen]=[];var t:=[0.0,0];var aus:=[false]
 	var je:=func()->bool:
 		if s().auto!=v:return true
@@ -271,8 +272,9 @@ func _ende_wache(beweise:int)->int:
 	if not await a.nimm("Schleich zu Vesnas Büro in Halle 7",Spiel.ort("halle7","unterlagen"),"Verträge sichern",2.0,{"hoch":.6}):return 0
 	if not await a.rede([["Vesna Rolvering","Wagen vor! Sofort! Das Kind ist hier!"],["Wachtmeisterin Tietje","Hier Tietje! Zugriff! Reents, sie flieht nach Osten! Mein Wagen steht am Tor!"]]):return 0
 	if not await a.zeitsprung(4.7,"Vesna flieht!",b(300,190.0),1.57):return 0
+	for e in l:if is_instance_valid(e):a.dinge.erase(e);e.queue_free()   # sonst laufen die Wachen vor die Autos
 	var au:=a.auto("wache",Vector3(300,Spiel.welt.hoehe(300,185.5),185.5),PI*.5);au.kraft=7200.0;au.v_max=36.0;s().einsteigen(au);au.sirene_an(true);au.licht_an=true;Spiel.auto_gesperrt=true;Ton.musik("finale")
-	var f:=a.auto("limousine",Vector3(266,Spiel.welt.hoehe(266,185.2),185.2),PI*.5,4);f.licht_an=true;f.setz_hinein(Figur.neu("Business_Female_02"),0);var ki:=Streifenwagen.neu(f,"flucht");ki.tempo=17.0;ki.route=Spiel.auftraege.g._fluchtweg(19,[14,13,12,17,16,11,6,1,2,7,8,13,18,17,12,11,10,5,0,1,2,3,8,9,14]);f.leben=85.0;f.linear_velocity=Vector3(-9,0,0);h().fortschritt_name="Vesnas Wagen";var t:=0.0;a._ziel("Stopp Vesnas Wagen: rammen oder auf die Reifen schießen",f,{"farbe":Hud.SIGNAL,"hoch":2.4,"nah":0.0});if s().hat_waffe("pistole"):h().hinweis("Im Auto: {auto_zielen} zielen, {auto_schuss} schießen",6.0)
+	var f:=a.auto("limousine",Vector3(266,Spiel.welt.hoehe(266,185.2),185.2),PI*.5,4);f.licht_an=true;f.setz_hinein(Figur.neu("Business_Female_02"),0);var ki:=Streifenwagen.neu(f,"flucht");ki.ziel_ort=Vector3.ZERO;ki.tempo=17.0;ki.route=Spiel.auftraege.g._fluchtweg(19,[14,13,12,17,16,11,6,1,2,7,8,13,18,17,12,11,10,5,0,1,2,3,8,9,14]);f.leben=85.0;f.linear_velocity=Vector3(-9,0,0);h().fortschritt_name="Vesnas Wagen";var t:=0.0;a._ziel("Stopp Vesnas Wagen: rammen oder auf die Reifen schießen",f,{"farbe":Hud.SIGNAL,"hoch":2.4,"nah":0.0});if s().hat_waffe("pistole"):h().hinweis("Im Auto: {auto_zielen} zielen, {auto_schuss} schießen",6.0)
 	while f.leben>0.0:
 		if not await a.warte(.05):return 0
 		if not is_instance_valid(ki) or f.leben<=0.0:break
@@ -284,8 +286,8 @@ func _ende_wache(beweise:int)->int:
 		if e>240.0:a.scheitere("Vesna ist entkommen.");return 0
 	h().fortschritt_=-1.0;if is_instance_valid(ki):ki.queue_free()
 	f.steuern(0,0,true);f.verkehr={};f.linear_velocity*=.2;Ton.musik("");if not await a.warte(1.5):return 0
-	Spiel.auto_gesperrt=false;if not await a.zeitsprung(5.2,"Kurz darauf",b(226,-88),-1.57):return 0
-	var ve:=a.person("Vesna Rolvering",b(222,-88),1.57,"nervoes");var t2:=a.person("Wachtmeisterin Tietje",b(222.6,-86),1.9,"stehen1")
+	Spiel.auto_gesperrt=false;if not await a.zeitsprung(5.2,"Kurz darauf",b(236,-90),0.0):return 0
+	var ve:=a.person("Vesna Rolvering",b(236.3,-92.6),PI,"nervoes");var t2:=a.person("Wachtmeisterin Tietje",b(234.8,-93.0),PI,"stehen1")
 	if not await a.gespraech(ve,[["Vesna Rolvering","Ein Anruf, Reents, und ich bin in einer Stunde draußen."],["Wachtmeisterin Tietje","Das Telefon ist kaputt. Schon länger. Eine Schande."],[ICH,"Ein Jammer."]]):return 0
 	t2.schau(s().global_position);Folgen.merke("ende_wache");return await _nachspiel("RAZZIA IN HALLE 7: NORDLINIE ZERSCHLAGEN, TIETJE WIRD WACHFÜHRERIN")
 func _ende_nord()->int:

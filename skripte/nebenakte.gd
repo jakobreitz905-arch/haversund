@@ -32,18 +32,18 @@ func statist(o:Vector3,blick:float,anim:String,modell:="")->Passant:
 func fahre(v:Fahrzeug,text:String,z:Vector3,r:=9.0,je:=Callable())->bool:
 	var drin:=-1;var h:=Spiel.hud
 	while true:
-		var j:=1 if s().auto==v else 0
+		var j:=0 if s().auto!=v else (2 if Spiel.fahndung>0 else 1)
 		if j!=drin:
 			drin=j
 			if j==1:a._ziel(text,z,{"r":r-1.0})
+			elif j==2:h.auftrag(a.titel_akt,"Häng die Stadtwache ab");h.ziele=[]
 			else:a._ziel("Steig in den Wagen",v,{"hoch":2.6})
 		if not await a.warte(.05):return false
 		if not is_instance_valid(v) or v.leben<=0.0:a.scheitere("Der Wagen ist hinüber.");return false
 		if je.is_valid() and not je.call():return false
 		var d:=flach(v.global_position,z)
 		if j==1 and d<r and v.linear_velocity.length()<2.2:
-			if Spiel.fahndung==0:break
-			h.hinweis("Erst die Stadtwache abhängen!",1.0)
+			break
 		elif j==1 and d<r+4.0:h.hinweis("Halt hier an",1.0)
 	h.ziele=[];return true
 ## Balken fuer Laune oder Ladung: Stoesse und Raserei kosten
