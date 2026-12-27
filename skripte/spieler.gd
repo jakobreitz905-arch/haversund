@@ -42,6 +42,7 @@ func _richtung()->Vector3:
 	var e:=Eingabe.lauf();if e.length()<.05:return Vector3.ZERO
 	var g:=kamera.gier;return Basis(Vector3.UP,g)*Vector3(e.x,0,e.y)
 func _physics_process(dt:float)->void:
+	fig.koerper.fuss_menge=0.0
 	if fig==null:return
 	unverwundbar=maxf(0.0,unverwundbar-dt);_heil+=dt;_abzug-=dt;_schlag_wunsch-=dt;lade_takt(dt);schlag_takt(dt,2|4);_kombi_t-=dt
 	if _kombi_t<=0.0:_kombi=0
@@ -125,18 +126,30 @@ func _frei(dt:float)->void:
 	if Eingabe.eben("licht"):lampe=not lampe;_lampe.visible=lampe;Ton.spiele("klick",-8.0)
 	if lampe:_lampe.light_energy=.05*Zeit.vor
 var _lt:=0.0
-var _atem:=2.0;var _vv:=0.0
+var _atem:=2.0;var _fuss_q:PhysicsRayQueryParameters3D;var _vv:=0.0
 func laerm_schritt(dt:float,w:float)->void:
 	_lt-=dt
 	if _lt<=0.0:_lt=.4;laerm(w)
 func _hoehe_unten()->float:
 	var q:=PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.2,global_position+Vector3.DOWN*6.0,1,[get_rid()]);var h:=get_world_3d().direct_space_state.intersect_ray(q);return 6.0 if h.is_empty() else global_position.y-float(h.position.y)
+## Hoehe des Bodens unter jedem Fuss, damit die Beine auf Stufen, Bordsteinen und Hang richtig stehen
+func _fuss_boden(v:float)->void:
+	var k:=fig.koerper;k.fuss_menge=clampf(1.25-v/6.0,0.0,1.0) if is_on_floor() and z==Z.FREI else 0.0
+	if k.fuss_menge<=0.0 or k.fuss_l_ort==Vector3.INF:return
+	if _fuss_q==null:_fuss_q=PhysicsRayQueryParameters3D.new();_fuss_q.collision_mask=1;_fuss_q.exclude=[get_rid()]
+	var sp:=get_world_3d().direct_space_state;var y:=fig.global_position.y
+	for i in 2:
+		var o:=k.fuss_l_ort if i==0 else k.fuss_r_ort;_fuss_q.from=Vector3(o.x,y+.45,o.z);_fuss_q.to=Vector3(o.x,y-.45,o.z);var e:=sp.intersect_ray(_fuss_q);var h:=0.0
+		if not e.is_empty() and (e.normal as Vector3).y>.6:h=float(e.position.y)-y
+		if i==0:k.fuss_l=h
+		else:k.fuss_r=h
 func _anim(dt:float,h:Vector3)->void:
 	var v:=h.length();var rueck:=1.0;var dreh_unten:=0.0
 	if (zielt or z==Z.DECKUNG) and v>.25:
 		var l:=global_basis.inverse()*h;var w:=atan2(-l.x,-l.z)
 		if absf(w)>PI*.56:rueck=-1.0;w=wrapf(w+PI,-PI,PI)
 		dreh_unten=clampf(w,-1.35,1.35)
+	_fuss_boden(v)
 	_unten=lerp_angle(_unten,dreh_unten,1.0-exp(-dt*9.0));fig.koerper.unten=_unten;fig.tempo_setzen(v,geduckt,rueck);fig.fern=1.0
 	_ziel_menge=move_toward(_ziel_menge,1.0 if zielt and waffe=="pistole" else 0.0,dt*6.0);fig.ziele(_ziel_menge,clampf(kamera.neig/1.1,-1,1)*.92)
 	fig.koerper.ziel_menge=_ziel_menge;fig.koerper.ziel_ri=(ziel_punkt-muendung()).normalized() if zielt else vorn()

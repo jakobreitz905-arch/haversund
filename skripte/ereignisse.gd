@@ -127,7 +127,8 @@ func _schutzgeld()->bool:
 		if st[0]<=0.0:st[0]=4.0;Spiel.ruf(l[st[1]%4][0],l[st[1]%4][1],3.2);st[1]+=1
 		return not a.ko and not b.ko):return false
 	ziel=[];var w:=await Spiel.auftraege.wahl("Zwei Kerle kassieren Schutzgeld.",["Lasst den Laden in Ruhe","Ich zahle für heute (10 Taler)","Und wie viel bekomme ich?"]);if k!=_tok or w<0:return false
-	if w==1 and Spiel.spieler.geld>=10:Spiel.spieler.geld-=10;Ton.spiele("kasse",-8.0);Spiel.ruf(a,"Bis Donnerstag. Diesmal wirklich Donnerstag.",3.0);_laeuft_weg(a,1.0);_laeuft_weg(b,1.2);x.steh("ja");Folgen.plus({"hafen":1});_lohn(0,2,"Für heute ist Ruhe");return await warte(3.0)
+	if w==1 and Spiel.spieler.geld<10:Spiel.ruf(a,"Damit? Davon kriege ich nicht mal ein Fischbrötchen. Zisch ab.",3.4);return await warte(3.4)
+	if w==1:Spiel.spieler.geld-=10;Ton.spiele("kasse",-8.0);Spiel.ruf(a,"Bis Donnerstag. Diesmal wirklich Donnerstag.",3.0);_laeuft_weg(a,1.0);_laeuft_weg(b,1.2);x.steh("ja");Folgen.plus({"hafen":1});_lohn(0,2,"Für heute ist Ruhe");return await warte(3.0)
 	if w==2:Spiel.ruf(a,"Endlich mal jemand mit Geschäftssinn.",3.0);Folgen.plus({"hafen":-2,"nord":1});_lohn(15,-3,"Mitkassiert");x.steh("nervoes");return await warte(3.0)
 	var g:=[]
 	for y:Passant in [a,b]:var m:=y.fig.modell;var p:=y.global_position;var d:=y.rotation.y;figuren.erase(y);Spiel.leute.leute.erase(y);y.queue_free();var e:=Gegner.neu(m,"schlaeger",58.0);Spiel.welt.add_child(e);e.setze(p+Vector3.UP*.05,d);dinge.append(e);e.alarm(false);g.append(e)

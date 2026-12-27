@@ -92,7 +92,7 @@ func aktualisiere()->void:
 	ob+=nb*1.1;hi+=nb;we+=nb;se2+=nb
 	var ns:=maxf(s.y,0.0);var sl:=so*maxf(ns,.04);var unten:=(ob*.9+sl)*.17
 	# Abglanz in Gassen: mittlere Hauswand im Umgebungslicht
-	var haus:=(ob*.42+hi*.2+we*.2+so*(.09+.30*ns))*.46*Vector3(1.12,.96,.80)
+	var haus:=(ob*.42+hi*.2+we*.2+so*(.09+.30*ns))*.60*Vector3(1.10,.97,.84)
 	var bo:=unten*.38;hi+=bo;we+=bo;se2+=bo   # senkrechte Flaechen sehen zur Haelfte den Boden: sonniges Pflaster und Gras hellen Schattenseiten auf
 	lampen=smoothstep(8.5,3.0,eg)*.115;lampen=maxf(lampen,.05*wk*smoothstep(25.0,8.0,eg))
 	var hor:=s if nacht<.5 else mond

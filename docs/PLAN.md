@@ -31,6 +31,7 @@ Du hast mir erlaubt, alle Etappen am Stück zu bauen. Einen Zwischenstand hast d
 | 6 | Musik, Geräusche, Menüs, Feinschliff | ja | offen |
 | 7 | Lebendige Stadt, Straßenszenen, Nebenaufträge, Grafikstufe „Sehr hoch“ | ja | offen |
 | 8 | Rucksack, Kartenrand, Stimmung, Sprechstimmen, Autos mit Schäden und Verfolgungsjagden | ja | offen |
+| 9 | Echter Autoinnenraum, Fallphysik im Kampf, zweiter Teil der Geschichte mit Entscheidungen und drei Enden, Ruf, Läden | ja | offen |
 
 ## Die Stadt
 
@@ -60,6 +61,9 @@ Rund 1 × 1 km: Altstadt mit Marktplatz, Hafen mit Kai und Mole, Frachthafen, St
 - **Sprechstimmen:** Silben ohne echte Worte, passend zum Untertitel, jede Figur mit eigener Tonlage
 - **Kartenrand:** Wald statt kahler Hügel; wer zu weit geht oder schwimmt, kommt mit einem Spruch zurück
 - **Spielstand:** Sicherung schützt vor Datenverlust bei einem Absturz
+- **Kampf:** Fäuste und Tritte treffen den Körper wirklich, Getroffene zucken zurück und fallen mit echter Physik, Gegner weichen aus
+- **Autos innen:** offener Fahrgastraum mit Sitzen, Armaturen und Dachhimmel, neue Räder
+- **Bild:** Türen ohne Kamerasprung und Flackern, Shader werden beim Laden vorgewärmt
 
 ## Die 14 Nebenaufträge
 
@@ -92,6 +96,27 @@ Rund 1 × 1 km: Altstadt mit Marktplatz, Hafen mit Kai und Mole, Frachthafen, St
 | 6 | Heiße Fracht | Fahren, Stadtwache abhängen |
 | 7 | Leuchtfeuer | Fernkampf mit Deckung |
 | 8 | Sturmnacht | alles zusammen, danach der Schluss |
+
+## Zweiter Teil: Stille Teilhaber
+
+Nach der Sturmnacht gibt es keine feste Reihenfolge mehr. Mehrere Kapitel sind gleichzeitig offen, und was du entscheidest, ändert die nächsten. Auch ein Fehlschlag geht weiter, statt neu zu laden.
+
+| Kapitel | Öffnet sich nach | Was davon abhängt |
+|---|---|---|
+| Die Schwester | Teil 1 | Absage, Pakt oder doppeltes Spiel mit Vesna Rolvering |
+| Schwarze Ladung | Pakt | abliefern, etwas behalten oder die Wache rufen |
+| Kein Fußbreit | Absage | was mit dem gefangenen Schläger geschieht |
+| Der Zeuge | Die Schwester | sagt Janssen aus, verschwindet er, oder erwischt es ihn |
+| Das Kassenbuch | Der Zeuge | druckt der Bote auch Jontes Namen |
+| Zwei Löffel Zucker | Das Kassenbuch | wie es mit Onkel Jonte weitergeht |
+| Rauch über der Ankergasse | Das Kassenbuch | rettest du alle, bleibt das Café offen |
+| Stille Teilhaber | beide davor | drei Enden: Genossenschaft, Razzia oder Nordlinie |
+
+Schon in Teil 1 zählen zwei Entscheidungen: was aus Siggi, dem Dieb, wird und was mit Dierk Stang passiert. Beide tauchen später wieder auf.
+
+**Ruf:** Hafenleute, Stadtwache, Nordlinie und Bote merken sich, was du tust. Davon hängen Ladenpreise, Gerede auf der Straße, Schlagzeilen, Anrufe, Kontrollen, die Dauer der Fahndung und Hinterhalte ab.
+
+**Besitz:** Vier Läden kann man kaufen, ausbauen und bei Überfällen verteidigen. Sie bringen jeden Tag Taler.
 
 ## Meine Annahmen, die du ändern kannst
 

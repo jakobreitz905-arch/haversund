@@ -43,7 +43,10 @@ func starte_neben(q:Dictionary,wer:Passant)->void:
 ## anders: das Kapitel ist zu Ende, aber es ist nicht gut ausgegangen. Die Geschichte geht trotzdem weiter
 func neben_ende(gut:bool,anders:=false)->void:
 	if gut:_vorher={}
-	else:_zurueck()
+	else:   # auch mitten in Gespraech oder Zeitsprung abbrechbar
+		_zurueck();if Spiel.in_gespraech:_gespraech_ende()
+		Spiel.hud.wahl_={};Spiel.hud.zettel_={};Spiel.hud.tafel("");Spiel.hud.blende(0.0,.5)
+		if Spiel.spieler.z==Spieler.Z.FEST:Spiel.spieler.fest(false)
 	var q:=neben_akt;_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;_aufraeumen(false);var s:=Spiel.spieler
 	if gut:
 		var erst:bool=Spiel.neben.stand(q.id)<2;Spiel.neben.setze_stand(q.id,2);var l:int=int(q.lohn) if erst else int(q.get("lohn2",0));s.geld+=l;Ton.spiele("erfolg",-3.0);Spiel.hud.titel(q.name,("Es kam anders" if anders else ("Kapitel abgeschlossen" if q.get("haupt",false) else "Nebenauftrag erledigt"))+("   +%d Taler"%l if l>0 else ""),4.0)
@@ -73,7 +76,9 @@ func neu_starten(_nach_ko:=false)->void:
 	_fehl[i]=int(_fehl.get(i,0))+1
 	if _fehl[i]==2 and Einstellungen.schwer>0:Spiel.hud.hinweis("Zu knifflig? Im Pausenmenü unter Einstellungen gibt es die Schwierigkeit „Leicht“.",8.0)
 func abbruch()->void:
-	_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;cpd={};_aufraeumen(true);start_weg();if Spiel.in_gespraech:_gespraech_ende()
+	_vorher={};_tok+=1;aktiv=false;neben_akt={};aktiv_wieder=-1;cpd={};_aufraeumen(true);start_weg();if Spiel.in_gespraech:_gespraech_ende()
+	if Spiel.spieler.z==Spieler.Z.FEST:Spiel.spieler.fest(false)
+	Spiel.hud.wahl_={};Spiel.hud.zettel_={};Spiel.hud.tafel("")
 	offen.clear();zu.clear()
 ## Zwischenstand: hier geht es nach einem Fehlschlag weiter
 func sicher(n:int,ort:=Vector3.INF,blick:=99.0)->void:

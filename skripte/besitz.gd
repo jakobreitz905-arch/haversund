@@ -70,7 +70,7 @@ func _lage(dt:float)->void:
 			var g:=Gegner.neu(["Male_Adult_09","Construction_Male_07","Delivery_Male_01"][i],"schlaeger",60.0);Spiel.welt.add_child(g);var w:=i*2.1+.6;var z:=o+Vector3(cos(w),0,sin(w))*1.9;z.y=Spiel.welt.boden_y(z.x,z.z)+.05;g.setze(z,atan2(-(o.x-z.x),-(o.z-z.z)));g.heim=Vector3.INF;trupp.append(g)
 	_rest-=dt
 	if _rest<=0.0 and d>14.0:
-		_d()[q.id]["kaputt"]=true;ueberfall={};Spiel.hud.titel(q.name,"Verwüstet. Vor Ort kannst du ihn herrichten.",4.0);Ton.spiele("scheitern",-6.0)
+		_d()[q.id]["kaputt"]=true;ueberfall={};Spiel.hud.titel(q.name,"Verwüstet. Vor Ort kannst du ihn herrichten.",4.0);Ton.spiele("scheitern",-6.0);Spiel.speichern(false)
 func starte_aerger()->bool:
 	var l:=LISTE.filter(func(q:Dictionary)->bool:return ertrag(q)>0 and ort(q).distance_to(Spiel.spieler.global_position)<420.0)
 	if l.is_empty() or Folgen.hat("ende_nord") and randf()<.6:return false

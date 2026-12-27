@@ -90,7 +90,7 @@ werkzeuge/skripte/packen.sh <eingang.zip> <ziel.zip>   # dichter packen, falls d
 werkzeuge/skripte/sicherung.sh Projekt.zip         # Projekt samt Git-Verlauf der Quelltexte einpacken
 ```
 
-Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd`
+Teile der Prüfung: `bewegung deckung wasser raeume laeden gespraech bahn speichern fahndung auto orte flaschen menue tag klemmt aussteigen parken wegda szenen rad ereignisse ereignisse_ganz geber neben gehwege altstand geloescht nahkampf rucksack rand stimmung schaden autoschuss jagd puppe besitz fuesse abbruch`. `neben` spielt auch die Kapitel des zweiten Teils: `NEBEN=h1,h7` wählt aus, `WAHL=0,2` gibt die Antworten vor (der Reihe nach), `MERKE=pakt,beweis` setzt frühere Entscheidungen, `WERT=hafen:3,wache:-4` den Ruf für `ereignisse_ganz`
 
 `neben` spielt alle 14 Nebenaufträge durch (`NEBEN="rennen,post"` wählt einzelne aus), `ereignisse_ganz` alle zehn Ereignisse.
 

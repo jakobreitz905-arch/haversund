@@ -13,7 +13,7 @@ var vk:=Vector3.ZERO;var vh:=Vector3.ZERO;var lauf_l:=Vector3.ZERO;var rng:=Rand
 var lid_rest:Array[Transform3D]=[]
 ## Haende an Weltpunkte fuehren (Lenkrad, Kante): Menge 0..1
 var hand_l:=Vector3.ZERO;var hand_r:=Vector3.ZERO;var faust_seite:="";var faust_ziel:=Vector3.ZERO;var faust_menge:=0.0;var _wank:=Vector2.ZERO;var _wank_v:=Vector2.ZERO;var _dreh:=0.0;var _dreh_v:=0.0;var hand_menge:=0.0;var hand_bezug:Node3D=null;var hand_zeigt:=Vector3.ZERO;var _hm:=0.0
-var fuss_l:=0.0;var fuss_r:=0.0;var huefte:=0.0 # Fussanpassung an Stufen und Schraegen
+var fuss_l:=0.0;var fuss_r:=0.0;var fuss_menge:=0.0;var fuss_l_ort:=Vector3.INF;var fuss_r_ort:=Vector3.INF;var _fl:=0.0;var _fr:=0.0;var _fm:=0.0 # Fussanpassung an Stufen und Schraegen
 var _arm_i:={}
 ## Getroffen: Der Oberkoerper zuckt in Stossrichtung zurueck und schwingt aus. seite: -1 links, 1 rechts getroffen
 func stoss(ri:Vector3,staerke:float,seite:=0.0)->void:
@@ -30,6 +30,17 @@ func _glied(s:Skeleton3D,ia:int,ib:int,ic:int,ziel:Vector3,pol:Vector3,menge:flo
 	var ca:=clampf((la*la+l*l-lb*lb)/(2.0*la*l),-1.0,1.0);var q:=(pol-ri*pol.dot(ri)).normalized();var e:=pa+(ri*ca+q*sqrt(1.0-ca*ca))*la
 	var q1:=Quaternion((pb-pa).normalized(),(e-pa).normalized());_drehe_global(s,ia,Quaternion.IDENTITY.slerp(q1,menge))
 	pb=s.get_bone_global_pose(ib).origin;pc=s.get_bone_global_pose(ic).origin;var z2:=pc.lerp(pa+ri*l,menge);var q2:=Quaternion((pc-pb).normalized(),(z2-pb).normalized());_drehe_global(s,ib,q2)
+## Beide Fuesse auf den wirklichen Boden stellen: Die Huefte sinkt zum tieferen Fuss, das andere Knie beugt sich
+func _fuesse(s:Skeleton3D,dt:float)->void:
+	var k:=1.0-exp(-dt*13.0);_fl=lerpf(_fl,clampf(fuss_l,-.34,.34),k);_fr=lerpf(_fr,clampf(fuss_r,-.34,.34),k);_fm=lerpf(_fm,fuss_menge,1.0-exp(-dt*8.0))
+	for x in ["L","R"]:
+		if not _arm_i.has("b"+x):_arm_i["b"+x]=[s.find_bone("Bip01 %s Thigh"%x),s.find_bone("Bip01 %s Calf"%x),s.find_bone("Bip01 %s Foot"%x)]
+	var l:Array=_arm_i.bL;var r:Array=_arm_i.bR;var gl:=s.get_bone_global_pose(l[2]);var gr:=s.get_bone_global_pose(r[2]);fuss_l_ort=s.global_transform*gl.origin;fuss_r_ort=s.global_transform*gr.origin
+	if absf(_fl)+absf(_fr)<.012 or _fm<.02:return
+	var tief:=minf(0.0,minf(_fl,_fr))*_fm;var w:=s.get_bone_global_pose(iw);w.origin.y+=tief;s.set_bone_global_pose(iw,w)
+	for x in [[l,gl,_fl],[r,gr,_fr]]:
+		var i:Array=x[0];var g:Transform3D=x[1];_glied(s,i[0],i[1],i[2],g.origin+Vector3.UP*float(x[2])*_fm,Vector3(0,.1,-1.0),1.0)
+		var n:=s.get_bone_global_pose(i[2]);n.basis=g.basis;s.set_bone_global_pose(i[2],n)
 func _drehe_global(s:Skeleton3D,i:int,q:Quaternion)->void:
 	var g:=s.get_bone_global_pose(i);g.basis=Basis(q)*g.basis;s.set_bone_global_pose(i,g)
 func _process_modification_with_delta(dt:float)->void:
@@ -38,6 +49,7 @@ func _process_modification_with_delta(dt:float)->void:
 	if absf(unten)>.01:_drehe_global(s,iw,Quaternion(Vector3.UP,unten));_drehe_global(s,i1,Quaternion(Vector3.UP,-unten))
 	if absf(neigung_vor)>.005:_drehe_global(s,iw,Quaternion(Vector3.RIGHT,-neigung_vor));_drehe_global(s,ik,Quaternion(Vector3.RIGHT,neigung_vor*.7))
 	if absf(neigung)>.005:_drehe_global(s,iw,Quaternion(Vector3.BACK,neigung))
+	if _fm>.01 or fuss_menge>.01:_fuesse(s,dt)
 	if ziel_menge>.02 and ziel_ri!=Vector3.ZERO:
 		var soll:Vector3=(s.global_basis.inverse()*ziel_ri).normalized()
 		for k in 2:

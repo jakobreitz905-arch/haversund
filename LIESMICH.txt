@@ -1,5 +1,5 @@
 ﻿HAVERSUND
-Version 0.2
+Version 0.3
 
 Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
 
@@ -93,6 +93,14 @@ Ein eigenes 3D-Actionspiel in einer nordischen Hafenstadt.
    steht unter Pause > Nebenaufträge.
    Hellblaue Zeichen sind Ereignisse, die gerade in der Nähe passieren.
    Fahrräder stehen an den Fahrradständern und gehören der Stadt.
+
+
+   Goldene Zeichen führen die Geschichte weiter. Nach dem ersten Teil sind
+   oft mehrere gleichzeitig offen, und deine Antworten ändern, was kommt.
+   Hafenleute, Stadtwache, Nordlinie und Zeitung merken sich alles.
+
+   An Kreidetafeln vor vier Läden kannst du das Geschäft kaufen. Es bringt
+   jeden Tag Taler. Ruft die Aushilfe an, fahr schnell hin.
 
 
 5. SPEICHERN

@@ -71,7 +71,7 @@ func _ab(id:String,frei_:=true)->void:
 func alle_weg()->void:for id in figur.keys():_ab(id)
 func _ansprechen(q:Dictionary)->void:
 	var a:Passant=figur.get(q.id);if a==null or Spiel.auftraege.aktiv:return
-	setze_stand(q.id,1);if Spiel.ereignisse.akt!="":Spiel.ereignisse.ende(false)
+	a.steh(a.ruhe);setze_stand(q.id,1);if Spiel.ereignisse.akt!="":Spiel.ereignisse.ende(false)
 	for id in figur.keys():_ab(id,false) if id==q.id else _ab(id)
 	var f:=Spiel.auftraege;f.starte_neben(q,a)
 ## Zeichen fuer Minikarte, Karte und Bild

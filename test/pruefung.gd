@@ -250,6 +250,44 @@ func t_boden()->void:
 			for i in range(-12,13):z+="0FGMmHKwsXPWOB"[clampi(Spiel.welt.bodenart(f[0]+i*2.0,f[1]+j*2.0),0,13)]
 			print(z)
 	ok(true,"Karte")
+## Fuesse stehen auf dem Boden: eben, halb auf dem Bordstein, am Hang
+func t_fuesse()->void:
+	var s:=Spiel.spieler;var k:=s.fig.koerper;Einstellungen.set_meta("keine_ereignisse",true);var tief:=0.0;var anz:=0;var ab:=0.0;var ruhe:=0.0
+	s.versetze(Spiel.boden(2.0,60.0)+Vector3.UP*.1,0.0);await w(1.5)
+	for i in 40:await get_tree().physics_frame;ruhe=maxf(ruhe,absf(k._fl)+absf(k._fr))
+	ok(ruhe<.03,"Auf ebenem Boden bleibt die Haltung unveraendert (%.3f)"%ruhe)
+	var orte:=[];var r:=get_viewport().get_world_3d().direct_space_state
+	for zz in [40.0,-30.0,120.0]:   # Bordsteine quer zur Strasse suchen
+		var alt:=INF
+		for i in 200:
+			var x:=-10.0+i*.1;var e:=r.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,Spiel.welt.boden_y(x,zz)+.6,zz),Vector3(x,Spiel.welt.boden_y(x,zz)-.6,zz),1));var y:float=e.position.y if not e.is_empty() else INF
+			if absf(y-alt)>.05 and absf(y-alt)<.3:orte.append([x-.15,zz,PI*0.0])
+			alt=y
+	orte.append_array([[-28.0,-340.0,0.6],[-40.0,-350.0,2.2]]);print("      Stellen: ",orte.size())
+	for q in orte.slice(0,9):
+		for dx in [0.0,.06,.12,.18]:
+			s.versetze(Spiel.boden(q[0]+dx,q[1])+Vector3.UP*.1,q[2]);await w(.9);var y:=s.fig.global_position.y
+			for x in [["L",k._fl,k.fuss_l],["R",k._fr,k.fuss_r]]:
+				var i:Array=k._arm_i["b"+x[0]];var fu:Vector3=s.fig.sk.global_transform*s.fig.sk.get_bone_global_pose(i[2]).origin;ab=maxf(ab,absf(float(x[1])-float(x[2])));tief=maxf(tief,absf(float(x[2])));anz+=1
+				if not fu.is_finite():ok(false,"Fuss ungueltig")
+			if absf(k.fuss_l-k.fuss_r)>.04:print("      %s: links %+.2f rechts %+.2f"%[s.global_position.snapped(Vector3.ONE*.01),k.fuss_l,k.fuss_r])
+	ok(ab<.03 and tief>.03,"%d Fuesse, groesster Ausgleich %.2f m, Restfehler %.3f m"%[anz,tief,ab])
+## Kapitel mittendrin abbrechen: Ruf, Entscheidungen und Geld wie vorher, Spielfigur und Bild frei
+func t_abbruch()->void:
+	var s:=Spiel.spieler;var af:=Spiel.auftraege;var h:=Spiel.hud;Einstellungen.set_meta("keine_ereignisse",true);af.rest.clear();Spiel.stand.folgen={"wert":{},"merk":{"pakt":true},"post":[]};s.geld=100
+	for art in ["gespraech","sprung","hauptmenue"]:
+		var q:=Spiel.neben.finde("h7");for x in q.nach:Spiel.neben.setze_stand(x,2)
+		var o:=Spiel.neben.ort(q);s.versetze(o+Vector3(0,.1,-1.5),PI);var p:=Passant.neu(q.modell);Spiel.leute.add_child(p);Spiel.leute.leute.append(p);p.setze(o,0.0);af.starte_neben(q,p);await w(1.0)
+		if art!="gespraech":
+			for i in 40:
+				if Spiel.in_gespraech:tipp("weiter")
+				await w(.2)
+				if not Spiel.in_gespraech and h.auftrag_text=="" and i>8:break
+		Folgen.plus({"hafen":5});Folgen.merke("ende_hafen");s.geld=400
+		if art=="hauptmenue":Spiel.speichern(false);af.abbruch();Spiel.laden_stand()
+		else:af.neben_ende(false)
+		await w(1.5);ok(not Folgen.hat("ende_hafen") and Folgen.wert("hafen")==0 and int(Spiel.stand.geld if art=="hauptmenue" else s.geld)==100,"%s: Ruf und Geld wie vorher"%art)
+		ok(not Spiel.in_gespraech and not Eingabe.gesperrt and s.z==Spieler.Z.FREI and not af.aktiv and af._vorher.is_empty(),"%s: Spielfigur frei (%s)"%[art,Spieler.Z.keys()[s.z]]);s.geld=100
 ## Laeden kaufen, ausbauen, Tageslohn, Ueberfall abwehren und verlieren, herrichten
 func t_besitz()->void:
 	var s:=Spiel.spieler;var b:=Spiel.besitz;var h:=Spiel.hud;Einstellungen.set_meta("keine_ereignisse",true);Spiel.auftraege.rest.clear();Spiel.stand.auftrag=3;Spiel.fahndung_setzen(0);Zeit.setze(12.0);Spiel.stand.folgen={"wert":{},"merk":{},"post":[]}
