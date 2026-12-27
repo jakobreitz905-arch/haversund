@@ -30,6 +30,9 @@ func _kapitel(id:String)->void:
 	Einstellungen.set_meta("keine_ereignisse",true)
 	for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
 	var q:=Spiel.neben.finde(id);for m in q.get("wenn",[]):Folgen.merke(m)
+	if id.begins_with("k"):
+		for x in KaltesWasser.LISTE_K:if x.id!=id and x.id<id:Spiel.neben.setze_stand(x.id,2)
+		for x in ["h1","h7","e1","e2","e3"]:Spiel.neben.setze_stand(x,2)
 	for x in Kapitel.LISTE_H:
 		if x.id==id or id.begins_with("z"):break
 		Spiel.neben.setze_stand(x.id,2)
@@ -85,6 +88,9 @@ func _physics_process(dt:float)->void:
 	if opt.has("status") and fmod(t,float(opt.status))<dt:
 		var gl:=[];for e in get_tree().get_nodes_in_group("gegner"):if not e.ko and e.global_position.distance_to(s.global_position)<60.0:gl.append("%s/%d"%[Gegner.A.keys()[e.a],int(e.global_position.distance_to(s.global_position))])
 		print("   . %4.0f s %s %s v=%.1f fahndung=%d leben=%d ziele=%d gespraech=%s %s %s"%[t,Spieler.Z.keys()[s.z],s.global_position.snapped(Vector3.ONE*.1),(s.auto.linear_velocity.length() if s.auto else s.velocity.length()),Spiel.fahndung,int(s.leben),h.ziele.size(),Spiel.in_gespraech,"" if s.auto==null else "gas %.1f lenk %.1f Auto %d Rad %d ri %d/%d"%[s.auto.gas,s.auto.lenk,int(s.auto.leben),s.auto.boden_raeder,_ki.ri if _ki else -1,_ki.route.size() if _ki else -1]," ".join(gl)])
+		if s.auto==null and s.get_slide_collision_count()>0:
+			var bl:=[];for i in s.get_slide_collision_count():var kc:=s.get_slide_collision(i);var kb:=kc.get_collider() as Node;if absf(kc.get_normal().y)<.6 and kb:bl.append("%s %s n%s"%[kb.get("art") if kb is Fahrzeug else kb.name,kc.get_position().snapped(Vector3.ONE*.1),kc.get_normal().snapped(Vector3.ONE*.1)])
+			if not bl.is_empty():print("        Stoesst an: ",bl," Ziel ",h._zp(h.ziele[0]) if not h.ziele.is_empty() else null)
 		if s.auto:
 			var au:=[];for b in Spiel.verkehr.autos:if is_instance_valid(b) and b!=s.auto and b.global_position.distance_to(s.global_position)<14.0:au.append("%s %s v%.0f frei=%s ins=%s"%[b.art,(s.auto.global_transform.affine_inverse()*b.global_position).snapped(Vector3.ONE*.1),b.linear_velocity.length(),b.frei,b.insasse!=null])
 			var be:=[];for b in s.auto.get_colliding_bodies():be.append(b.name)
@@ -139,8 +145,19 @@ func _physics_process(dt:float)->void:
 	if h.auftrag_text.begins_with("Fotografiere") and not s.sicht(z.node):o=Spiel.boden(58,108)
 	var folgt:=h.auftrag_text.begins_with("Folge dem Mann")
 	if folgt or h.auftrag_text.begins_with("Fotografiere"):var dd:=o-s.global_position;Spiel.kamera.gier=atan2(-dd.x,-dd.z);Spiel.kamera.neig=0.0
+	if o.y<-1.2 or s.taucht:_tauche(o);return
 	_gehe(o,dt,21.0 if folgt else (12.0 if h.auftrag_text.begins_with("Fotografiere") and s.sicht(z.node) else (1.1 if not z.get("node") is Fahrzeug else 2.2)))
 	if folgt:druck("rennen",false)
+## Zum Wrack: hinschwimmen, abtauchen, hinzielen, bei knapper Luft auftauchen
+func _tauche(o:Vector3)->void:
+	var s:=Spiel.spieler;var m:=s.global_position+Vector3.UP*.4;var d:=o-m;var l:=Vector2(d.x,d.z).length();Spiel.kamera.gier=atan2(-d.x,-d.z);druck("ducken",false);druck("springen",false)
+	if s.z==Spieler.Z.SCHWIMMEN and not s.taucht:
+		Spiel.kamera.neig=-.2;druck("vor",l>2.5);if l<3.0 and s.luft>20.0 and o.y<-1.2 and _n%30==0:tipp("ducken")
+		return
+	if s.taucht:
+		if s.luft<7.0 or o.y>-1.2:druck("vor",false);druck("springen");return
+		Spiel.kamera.neig=clampf(atan2(d.y,maxf(l,.1)),-1.1,.9);druck("vor",d.length()>.7);druck("ducken",d.y<-1.0 and l<1.5);return
+	druck("vor");druck("rennen",false);if _n%50==0:tipp("springen")
 func _zieltext(d:Dictionary)->bool:
 	var z:Dictionary=Spiel.hud.ziele[0] if Spiel.hud.ziele.size()>0 else {};if z.is_empty():return false
 	if d.has("vorrang") and float(d.vorrang)>=1.5:return true

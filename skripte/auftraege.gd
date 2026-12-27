@@ -266,7 +266,7 @@ static func _geste(t:String,i:int)->String:
 func _hoert_zu(b:Node3D,t:String)->void:
 	if not (b is Passant) or String((b as Passant).ruhe).begins_with("sitz") or (b as Passant).ruhe in ["hocken","tisch1","nervoes"]:return
 	b.fig.spiele("hoeren2" if t.length()>70 or "?" in t else "hoeren1",.6)
-func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,Kapitel.MODELL_H.get(n,Zwischenspiel.MODELL_Z.get(n,""))))
+func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,Kapitel.MODELL_H.get(n,Zwischenspiel.MODELL_Z.get(n,KaltesWasser.MODELL_K.get(n,"")))))
 func _gespraech_ende()->void:
 	Ton.schweig()
 	if _film:_film.visible=false

@@ -447,7 +447,7 @@ func t_geber()->void:
 	var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("keine_ereignisse",true);Spiel.stand.auftrag=3
 	for q in Neben.alle():
 		var h:=fposmod((float(q.von)+float(q.bis))*.5,24.0);Zeit.setze(h,0.0,.2,0.0);Spiel.stand.auftrag=maxi(3,int(q.get("ab",3)));Spiel.stand.folgen={"wert":{},"merk":{},"post":[]};Spiel.stand.neben={};for m in q.get("wenn",[]):Folgen.merke(m)
-		for x in q.get("nach",[]):Spiel.neben.setze_stand(x,2)
+		for x in q.get("nach",[])+(q.get("nach_eins",[]) as Array).slice(0,1):Spiel.neben.setze_stand(x,2)
 		Spiel.auftraege.start_weg();var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*5.0;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);await w(2.2)
 		var a:Passant=Spiel.neben.figur.get(q.id);var ar:=Spiel.welt.bodenart(o.x,o.z);var eng:=0
 		if a:for x in Spiel.leute.leute:if x!=a and is_instance_valid(x) and x.global_position.distance_to(a.global_position)<.6:eng+=1
@@ -462,7 +462,7 @@ func t_neben()->void:
 	for id:String in (OS.get_environment("NEBEN").split(",") if OS.get_environment("NEBEN")!="" else PackedStringArray(Nebenakte.LISTE.map(func(x:Dictionary)->String:return x.id))):
 		var q:=Spiel.neben.finde(id);Spiel.stand.auftrag=int(q.get("bis_auftrag",8));for m in q.get("wenn",[]):Folgen.merke(m)
 		for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
-		for x in q.get("nach",[]):Spiel.neben.setze_stand(x,2)
+		for x in q.get("nach",[])+(q.get("nach_eins",[]) as Array).slice(0,1):Spiel.neben.setze_stand(x,2)
 		if id=="licht" and OS.get_environment("DUNKEL")!="":Spiel.stand.auftrag=3
 		s.geld=100;s.leben=100.0;Zeit.setze(fposmod(maxf(float(q.von)+1.0,minf(12.0,float(q.bis)-2.0)),24.0),0.0,.2,0.0);Spiel.fahndung_setzen(0);var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*1.5;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);Spiel.kamera.gier=d+PI;await w(2.4)
 		for wart in 60:   # laeuft die Figur erst herbei?
@@ -506,6 +506,12 @@ func t_neben()->void:
 			if h.ziele.is_empty():continue
 			var z:Dictionary=h.ziele[0];var k:Variant=z.get("node");var zp:Vector3=k.global_position if k!=null and is_instance_valid(k) else z.get("ort",Vector3.INF)
 			if zp==Vector3.INF:continue
+			if zp.y<-1.2:   # unter Wasser: abtauchen und hin
+				if s.z!=Spieler.Z.SCHWIMMEN:s.versetze(Vector3(zp.x,-1.1,zp.z),0.0)
+				elif not s.taucht:s._abtauchen()
+				else:s.global_position=zp+Vector3(.8,-.6,0);s.velocity=Vector3.ZERO;if n%24==0:tipp("aktion")
+				await get_tree().physics_frame;continue
+			if s.taucht:s._auftauchen()
 			if q.get("haupt",false):   # Kapitel: Kampf und Fahrt sind anderswo geprueft, hier zaehlt der Ablauf
 				if Spiel.fahndung>0 and n%200==0:Spiel.fahndung_leeren()
 				if k is Gegner:

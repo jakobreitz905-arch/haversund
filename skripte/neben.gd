@@ -2,19 +2,20 @@ class_name Neben extends Node3D
 ## Nebenauftraege: Leute in der Stadt haben ein Anliegen. Hier stehen Liste, Auftraggeber, Karte und Fortschritt; die Ablaeufe stehen in nebenakte.gd
 const FARBE:=Color(.45,.92,.62)
 var figur:={};var alt:={};var punkte:={};var _t:=0.0;var akte:Nebenakte;var _ruf:={};var faenger:=Callable()
-var kapitel:Zwischenspiel
+var kapitel:KaltesWasser
 static var _alle:Array=[]
 ## Nebenauftraege und die Kapitel des zweiten Teils
 static func alle()->Array:
-	if _alle.is_empty():_alle=Kapitel.LISTE_H+Zwischenspiel.LISTE_Z+Nebenakte.LISTE
+	if _alle.is_empty():_alle=Kapitel.LISTE_H+Zwischenspiel.LISTE_Z+KaltesWasser.LISTE_K+Nebenakte.LISTE
 	return _alle
-func _ready()->void:akte=Nebenakte.new();akte.n=self;akte.a=Spiel.auftraege;kapitel=Zwischenspiel.new();kapitel.n=self;kapitel.a=Spiel.auftraege
+func _ready()->void:akte=Nebenakte.new();akte.n=self;akte.a=Spiel.auftraege;kapitel=KaltesWasser.new();kapitel.n=self;kapitel.a=Spiel.auftraege
 func lauf(q:Dictionary,wer:Passant)->int:return await (kapitel if q.get("haupt",false) else akte).lauf(q.id,wer)
 func stand(id:String)->int:return int((Spiel.stand.neben as Dictionary).get(id,0))   # 0 unbekannt, 1 bekannt, 2 erledigt
 func setze_stand(id:String,w:int)->void:Spiel.stand.neben[id]=maxi(w,stand(id))
 func offen(q:Dictionary)->bool:
 	var st:=int(Spiel.stand.auftrag);if st<int(q.get("ab",1)) or st>int(q.get("bis_auftrag",99)):return false
 	for x in q.get("nach",[]):if stand(x)<2:return false
+	if q.has("nach_eins") and not (q.nach_eins as Array).any(func(x:String)->bool:return stand(x)==2):return false
 	for x in q.get("wenn",[]):if not Folgen.hat(x):return false
 	return stand(q.id)<2 or q.get("wieder",false)
 func _zeit(q:Dictionary)->bool:var h:=Zeit.stunde;return (h>=float(q.von) and h<float(q.bis)) or h<float(q.bis)-24.0
@@ -92,7 +93,7 @@ func zeitungstipp()->String:
 func uebersicht()->String:
 	var t:="";var n:=0;var fertig:=0
 	for q in Nebenakte.LISTE:if stand(q.id)==2:fertig+=1
-	var gesch:=(Kapitel.LISTE_H+Zwischenspiel.LISTE_Z).filter(func(q:Dictionary)->bool:return stand(q.id)==2 or offen(q))
+	var gesch:=(Kapitel.LISTE_H+Zwischenspiel.LISTE_Z+KaltesWasser.LISTE_K).filter(func(q:Dictionary)->bool:return stand(q.id)==2 or offen(q))
 	if not gesch.is_empty():
 		t="GESCHICHTE\n"
 		for q:Dictionary in gesch:
