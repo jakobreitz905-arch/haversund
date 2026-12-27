@@ -364,8 +364,10 @@ func t_plaetze()->void:
 ## Stehen alle Auftraggeber richtig?
 func t_geber()->void:
 	var s:=Spiel.spieler;Spiel.auftraege.rest.clear();Einstellungen.set_meta("keine_ereignisse",true);Spiel.stand.auftrag=3
-	for q in Nebenakte.LISTE:
-		var h:=fposmod((float(q.von)+float(q.bis))*.5,24.0);Zeit.setze(h,0.0,.2,0.0);Spiel.stand.auftrag=3;Spiel.auftraege.start_weg();var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*5.0;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);await w(2.2)
+	for q in Neben.alle():
+		var h:=fposmod((float(q.von)+float(q.bis))*.5,24.0);Zeit.setze(h,0.0,.2,0.0);Spiel.stand.auftrag=maxi(3,int(q.get("ab",3)));Spiel.stand.folgen={"wert":{},"merk":{},"post":[]};Spiel.stand.neben={};for m in q.get("wenn",[]):Folgen.merke(m)
+		for x in q.get("nach",[]):Spiel.neben.setze_stand(x,2)
+		Spiel.auftraege.start_weg();var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));var p:=o+v*5.0;s.versetze(Vector3(p.x,Spiel.fauna._hoehe(p.x,p.z)+.1,p.z),d+PI);await w(2.2)
 		var a:Passant=Spiel.neben.figur.get(q.id);var ar:=Spiel.welt.bodenart(o.x,o.z);var eng:=0
 		if a:for x in Spiel.leute.leute:if x!=a and is_instance_valid(x) and x.global_position.distance_to(a.global_position)<.6:eng+=1
 		var frei_:=get_viewport().get_world_3d().direct_space_state.intersect_shape(_kapsel(o+Vector3.UP*.95)).size()
@@ -423,7 +425,7 @@ func t_neben()->void:
 			if h.ziele.is_empty():continue
 			var z:Dictionary=h.ziele[0];var k:Variant=z.get("node");var zp:Vector3=k.global_position if k!=null and is_instance_valid(k) else z.get("ort",Vector3.INF)
 			if zp==Vector3.INF:continue
-			if id.begins_with("h") and id.length()<=3:   # Kapitel: Kampf und Fahrt sind anderswo geprueft, hier zaehlt der Ablauf
+			if q.get("haupt",false):   # Kapitel: Kampf und Fahrt sind anderswo geprueft, hier zaehlt der Ablauf
 				if Spiel.fahndung>0 and n%200==0:Spiel.fahndung_leeren()
 				if k is Gegner:
 					if n%25==0:s.versetze(k.global_position+Vector3(1.4,.1,0),0.0);k.schaden(60.0,s,"schlag",k.brust())

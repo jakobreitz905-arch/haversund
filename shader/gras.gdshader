@@ -13,7 +13,7 @@ void vertex(){
 	vec3 fuss=(MODEL_MATRIX*vec4(CUSTOM0.x,0.0,CUSTOM0.y,1.0)).xyz;vec3 f=VERTEX-fuss;float z=CUSTOM0.z,t=CUSTOM0.w;
 	vec2 r=textureLod(rasen,welt_uv(fuss.xz),0.0).rg;float ab=distance(fuss.xz,CAMERA_POSITION_WORLD.xz);
 	vec4 ra=textureLod(rauschen,fuss.xz*.37,0.0);float zz=fract(z*7.31+ra.b*3.0);
-	float da=smoothstep(.30+.55*zz,.55+.55*zz,r.r*1.12)*(1.0-smoothstep(mix(weite.x,weite.y,zz)-1.5,mix(weite.x,weite.y,zz),ab));
+	float da=smoothstep(.30+.55*zz,.55+.55*zz,r.r*1.12)*(1.0-smoothstep(mix(weite.x,weite.y,zz)-4.5,mix(weite.x,weite.y,zz),ab));
 	if(da<.03){VERTEX=vec3(0.0,-1000.0,0.0);v_licht=vec3(0.0);v_farbe=vec3(0.0);v_dunst=vec4(0.0);wnor=vec3(0.0,1.0,0.0);v_frei=1.0;}
 	else{
 		float h=da*(r.g*1.15+.10)*(.62+.76*z)*(.72+.6*ra.g);

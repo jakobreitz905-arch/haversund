@@ -2,13 +2,13 @@ class_name Neben extends Node3D
 ## Nebenauftraege: Leute in der Stadt haben ein Anliegen. Hier stehen Liste, Auftraggeber, Karte und Fortschritt; die Ablaeufe stehen in nebenakte.gd
 const FARBE:=Color(.45,.92,.62)
 var figur:={};var alt:={};var punkte:={};var _t:=0.0;var akte:Nebenakte;var _ruf:={};var faenger:=Callable()
-var kapitel:Kapitel
+var kapitel:Zwischenspiel
 static var _alle:Array=[]
 ## Nebenauftraege und die Kapitel des zweiten Teils
 static func alle()->Array:
-	if _alle.is_empty():_alle=Kapitel.LISTE_H+Nebenakte.LISTE
+	if _alle.is_empty():_alle=Kapitel.LISTE_H+Zwischenspiel.LISTE_Z+Nebenakte.LISTE
 	return _alle
-func _ready()->void:akte=Nebenakte.new();akte.n=self;akte.a=Spiel.auftraege;kapitel=Kapitel.new();kapitel.n=self;kapitel.a=Spiel.auftraege
+func _ready()->void:akte=Nebenakte.new();akte.n=self;akte.a=Spiel.auftraege;kapitel=Zwischenspiel.new();kapitel.n=self;kapitel.a=Spiel.auftraege
 func lauf(q:Dictionary,wer:Passant)->int:return await (kapitel if q.get("haupt",false) else akte).lauf(q.id,wer)
 func stand(id:String)->int:return int((Spiel.stand.neben as Dictionary).get(id,0))   # 0 unbekannt, 1 bekannt, 2 erledigt
 func setze_stand(id:String,w:int)->void:Spiel.stand.neben[id]=maxi(w,stand(id))
@@ -92,11 +92,12 @@ func zeitungstipp()->String:
 func uebersicht()->String:
 	var t:="";var n:=0;var fertig:=0
 	for q in Nebenakte.LISTE:if stand(q.id)==2:fertig+=1
-	if int(Spiel.stand.auftrag)>=8:
-		t="ZWEITER TEIL\n"
-		for q in Kapitel.LISTE_H:
+	var gesch:=(Kapitel.LISTE_H+Zwischenspiel.LISTE_Z).filter(func(q:Dictionary)->bool:return stand(q.id)==2 or offen(q))
+	if not gesch.is_empty():
+		t="GESCHICHTE\n"
+		for q:Dictionary in gesch:
 			if stand(q.id)==2:t+="%s: abgeschlossen\n"%q.name
-			elif offen(q):t+="%s: %s, %s\n"%[q.name,q.wer,q.wo]
+			else:t+="%s: %s, %s\n"%[q.name,q.wer,q.wo]
 		t+="Ruf: "+", ".join(Folgen.NAMEN.keys().map(func(k:String)->String:return "%s %+d"%[Folgen.NAMEN[k],Folgen.wert(k)]))+"\n\nNEBENAUFTRÄGE\n"
 	t+=Besitz.uebersicht()
 	t+="Erledigt: %d von %d      Ansehen: %d\n\n"%[fertig,Nebenakte.LISTE.size(),int(Spiel.stand.get("ansehen",0))]

@@ -3,13 +3,13 @@ class_name Kapitel extends Nebenakte
 ## und auch ein Fehlschlag geht weiter (Rueckgabe 2), statt neu zu laden. wenn/ohne: noetige und verbotene Entscheidungen, siehe folgen.gd
 const MODELL_H:={"Vesna Rolvering":"Business_Female_02","Siggi":"Male_Adult_11","Dr. Harms":"Business_Male_02","Friedo Janssen":"Male_Adult_08","Lkw-Fahrer":"Construction_Male_03","Lehrling Malte":"Chef_Female_01"}
 const LISTE_H:=[
-	{"id":"h1","haupt":true,"name":"Die Schwester","wer":"Inken Sörgel","modell":"Female_Adult_14","ort":[-1.9,127.5,1.4],"wo":"vor dem Boten, Ankergasse","von":0,"bis":24,"anim":"notiz","ruf":["Mika! Ein Rolvering kommt selten allein!","Du glaubst nicht, wer heute früh von der Fähre gestiegen ist."],"lohn":20,"ruhm":0,"ab":8},
-	{"id":"h2a","haupt":true,"name":"Schwarze Ladung","wer":"Vesna Rolvering","modell":"Business_Female_02","ort":[70.5,176.4,0.0],"wo":"vor dem Kontor","von":0,"bis":24,"anim":"warten","ruf":["Pünktlich. Das gefällt mir.","Reents. Ich habe Arbeit."],"lohn":0,"ruhm":0,"ab":8,"nach":["h1"],"wenn":["pakt"]},
+	{"id":"h1","haupt":true,"name":"Die Schwester","wer":"Inken Sörgel","modell":"Female_Adult_14","ort":[-3.6,128.5,-1.57],"wo":"vor dem Boten, Ankergasse","von":0,"bis":24,"anim":"notiz","ruf":["Mika! Ein Rolvering kommt selten allein!","Du glaubst nicht, wer heute früh von der Fähre gestiegen ist."],"lohn":20,"ruhm":0,"ab":8},
+	{"id":"h2a","haupt":true,"name":"Schwarze Ladung","wer":"Vesna Rolvering","modell":"Business_Female_02","ort":[70.5,173.9,3.14],"wo":"vor dem Kontor","von":0,"bis":24,"anim":"warten","ruf":["Pünktlich. Das gefällt mir.","Reents. Ich habe Arbeit."],"lohn":0,"ruhm":0,"ab":8,"nach":["h1"],"wenn":["pakt"]},
 	{"id":"h2b","haupt":true,"name":"Kein Fußbreit","wer":"Frauke","modell":"Female_Adult_13","ort":[166.0,226.0,0.0],"wo":"vor der Fischhalle","von":0,"bis":24,"anim":"nervoes","ruf":["Mika! Die kommen heute Nacht!","Wir weichen nicht. Kein Fußbreit!"],"lohn":40,"ruhm":4,"ab":8,"nach":["h1"],"wenn":["h_nein"],"meldung":"FISCHHALLE BLEIBT FISCHHALLE: NÄCHTLICHER BESUCH ABGEWIESEN"},
-	{"id":"h3","haupt":true,"name":"Der Zeuge","wer":"Wachtmeisterin Tietje","modell":"Police_Female_02","ort":[236.0,-94.5,1.57],"wo":"vor der Stadtwache","von":0,"bis":24,"anim":"warten","ruf":["Reents! Haben Sie einen Moment? Und einen Führerschein?","Ich brauche jemanden, der schnell fährt und wenig fragt."],"lohn":70,"ruhm":2,"ab":8,"nach":["h1"]},
-	{"id":"h4","haupt":true,"name":"Das Kassenbuch","wer":"Inken Sörgel","modell":"Female_Adult_14","ort":[-1.9,127.5,1.4],"wo":"vor dem Boten, Ankergasse","von":0,"bis":24,"anim":"notiz","ruf":["Mika! Es gibt ein Kassenbuch!","Psst. Hast du heute Nacht was vor?"],"lohn":40,"ruhm":0,"ab":8,"nach":["h3"]},
-	{"id":"h5","haupt":true,"name":"Zwei Löffel Zucker","wer":"Jonte","modell":"Male_Adult_05","ort":[-112.0,187.4,0.0],"wo":"am Kai beim Bootshaus","von":0,"bis":24,"anim":"stehen1","ruf":["Setz dich, Mika. Ich muss dir was sagen.","Du hast es gelesen. Ich sehe es dir an."],"lohn":0,"ruhm":0,"ab":8,"nach":["h4"]},
-	{"id":"h6","haupt":true,"name":"Rauch über der Ankergasse","wer":"Birte Lönn","modell":"Female_Adult_09","ort":[2.4,104.0,-1.57],"wo":"Ankergasse","von":0,"bis":24,"anim":"nervoes","ruf":["Feuer! Hilfe! Da sind noch Leute drin!","Mika! Mein Café!"],"lohn":0,"ruhm":0,"ab":8,"nach":["h4"]},
+	{"id":"h3","haupt":true,"name":"Der Zeuge","wer":"Wachtmeisterin Tietje","modell":"Police_Female_02","ort":[234.6,-95.5,-1.57],"wo":"vor der Stadtwache","von":0,"bis":24,"anim":"warten","ruf":["Reents! Haben Sie einen Moment? Und einen Führerschein?","Ich brauche jemanden, der schnell fährt und wenig fragt."],"lohn":70,"ruhm":2,"ab":8,"nach":["h1"]},
+	{"id":"h4","haupt":true,"name":"Das Kassenbuch","wer":"Inken Sörgel","modell":"Female_Adult_14","ort":[-3.6,128.5,-1.57],"wo":"vor dem Boten, Ankergasse","von":0,"bis":24,"anim":"notiz","ruf":["Mika! Es gibt ein Kassenbuch!","Psst. Hast du heute Nacht was vor?"],"lohn":40,"ruhm":0,"ab":8,"nach":["h3"]},
+	{"id":"h5","haupt":true,"name":"Zwei Löffel Zucker","wer":"Jonte","modell":"Male_Adult_05","ort":[-109.0,187.0,0.0],"wo":"am Kai beim Bootshaus","von":0,"bis":24,"anim":"stehen1","ruf":["Setz dich, Mika. Ich muss dir was sagen.","Du hast es gelesen. Ich sehe es dir an."],"lohn":0,"ruhm":0,"ab":8,"nach":["h4"]},
+	{"id":"h6","haupt":true,"name":"Rauch über der Ankergasse","wer":"Birte Lönn","modell":"Female_Adult_09","ort":[3.7,104.0,1.57],"wo":"Ankergasse","von":0,"bis":24,"anim":"nervoes","ruf":["Feuer! Hilfe! Da sind noch Leute drin!","Mika! Mein Café!"],"lohn":0,"ruhm":0,"ab":8,"nach":["h4"]},
 	{"id":"h7","haupt":true,"name":"Stille Teilhaber","wer":"Hauke Tamms","modell":"Gardener_Male_01","ort":[-104.0,187.0,0.0],"wo":"an der Kaimauer","von":0,"bis":24,"anim":"umsehen","ruf":["Morgen wird Halle 7 versteigert. Heute Nacht wird entschieden.","Alle warten auf dich, Mika."],"lohn":150,"ruhm":0,"ab":8,"nach":["h5","h6"]}]
 func h()->Hud:return Spiel.hud
 func _treffer(l:Array)->void:for e in l:if is_instance_valid(e):e.a=Gegner.A.RUHE;e.letzte=s().global_position;e.alarm(false)
@@ -213,7 +213,7 @@ func q_h6(bi:Passant)->int:
 	Ton.musik("");Spiel.leute.gesperrt.erase("cafe")
 	if not await a.zeitsprung(fmod(Zeit.stunde+2.0,24.0),"Zwei Stunden später",b(1.2,104.5),PI*.5):return 0
 	for f in fl:if is_instance_valid(f):f.queue_free()
-	var b2:=a.person("Birte Lönn",b(3.0,104.5),-1.57,"stehen1")
+	var b2:=a.person("Birte Lönn",b(3.6,104.5),1.57,"stehen1")
 	if rette==3:
 		Folgen.merke("cafe_gerettet");Folgen.plus({"hafen":3,"nord":-1});Spiel.meldung("FEUER BEI LÖNN: ALLE GERETTET, KAFFEE FAST AUCH")
 		if not await a.gespraech(b2,[["Birte Lönn","Alle drei. Du hast alle drei rausgeholt."],[ICH,"Malte wollte noch die Torte mitnehmen."],["Birte Lönn","Du trinkst hier umsonst. Bis einer von uns umfällt."],[ICH,"War es die Nordlinie?"],["Birte Lönn","Auf der Flasche klebte ein Etikett vom Kontor. Entweder sind die dumm, oder wir sollen es wissen."]]):return 0
@@ -244,8 +244,8 @@ func _ende_hafen()->int:
 	if not await a.zeitsprung(23.2,"23:12 Uhr, vor Halle 7",b(262,192),-1.57):return 0
 	var hk:=a.person("Hauke Tamms",b(258,190.5),-1.57,"nervoes");var fr:=a.person("Frauke",b(259,193.5),-1.57,"nervoes");Ton.musik("spannung")
 	if not await a.rede([["Frauke","Wir halten die Straße. Du gehst rein. Und Mika: Die Halle bleibt heil. Wir haben sie noch nicht bezahlt."]]):return 0
-	var wenig:=Folgen.hat("ueberlaeufer");var l:=_halle([["Security_Male_01",270,206,0.0,"schlaeger",66.0],["Male_Adult_09",276,214,0.0,"schlaeger",70.0],["Construction_Male_07",284,217,0.0,"schlaeger",70.0],["Security_Female_01",280,222,PI,"schuetze",60.0]]+([] if wenig else [["Construction_Male_03",288,212,0.0,"schlaeger",74.0],["Security_Male_01",291,221,PI,"schuetze",60.0]]))
-	if wenig:Spiel.ruf(l[0],"Zwei von uns essen jetzt Suppe. Verräter!",3.0)
+	var wenig:=Folgen.hat("ueberlaeufer") or Folgen.hat("streik");var l:=_halle([["Security_Male_01",270,206,0.0,"schlaeger",66.0],["Male_Adult_09",276,214,0.0,"schlaeger",70.0],["Construction_Male_07",284,217,0.0,"schlaeger",70.0],["Security_Female_01",280,222,PI,"schuetze",60.0]]+([] if wenig else [["Construction_Male_03",288,212,0.0,"schlaeger",74.0],["Security_Male_01",291,221,PI,"schuetze",60.0]]))
+	if wenig:Spiel.ruf(l[0],"Zwei von uns essen jetzt Suppe. Verräter!" if Folgen.hat("ueberlaeufer") else "Wo bleibt die Verstärkung? … Wie, die streiken?",3.0)
 	Ton.musik("finale");if not await a.besiege("Räum Halle 7",l):return 0
 	# Stang: Wer ihn damals laufen liess, bekommt es jetzt zurueck
 	if Folgen.hat("stang_weg"):
@@ -264,7 +264,7 @@ func _ende_hafen()->int:
 	else:Folgen.merke("koffer");s().geld+=300;Ton.spiele("kasse",-3.0);if not await a.gespraech(ve,[["Vesna Rolvering","Das ist Diebstahl."],[ICH,"Das ist Bergelohn. Fragen Sie Quast."]]):return 0
 	Folgen.merke("ende_hafen");return await _nachspiel("HALLE 7 GEHÖRT DER STADT: GENOSSENSCHAFT ERSTEIGERT FRACHTHAFEN")
 func _ende_wache(beweise:int)->int:
-	var ti:=a.person("Wachtmeisterin Tietje",b(236,-90),1.57,"warten")
+	var ti:=a.person("Wachtmeisterin Tietje",b(234.6,-95.5),-1.57,"warten")
 	if not await a.sprich("Bring Tietje die Beweise",ti,[["Wachtmeisterin Tietje","Zeigen Sie her. … %s"%("Das reicht für zwei Rolverings und einen halben Stadtrat." if beweise>=2 else "Dünn. Aber ich habe schon mit weniger geklingelt.")],["Wachtmeisterin Tietje","Heute Nacht. Sie fahren vor, wir kommen nach. Offiziell sind Sie ein besorgter Bürger."]]):return 0
 	if not await a.zeitsprung(4.4,"4:24 Uhr, Hafenstraße",b(236,190.5),-1.57):return 0
 	Ton.musik("spannung");var gz:=[0];var l:=_halle([["Security_Male_01",262,197.5,0.0,"schlaeger",62.0],["Security_Female_01",274,206,0.0,"schlaeger",62.0],["Security_Male_01",287,214,0.0,"schuetze",60.0]]+([] if beweise>=2 else [["Male_Adult_09",280,221,PI,"schlaeger",70.0],["Security_Female_01",291,221,PI,"schuetze",60.0]]))
@@ -286,12 +286,12 @@ func _ende_wache(beweise:int)->int:
 		if e>240.0:a.scheitere("Vesna ist entkommen.");return 0
 	h().fortschritt_=-1.0;if is_instance_valid(ki):ki.queue_free()
 	f.steuern(0,0,true);f.verkehr={};f.linear_velocity*=.2;Ton.musik("");if not await a.warte(1.5):return 0
-	Spiel.auto_gesperrt=false;if not await a.zeitsprung(5.2,"Kurz darauf",b(236,-90),0.0):return 0
-	var ve:=a.person("Vesna Rolvering",b(236.3,-92.6),PI,"nervoes");var t2:=a.person("Wachtmeisterin Tietje",b(234.8,-93.0),PI,"stehen1")
+	Spiel.auto_gesperrt=false;if not await a.zeitsprung(5.2,"Kurz darauf",b(234.4,-90),0.0):return 0
+	var ve:=a.person("Vesna Rolvering",b(234.7,-92.6),PI,"nervoes");var t2:=a.person("Wachtmeisterin Tietje",b(233.8,-93.4),PI,"stehen1")
 	if not await a.gespraech(ve,[["Vesna Rolvering","Ein Anruf, Reents, und ich bin in einer Stunde draußen."],["Wachtmeisterin Tietje","Das Telefon ist kaputt. Schon länger. Eine Schande."],[ICH,"Ein Jammer."]]):return 0
 	t2.schau(s().global_position);Folgen.merke("ende_wache");return await _nachspiel("RAZZIA IN HALLE 7: NORDLINIE ZERSCHLAGEN, TIETJE WIRD WACHFÜHRERIN")
 func _ende_nord()->int:
-	a.offen.append("kontor");var ve:=a.person("Vesna Rolvering",b(74.5,176.8),0.0,"stehen1")
+	a.offen.append("kontor");var ve:=a.person("Vesna Rolvering",b(72.0,173.6),PI,"stehen1")
 	if not await a.sprich("Sprich mit Vesna vor dem Kontor",ve,[["Vesna Rolvering","Sie kommen. Ich hatte zehn Taler dagegen gewettet. Mit mir selbst."],["Vesna Rolvering","Ihre Freunde sammeln Münzen für Halle 7. Rührend. Die Kasse liegt in der Fischhalle. Morgen früh liegt sie da nicht mehr."],[ICH,"Und niemand wird verletzt."],["Vesna Rolvering","Das liegt ganz an Ihnen. Wie alles ab heute."]]):return 0
 	if not await a.zeitsprung(2.6,"2:36 Uhr, Fischhalle",b(150,227),1.57):return 0
 	Ton.musik("spannung");var l:=_halle([["Construction_Male_03",164,226,1.57,"schlaeger",64.0],["Construction_Male_07",178,226,-1.57,"schlaeger",64.0]]);for e in l:e.folgt_nicht=true

@@ -38,7 +38,7 @@ func _tageslohn()->void:
 	if Zeit.tag==_tag:return
 	_tag=Zeit.tag;var n:=0
 	if hat("ende_hafen"):n+=45
-	if hat("ende_nord"):n+=110
+	if hat("ende_nord"):n+=170 if hat("boss") else 110
 	if hat("anteil_fisch"):n+=15
 	n+=Besitz.tageslohn()
 	if n>0:Spiel.spieler.geld+=n;Ton.spiele("kasse",-8.0);Spiel.hud.hinweis("Tageseinnahmen: +%d Taler"%n,4.0)
@@ -66,7 +66,8 @@ func leeren()->void:
 	for g in bande:if is_instance_valid(g):g.queue_free()
 	bande.clear();_lauer=150.0;_tag=-1
 ## Was die Leute auf der Strasse ueber die Entscheidungen sagen
-const GEREDE:=[["ende_hafen",["Halle 7 gehört jetzt uns allen. Mir auch. Ein Brett, glaube ich.","Seit die Genossenschaft läuft, kostet der Fisch wieder, was er kosten soll.","Du bist doch die Person mit Halle 7! Mein Cousin arbeitet jetzt da."]],
+const GEREDE:=[["streik",["Der Hafen steht still! Ich höre zum ersten Mal die Möwen richtig.","Jette sagt, sie bleiben sitzen, bis gezahlt wird. Mit Klappstühlen!"]],["verhandelt",["Drei Wochen Lohn hat Rolvering gezahlt. Den Rest hat er versprochen. Er verspricht so schön."]],["boss",["Neue Leitung am Kontor. Kommt von hier! … Macht das besser oder schlechter?","Guten Tag, Chef. Also, falls ich das sagen soll."]],["umkehr",["Erst rein, dann raus, dann alle verhaften lassen. Verstehe einer Mika Reents.","Dass du Tietje geholt hast, am Ende … gut gemacht. Spät. Aber gut."]],["stang_waechter",["Weißt du, wer jetzt Nachtwächter ist? Stang! Ich habe extra leise gegähnt."]],["gewinn_turm",["Die neue Linse! Man sieht sie bis Dänemark. Sagt mein Schwager. Der war noch nie da."]],["gewinn_lohn",["Sechs Wochen Lohn! Ich habe mir einen zweiten Schuh gekauft."]],["gewinn_stein",["Warst du schon am Stein? Da stehen jetzt immer Blumen. Niemand weiß, von wem."]],["falscher_name",["Die Wache hat den Falschen verdächtigt! Auf wessen Tipp wohl …"]],
+	["ende_hafen",["Halle 7 gehört jetzt uns allen. Mir auch. Ein Brett, glaube ich.","Seit die Genossenschaft läuft, kostet der Fisch wieder, was er kosten soll.","Du bist doch die Person mit Halle 7! Mein Cousin arbeitet jetzt da."]],
 	["ende_nord",["Nicht so laut. Die von der Nordlinie hören mit.","Früher Rolvering, jetzt Rolvering. Nur die Frisur ist besser.","Ich sag nichts. Und das hast du nicht von mir."]],
 	["ende_wache",["Dass die Wache mal was wacht! Ich habe es im Kalender eingekreist.","Tietje ist jetzt Wachführerin. Wurde Zeit.","Angeblich stehen jetzt sogar Anzeigen gegen Bekannt in den Akten."]],
 	["jonte_bloss",["Dass Jonte Geld genommen hat … Ich kann es immer noch nicht glauben.","Der Bote hat alles gedruckt. Der arme Jonte. Oder der reiche."]],

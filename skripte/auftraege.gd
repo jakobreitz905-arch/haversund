@@ -249,7 +249,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 		i+=1
 		if ueberspringen:break
 	_gespraech_ende();return true
-func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,Kapitel.MODELL_H.get(n,"")))
+func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,Kapitel.MODELL_H.get(n,Zwischenspiel.MODELL_Z.get(n,""))))
 func _gespraech_ende()->void:
 	Ton.schweig()
 	if _film:_film.visible=false

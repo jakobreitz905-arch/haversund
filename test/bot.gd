@@ -25,11 +25,12 @@ func _ready()->void:
 ## Ein Kapitel des zweiten Teils wirklich spielen: KAP=h3 MERKE=pakt,beweis WAHL=0,2 bot.sh name ab=8 bis=9 zeit=400
 var kap:="";var kap_n:=0;var schaden_s:=0.0;var _lp:=100.0;var _wnr:=0
 func _kapitel(id:String)->void:
+	if id.begins_with("z"):Spiel.stand.auftrag=6;_am=6;Spiel.auftraege.start_weg()
 	Einstellungen.set_meta("keine_ereignisse",true)
 	for m in OS.get_environment("MERKE").split(",",false):Folgen.merke(m)
 	var q:=Spiel.neben.finde(id);for m in q.get("wenn",[]):Folgen.merke(m)
 	for x in Kapitel.LISTE_H:
-		if x.id==id:break
+		if x.id==id or id.begins_with("z"):break
 		Spiel.neben.setze_stand(x.id,2)
 	var o:=Spiel.neben.ort(q);var d:=float(q.ort[2]);var v:=Vector3(-sin(d),0,-cos(d));Spiel.spieler.versetze(o+v*1.6+Vector3.UP*.1,d+PI);Spiel.spieler.geld=100
 	for i in 40:

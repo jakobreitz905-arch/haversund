@@ -143,8 +143,9 @@ func _nachtschicht(ab:int)->bool:
 		if not await a.gespraech(_inken(),[["Inken Sörgel","Also: Das Büro ist hinten in der Halle, auf der Seeseite … nein, auf der Straßenseite. Rechts, über den Hinterhof."],["Inken Sörgel","Fünf Wachleute. Rolverings eigene, keine Stadtwache. Zwei drehen draußen ihre Runden."],[ICH,"Und wenn sie mich sehen?"],["Inken Sörgel","Dann sei schnell. Oder sei stärker. Beides besser: Sei gar nicht erst da."]]):return false
 		if not await a.zeitsprung(2.4,"2:24 Uhr nachts, Hafenstraße",b(236,190.5),-1.57):return false
 		a.sicher(1)
-	var wa:=[];var gz:=[0]
+	var wa:=[];var gz:=[0];remove_meta("treu")
 	for x in [["Security_Male_01",262,197.5,0.0,[[262,197.5],[306,197.5]]],["Security_Female_01",306,237,PI,[[306,237],[262,237]]],["Security_Male_01",274,221,0.0,[[274,221],[274,206],[281,206],[281,221]]],["Security_Female_01",287,227,0.0,[[287,227],[287,212],[278,214],[287,214]]],["Security_Male_01",291,209,PI,[]]]:
+		if wa.is_empty() and Folgen.hat("umschlag_treu") and not has_meta("treu"):set_meta("treu",true);h.hinweis("Der Wachmann am Tor hat dich erkannt und macht Pause.",5.0);continue   # Zwischenspiel z1
 		var e:=a.gegner(x[0],x[1],x[2],x[3],"schlaeger",62.0,x[4]);e.folgt_nicht=true;e.entdeckt_neu.connect(func():gz[0]+=1);wa.append(e)
 	Ton.musik("spannung")
 	if ab<2:a.spaeter(1.5,func():h.hinweis("{ducken} zum Schleichen. Der Ring über einer Wache zeigt, wie aufmerksam sie ist.",7.0));a.spaeter(12.0,func():h.hinweis("Von hinten schaltest du ahnungslose Wachen mit {schlagen} lautlos aus.",7.0))
@@ -282,7 +283,11 @@ func _sturmnacht(ab:int)->bool:
 	if not sp.hat_waffe("pistole"):sp.gib("pistole",24)
 	if ab<3:
 		sp.munition=maxi(sp.munition,24);Ton.musik("kampf")
-		var l:=[];for x in [["Security_Male_01",316,212],["Male_Adult_09",324,226],["Security_Female_01",334,214],["Security_Male_01",342,232],["Delivery_Male_01",352,216],["Security_Female_01",360,236],["Male_Adult_11",366,226]]:var e:=a.gegner(x[0],x[1],x[2],1.57,"schuetze",62.0);e.treff=.32;e.weite_sicht=34.0;l.append(e)
+		var l:=[];var wer:=[["Security_Male_01",316,212],["Male_Adult_09",324,226],["Security_Female_01",334,214],["Security_Male_01",342,232],["Delivery_Male_01",352,216],["Security_Female_01",360,236],["Male_Adult_11",366,226]]
+		if Folgen.hat("streik"):wer=wer.filter(func(x:Array)->bool:return not String(x[0]).begins_with("Male_Adult"));a.rede([["Jette Brandt","Kein Hafenarbeiter steht heute für ihn. Es sind nur noch die mit den Uniformen!"]])
+		if Folgen.hat("bohlen_hilft"):wer.pop_back();h.hinweis("Bohlen hat einen Teil der Wache an Land geschickt.",5.0)
+		if Folgen.hat("bohlen_verraten"):wer.append(["Security_Male_01",348,222])
+		for x in wer:var e:=a.gegner(x[0],x[1],x[2],1.57,"schuetze",62.0);e.treff=.32;e.weite_sicht=34.0;l.append(e)
 		if not await a.besiege("Kämpf dich zum Frachter durch",l):return false
 		sp.munition+=12;sp.kaffee+=1;h.hinweis("+12 Schuss, ein Kaffee aus der Thermoskanne",3.5);a.sicher(3)
 	var ro:Passant
@@ -290,7 +295,7 @@ func _sturmnacht(ab:int)->bool:
 		Ton.musik("spannung");var dp:=Spiel.ort("frachter","deck");ro=a.person("Eckhard Rolvering",dp+Vector3(-1.0,0,2.9),0.0,"stehen1",true);var bo:=a.person("Kapitän Bohlen",dp+Vector3(1.0,0,3.4),.15,"stehen1",true)
 		if not await a.gehe("Geh an Bord der Aldebaran",dp,3.2,{"dy":1.6,"zu_fuss":true}):return false
 		sp.waffe_nehmen("faust")
-		if not await a.gespraech(ro,[["Eckhard Rolvering","Reents. Ihr seid wie Rost. Man streicht drüber, und im Frühjahr seid ihr wieder da."],[ICH,"Was ist mit meinem Onkel passiert?"],["Eckhard Rolvering","Er hat gewinkt. Mit der Lampe, wie ein Narr. Wir haben nur das Feuer ausgemacht. Den Rest hat die See erledigt."],["Kapitän Bohlen","Das stimmt nicht.",ICH],["Kapitän Bohlen","Ich habe ihn herausgezogen. Er lebt. Ich habe ihn versteckt, bevor Stang ihn finden konnte.",ICH],[ICH,"Er … lebt?"],["Eckhard Rolvering","Bohlen, Sie sind entlassen!","Kapitän Bohlen"],["Kapitän Bohlen","Mika, er haut ab! Halt ihn auf!",ICH]]):return false
+		if not await a.gespraech(ro,[["Eckhard Rolvering","Reents. Ihr seid wie Rost. Man streicht drüber, und im Frühjahr seid ihr wieder da."],[ICH,"Was ist mit meinem Onkel passiert?"],["Eckhard Rolvering","Er hat gewinkt. Mit der Lampe, wie ein Narr. Wir haben nur das Feuer ausgemacht. Den Rest hat die See erledigt."],["Kapitän Bohlen","Das stimmt nicht.",ICH],["Kapitän Bohlen",("Das Fieber, die Mullbinden, der Kaffee: Er lebt, Mika. Ich habe ihn herausgezogen." if Folgen.hat("bohlen_hilft") else ("Sie wollten es hören, vor allen: Er lebt. Ich habe ihn herausgezogen und versteckt." if Folgen.hat("bohlen_wort") else ("Er lebt. Obwohl Sie mit Janssen geredet haben. Ich habe ihn herausgezogen und versteckt." if Folgen.hat("bohlen_verraten") else "Ich habe ihn herausgezogen. Er lebt. Ich habe ihn versteckt, bevor Stang ihn finden konnte."))),ICH],[ICH,"Er … lebt?"],["Eckhard Rolvering","Bohlen, Sie sind entlassen!","Kapitän Bohlen"],["Kapitän Bohlen","Mika, er haut ab! Halt ihn auf!",ICH]]):return false
 		if not await a.zeitsprung(22.0,"Rolvering flieht!",b(300,190.0),1.57):return false
 		a.sicher(4,b(300,190.0),1.57)
 	if ab<5:
