@@ -102,7 +102,7 @@ func _laerm(o:Vector3,w:float,wer:Node3D)->void:
 func ruf(wer:Node3D,text:String,dauer:=2.6)->void:
 	if hud==null or not is_instance_valid(wer):return
 	var d:=wer.global_position.distance_to(kamera.c.global_position);if d>26.0:return
-	var n:String=wer.get("name_anzeige") if wer.get("name_anzeige") else "";hud.ausruf(wer,n,text,dauer);var k:Koerperspiel=wer.fig.koerper;k.spricht=true;Ton.rede(wer,text,-13.0);get_tree().create_timer(minf(dauer,text.length()*.06+.4),false).timeout.connect(mund_zu.bind(k.get_instance_id()))
+	var n:String=wer.get("name_anzeige") if wer.get("name_anzeige") else "";hud.ausruf(wer,n,text,dauer);var k:Koerperspiel=wer.fig.koerper;k.spricht=true;var rede_s:=Ton.rede(wer,text,-8.0);get_tree().create_timer(minf(dauer,rede_s+.1),false).timeout.connect(mund_zu.bind(k.get_instance_id()))
 func mund_zu(id:int)->void:
 	var k=instance_from_id(id);if k:k.spricht=false
 const SPRUECHE_TAG:=["Moin.","Schönes Licht heute.","Riecht nach Regen.","Hast du die Möwen gesehen? Frech wie immer.","Der Kaffee bei Birte Lönn ist der beste an der Küste.","Am Hafen ist wieder Betrieb. Fragt sich nur, wofür.","Der Leuchtturm? Seit dem Unglück dunkel.","Im Anker gibt es abends Labskaus. Oder Streit. Je nachdem.","Ich hab eine Flaschenpost gefunden. Lag am Strand unter dem Pier.","Rolvering kauft die halbe Stadt auf. Sag das aber nicht laut.","Der alte Wasserturm hat die beste Aussicht.","Entschuldige, ich hab es eilig.","Früher war mehr Fisch.","Im Wald steht eine Funkhütte. Da brennt manchmal Licht."]

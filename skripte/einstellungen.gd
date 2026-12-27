@@ -29,6 +29,7 @@ var unschaerfe:=true           # Tiefenunschaerfe in Gespraechen
 var wackeln:=1.0             # Kamerawackeln bei Treffern, 0 bis 1
 var hilfe_zielen:=true
 var untertitel_gross:=true
+var stimmen:=.8
 var gemurmel:=true             # leises Gemurmel, wenn jemand spricht
 var haften:=true               # Zielhilfe: nach dem ersten Treffer bleibt das Fadenkreuz weich am Gegner
 var schwer:=1                # Schwierigkeit: 0 leicht, 1 normal, 2 schwer
@@ -36,7 +37,7 @@ var knopf_tausch:=false
 var skala:=.75
 var geraet_metall:=false
 var _zeit:=0.0;var _bilder:=0;var _ruhe:=3.0;var bild_ms:=16.0;var _gemessen:=0.0
-const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch","schwer","gemurmel","haften","wackeln","unschaerfe"]
+const FELDER:=["stufe","auto_skala","ziel_fps","fps_anzeige","vollbild","schirm","vsync","glaettung","mobil","vulkan","laut","musik","effekte","kamera_tempo","maus_tempo","invertiert","vibration","hilfe_zielen","untertitel_gross","knopf_tausch","schwer","gemurmel","haften","wackeln","unschaerfe","stimmen"]
 ## Schaden an Spielfigur und Auto
 func haerte()->float:return [.5,1.0,1.4][clampi(schwer,0,2)]
 ## wie schnell Wachen und Beschattete misstrauisch werden
@@ -135,7 +136,7 @@ func anwenden()->void:
 	if Zeit.umgebung:
 		var u:=Zeit.umgebung;u.ssao_enabled=wert("ssao") and ist_forward();u.ssao_radius=1.1;u.ssao_intensity=1.6;u.ssao_light_affect=.12;u.ssao_ao_channel_affect=.6
 		u.ssr_enabled=wert("ssr") and ist_forward();u.ssr_max_steps=72 if stufe>2 else 40;u.ssr_fade_in=.12;u.ssr_fade_out=2.0;u.ssr_depth_tolerance=.25
-	for x in [["Master",laut],["Musik",musik],["Effekte",effekte],["Umgebung",effekte*.9],["Innen",effekte*.9],["Stimmen",effekte]]:
+	for x in [["Master",laut],["Musik",musik],["Effekte",effekte],["Umgebung",effekte*.9],["Innen",effekte*.9],["Stimmen",stimmen]]:
 		var i:=AudioServer.get_bus_index(x[0]);AudioServer.set_bus_volume_db(i,linear_to_db(maxf(float(x[1]),.0001)));AudioServer.set_bus_mute(i,float(x[1])<=.001)
 	Eingabe.tauschen(knopf_tausch);neu.emit()
 func _skala_setzen()->void:

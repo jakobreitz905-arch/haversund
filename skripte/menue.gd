@@ -66,7 +66,7 @@ func _seite(s:String)->void:
 			if sn>1:
 				var we:=[-1];var na:=["Automatisch"];for i in sn:var gr:=DisplayServer.screen_get_size(i);we.append(i);na.append("%d  (%d × %d)"%[i+1,gr.x,gr.y])
 				liste.insert(5,_w("Bildschirm","schirm",we,na,"Welcher Bildschirm das Spiel zeigt, zum Beispiel der Fernseher."))
-		"e_ton":titel="Ton";liste=[_w("Gesamtlautstärke","laut",_p(),_pn()),_w("Musik","musik",_p(),_pn()),_w("Geräusche","effekte",_p(),_pn()),_w("Gemurmel beim Reden","gemurmel",[true,false],["An","Aus"],"Leises Murmeln ohne Worte, wenn jemand spricht."),_k("Zurück",zurueck)]
+		"e_ton":titel="Ton";liste=[_w("Gesamtlautstärke","laut",_p(),_pn()),_w("Musik","musik",_p(),_pn()),_w("Geräusche","effekte",_p(),_pn()),_w("Stimmen","stimmen",_p(),_pn()),_w("Sprechlaute","gemurmel",[true,false],["An","Aus"],"Silben ohne echte Worte, passend zum Untertitel, wenn jemand spricht."),_k("Zurück",zurueck)]
 		"e_bedienung":
 			titel="Kamera und Controller";liste=[_w("Kamera-Tempo (Controller)","kamera_tempo",[.5,.65,.8,1.0,1.2,1.45,1.7,2.0],["1","2","3","4","5","6","7","8"]),_w("Kamera-Tempo (Maus)","maus_tempo",[.4,.6,.8,1.0,1.3,1.6,2.0,2.6],["1","2","3","4","5","6","7","8"]),
 				_w("Kamera hoch/runter umkehren","invertiert",[false,true],["Aus","An"]),_w("Kamerawackeln","wackeln",[0.0,.5,1.0],["Aus","Schwach","Voll"],"Wie stark das Bild bei Treffern und Stößen wackelt."),_w("Vibration","vibration",[true,false],["An","Aus"]),_w("Zielhilfe","hilfe_zielen",[true,false],["An","Aus"],"Beim Anlegen schwenkt die Kamera zum nächsten Gegner. Nur mit Controller."),_w("Am Ziel haften","haften",[true,false],["An","Aus"],"Nach dem ersten Treffer folgt das Fadenkreuz weich dem Gegner. Ein kräftiger Schwenk löst es."),

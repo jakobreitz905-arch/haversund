@@ -21,13 +21,15 @@ func _ready()->void:
 	for i in 22:
 		var a:=AudioStreamPlayer3D.new();a.bus="Effekte";a.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE;a.max_distance=60.0;a.unit_size=4.0;a.attenuation_filter_cutoff_hz=7000.0;a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_p3.append(a)
 	for i in 8:var a:=AudioStreamPlayer.new();a.bus="Effekte";add_child(a);_p2.append(a)
+	for i in 3:var a:=AudioStreamPlayer.new();a.bus="Stimmen";a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_mund.append(a)
+	for i in 8:var a:=AudioStreamPlayer3D.new();a.bus="Stimmen";a.max_distance=20.0;a.unit_size=3.2;a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_mund3.append(a)
 	for i in 2:var a:=AudioStreamPlayer.new();a.bus="Musik";add_child(a);_mus.append(a)
 	for n in ["meer","wind","regen","stadt","hafen","voegel","markt","gastraum","nacht","wald","brandung","dach","werft"]:
 		if not _da.has("umg_"+n):continue
 		var a:=AudioStreamPlayer.new();a.bus="Innen" if n in ["gastraum","dach"] else "Umgebung";a.volume_db=-60.0;a.stream=strom("umg_"+n);a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_amb[n]=a
 	for n in ["cafe","kneipe"]:
 		if _da.has("sz_"+n):var a:=AudioStreamPlayer.new();a.bus="Innen";a.volume_db=-60.0;a.stream=strom("sz_"+n);a.process_mode=Node.PROCESS_MODE_PAUSABLE;add_child(a);_amb[n]=a
-	_hall=AudioEffectReverb.new();_hall.dry=1.0;_hall.wet=0.0;_hall.hipass=.12;AudioServer.add_bus_effect(AudioServer.get_bus_index("Effekte"),_hall)
+	_hall=AudioEffectReverb.new();_hall.dry=1.0;_hall.wet=0.0;_hall.hipass=.12;for b in ["Effekte","Stimmen"]:AudioServer.add_bus_effect(AudioServer.get_bus_index(b),_hall)
 	_dumpf=AudioEffectLowPassFilter.new();_dumpf.cutoff_hz=OFFEN;AudioServer.add_bus_effect(AudioServer.get_bus_index("Umgebung"),_dumpf)
 	_leiser=AudioEffectAmplify.new();AudioServer.add_bus_effect(AudioServer.get_bus_index("Musik"),_leiser)
 # ---- Raumklang: Hall je nach Ort, gedaempfte Aussenwelt in Raeumen, Musik macht Gespraechen Platz --------
@@ -76,19 +78,33 @@ func schritt(ort:Vector3,art:int,innen:bool,laut:float)->void:
 	elif art==10:n="schritt_holz"
 	if Zeit.nass>.6 and not innen and art in [1,2,3,4,6]:spiele3d("schritt_nass",ort,linear_to_db(laut)-15.0,randf_range(.9,1.12),24.0)
 	spiele3d(n,ort,linear_to_db(laut)-9.0,randf_range(.88,1.12),26.0)
-## Gemurmel ohne Worte, passend zur Laenge des Satzes; jede Figur behaelt ihre Tonlage
-func rede(m:Node3D,text:String,db:=-15.0)->void:
-	if not Einstellungen.gemurmel or m==null or not is_instance_valid(m) or m.get("fig")==null:return
-	var n:="st_rede_%s"%("f" if m.fig.frau else "m");if not _da.has(n):return
-	var h:=.90+.22*float(hash(str(m.fig.modell)+str(m.get("name_anzeige")))%100)/100.0;var i:=hash(text)%zahl(n);var st:=strom_nr(n,i);var rest:=text.length()*.055;var t:=0.0
-	while t<minf(rest,3.4):
-		var s2:=strom_nr(n,i)
-		if t<=0.0:_sprich(m,s2,db,h)
-		else:get_tree().create_timer(t,false).timeout.connect(_sprich.bind(m,s2,db,h))
-		t+=s2.get_length()/h+.12;i=(i+1+text.length()%3)%zahl(n)
-func _sprich(m:Variant,s:AudioStream,db:float,h:float)->void:
-	if m==null or not is_instance_valid(m):return
-	var a:=_p3[_i3];_i3=(_i3+1)%_p3.size();a.stream=s;a.global_position=(m as Node3D).global_position+Vector3.UP*1.6;a.volume_db=db;a.pitch_scale=h;a.max_distance=18.0;a.unit_size=3.0;a.play()
+## Sprechstimme ohne echte Worte: Silben passend zum Untertitel, je Figur eigene Tonlage und eigenes Tempo.
+## nah: Gespraech, spricht direkt in die Kamera; sonst aus der Richtung der Figur. Liefert die Dauer in Sekunden.
+var _reden:Array[Dictionary]=[];var _mund:Array[AudioStreamPlayer]=[];var _mund3:Array[AudioStreamPlayer3D]=[];var _ni:=0;var _wi:=0
+func rede(m:Node3D,text:String,db:=-13.0,nah:=false,name_:="",modell:="")->float:
+	var da:=m!=null and is_instance_valid(m) and m.get("fig")!=null
+	if not Einstellungen.gemurmel or not (da or nah):return text.length()*.055
+	if nah:schweig()
+	else:_reden=_reden.filter(func(r:Dictionary)->bool:return r.nah or (is_instance_valid(r.m) and r.m!=m))
+	if not nah and _reden.size()>=4:return text.length()*.055
+	if da:modell=str(m.fig.modell)
+	var frau:bool=m.fig.frau if da else "Female" in modell
+	var z:=float(absi(hash(modell+name_ if not da else modell+str(m.get("name_anzeige"))))%1000)/1000.0;var tempo:=.93+.17*fposmod(z*7.3,1.0);var l:=Sprache.silben(text,tempo)
+	_reden.append({"m":m,"l":l,"t":0.0,"i":0,"db":db,"h":.86+.28*z,"g":"f" if frau else "m","nah":nah});return Sprache.dauer(l)
+func schweig()->void:
+	_reden=_reden.filter(func(r:Dictionary)->bool:return not r.nah)
+	for a in _mund:a.stop()
+func _reden_takt(dt:float)->void:
+	for k in range(_reden.size()-1,-1,-1):
+		var r:=_reden[k];var l:Array[Dictionary]=r.l;r.t+=dt
+		if r.i>=l.size() or (not r.nah and not is_instance_valid(r.m)):_reden.remove_at(k);continue
+		if r.t<l[r.i].t:continue
+		# nach einem Ruckler nicht alles auf einmal nachholen
+		while r.i<l.size()-1 and l[r.i+1].t<=r.t:r.i+=1
+		var s:Dictionary=l[r.i];r.i+=1;var st:=strom("si_%s_%s_%s"%[r.g,s.v,s.o]);if st==null:continue
+		var h:float=r.h*s.h*randf_range(.98,1.02);var db:float=r.db+s.l+randf_range(-1.0,.5)
+		if r.nah:var a:=_mund[_ni];_ni=(_ni+1)%_mund.size();a.stream=st;a.volume_db=db;a.pitch_scale=h;a.play()
+		else:var a:=_mund3[_wi];_wi=(_wi+1)%_mund3.size();a.stream=st;a.global_position=(r.m as Node3D).global_position+Vector3.UP*1.6;a.volume_db=db;a.pitch_scale=h;a.play()
 func stimme(m:Node3D,art:String)->void:
 	var f:bool=m.get("fig")!=null and m.fig.frau;spiele3d("st_%s_%s"%[art,"f" if f else "m"],m.global_position+Vector3.UP*1.6,-7.0,randf_range(.94,1.07),24.0)
 ## Dauerton an einem Knoten (Motor, Sirene)
@@ -108,6 +124,7 @@ func _ziel(n:String,laut:float,dt:float)->void:
 	if a.volume_db>-52.0 and not a.playing:a.play(randf()*maxf(a.stream.get_length()-1.0,0.0))
 	elif a.volume_db<-56.0 and a.playing:a.stop()
 func _process(dt:float)->void:
+	if not get_tree().paused:_reden_takt(dt)
 	if ohr==null or Welt.aktuell==null or not Welt.aktuell.bereit:return
 	_amb_t-=dt
 	var p:=ohr.global_position;var innen:=.16 if not Welt.aktuell.raum_bei(p).is_empty() else 1.0;var kueste:=clampf(1.0-(172.0-p.z)/190.0,0.0,1.0)

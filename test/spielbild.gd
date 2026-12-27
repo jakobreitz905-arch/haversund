@@ -38,6 +38,12 @@ func lauf()->void:
 			"rennen":Input.action_press("vor");Input.action_press("rennen");await warte(1.4)
 			"zielen":Input.action_press("zielen");await warte(.8)
 			"ducken":Input.action_press("ducken");await warte(.7);Input.action_release("ducken")
+			"fahrer":   # vier Autos mit Insassen nebeneinander, zum Pruefen der Sitzhaltung
+				s.visible=false;var v2:=s.vorn();var j2:=0
+				for ar in ["kombi","klein","limousine","wache"]:
+					var fz:=Fahrzeug.neu(ar,j2);Spiel.verkehr.add_child(fz);fz.starr();fz.global_transform=Transform3D(Basis(Vector3.UP,s.rotation.y+PI*.5),s.global_position+v2.cross(Vector3.UP)*(j2-1.5)*5.4+v2*3.0);fz.reset_physics_interpolation();Spiel.verkehr._fahrer(fz);e.append(fz);j2+=1
+				await warte(1.0)
+			"nebel":Zeit.nebel=.9;Zeit.ziel_nebel=.9;Zeit.aktualisiere();await warte(.3)
 			"sturm":Zeit.setze(float(q[4]),1.0,.9,1.0);Zeit.sturm=1.0;await warte(2.5)
 			"zettel":Spiel.auftraege.zettel(Geheimnisse.FLASCHEN[3][2],Geheimnisse.FLASCHEN[3][3]);await warte(1.4)
 			"wahl":Spiel.auftraege.wahl("Birte Lönn: „Moin. Wie immer?“",["Kaffee zum Mitnehmen (4 Taler)","Gibt es was Neues?","Bis später"]);await warte(.7)

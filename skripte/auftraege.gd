@@ -215,7 +215,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 			if a is Mensch:a.schau(b.global_position)
 			elif a is Passant and i==0 or x.size()>2:a.schau(b.global_position)
 			_einstellung(a,b,2 if i==0 else ([0,1,0,0,1][i%5]));a.fig.koerper.blick_ziel=_kopf(b);b.fig.koerper.blick_ziel=_kopf(a)
-		h.sage(n,t,0.0,true);Ton.rede(a,t,-14.0)
+		h.sage(n,t,0.0,true);var rede_s:=Ton.rede(a,t,-8.0,true,n,_modell(n))
 		if a:
 			a.fig.koerper.spricht=true;var ge:String=["reden1","reden2","reden3","reden4"][(i+t.length())%4]
 			if a is Passant and not String(a.ruhe).begins_with("sitz") and a.ruhe!="tisch1" and a.ruhe!="hocken":a.fig.spiele(ge,.45)
@@ -225,7 +225,7 @@ func gespraech(partner:Node3D,z:Array)->bool:
 			await takt
 			if k!=_tok:return false
 			u+=_dt
-			if a and is_instance_valid(a) and u>t.length()/19.0:a.fig.koerper.spricht=false
+			if a and is_instance_valid(a) and u>rede_s:a.fig.koerper.spricht=false
 			if u>.22 and Input.is_action_just_pressed("weiter"):weiter=true
 			elif u>.3 and Input.is_action_just_pressed("abbruch") and not Input.is_action_just_pressed("weiter"):ueberspringen=true;weiter=true
 			elif u>t.length()*.072+2.8:weiter=true
@@ -236,7 +236,9 @@ func gespraech(partner:Node3D,z:Array)->bool:
 		i+=1
 		if ueberspringen:break
 	_gespraech_ende();return true
+func _modell(n:String)->String:return MODELL.get(n,Nebenakte.MODELL.get(n,""))
 func _gespraech_ende()->void:
+	Ton.schweig()
 	if _film:_film.visible=false
 	Spiel.in_gespraech=false;Eingabe.gesperrt=false;Spiel.hud.still();_balken(0.0);Zeit.laeuft=true;var s:=Spiel.spieler;s.fest(false);s.fig.koerper.spricht=false
 	if Spiel.kamera.modus==Kamera.M.REGIE:Spiel.kamera.gier=s.ziel_blick;Spiel.kamera.neig=-.08;Spiel.kamera.frei()
@@ -246,8 +248,8 @@ func rede(z:Array)->bool:
 	_rede_nr+=1;var nr:=_rede_nr
 	for x in z:
 		if nr!=_rede_nr:return true
-		var t:String=x[1];var d:=1.6+t.length()*.062;Spiel.hud.sage(x[0],t,d);var a:=_knoten(x[0],null)
-		if a:a.fig.koerper.spricht=true;get_tree().create_timer(t.length()*.055,false).timeout.connect(Spiel.mund_zu.bind(a.fig.koerper.get_instance_id()))
+		var t:String=x[1];var d:=1.6+t.length()*.062;Spiel.hud.sage(x[0],t,d);var a:=_knoten(x[0],null);var rede_s:=Ton.rede(a,t,-10.0,true,x[0],_modell(x[0]))
+		if a:a.fig.koerper.spricht=true;get_tree().create_timer(rede_s,false).timeout.connect(Spiel.mund_zu.bind(a.fig.koerper.get_instance_id()))
 		if not await warte(d+.15):return false
 	return true
 ## Auswahl; liefert die Nummer der Antwort
