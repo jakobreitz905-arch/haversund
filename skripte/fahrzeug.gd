@@ -30,11 +30,31 @@ func _bauen(farbe:int)->void:
 		var m:=MeshInstance3D.new();m.mesh=load("res://stadt/vorlagen/autorad.res");m.scale=Vector3.ONE*(float(d.rr)/.32);m.visibility_range_end=90.0;modell.add_child(m);raeder.append(m);m.position=Vector3((W-.10)*(1.0 if i%2==0 else -1.0),float(d.rr),float(d.radV) if i<2 else float(d.radH));if i%2==1:m.rotation.y=PI
 	body_entered.connect(_beruehrt);karosse.lod_bias=1.8;tree_entered.connect(Uebergang.neu.bind(self),CONNECT_ONE_SHOT|CONNECT_DEFERRED)
 func _ready()->void:_rad_bilder(0.0)
+# ---- Insassen ------------------------------------------------------------
+var mitfahrer:Array[Figur]=[]
+func _rad_z()->float:return float((d.sitz as Array)[2])+(.79 if float(d.h)>1.8 else .52)
+## Platz einer Figur im Auto (0 Fahrer, 1 Beifahrer, 2 und 3 hinten): Arme erreichen das Lenkrad, der Kopf bleibt unter dem Dach
+func platz(f:Figur,i:=0)->Vector3:
+	var kopf:=1.15 if f.frau else 1.21;var z:=_rad_z()-.37 if i<2 else float((d.sitz as Array)[2])-.82
+	return Vector3(-.38 if i%2==0 else .38,minf(.06,float(d.h)-.245-kopf),-z)
 func sitz()->Transform3D:
-	var s:Array=d.sitz;var t:=get_global_transform_interpolated() if Engine.is_in_physics_frame()==false else global_transform
-	return t*Transform3D(Basis(),Vector3(-float(s[0]),float(s[1])-.24,-float(s[2])+.08))
+	var t:=get_global_transform_interpolated() if Engine.is_in_physics_frame()==false else global_transform
+	return t*Transform3D(Basis(),platz(fahrer.fig if fahrer is Mensch else insasse))
+## Griffpunkt der Hand am Lenkrad (-1 links, 1 rechts), im Raum des Autos
 func lenkrad(s:float)->Vector3:
-	var a:Array=d.sitz;var m:=Vector3(-float(a[0]),float(a[1])+.62,-float(a[2])-.36);var w:=-_lw*2.2+(PI*.12 if s>0 else PI*.88);return global_transform*(m+Vector3(cos(w)*.175,sin(w)*.16,sin(w)*.05))
+	var w:=clampf(-_lw*2.4,-1.0,1.0)+(PI*.14 if s>0 else PI*.86);return Vector3(-.375,.86,-_rad_z())+Vector3(cos(w)*.165,sin(w)*.155+.015,-sin(w)*.07+.075)
+func _haende()->void:
+	var f:Figur=(fahrer as Mensch).fig if fahrer is Mensch else insasse
+	if f and is_instance_valid(f) and f.fern<45.0 and not (fahrer is Spieler and (fahrer as Spieler).zielt):var k:=f.koerper;k.hand_bezug=self;k.hand_l=lenkrad(-1.0);k.hand_r=lenkrad(1.0);k.hand_menge=1.0;k.neigung=lerpf(k.neigung,clampf(_lw*absf(_alt_v.length())*.012,-.10,.10),.1)
+func setz_hinein(f:Figur,i:int)->void:
+	f.position=platz(f,i);add_child(f);f.spiele("fahren",0.0,1.0,randf());f.netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if i==0:insasse=f;_haende();return
+	mitfahrer.append(f);var k:=f.koerper;var p:=f.position;k.hand_bezug=self;k.hand_l=p+Vector3(-.13,.67,-.27);k.hand_r=p+Vector3(.12,.67,-.29);k.hand_menge=1.0
+func leeren()->void:
+	if insasse and is_instance_valid(insasse):insasse.queue_free()
+	insasse=null
+	for m in mitfahrer:if is_instance_valid(m):m.queue_free()
+	mitfahrer.clear()
 func ausstieg()->Vector3:
 	var sp:=get_world_3d().direct_space_state;var W:=float(d.W)
 	for p:Vector3 in [Vector3(-W-.55,0,-.2),Vector3(W+.55,0,-.2),Vector3(-W-.55,0,1.2),Vector3(W+.55,0,1.2),Vector3(0,0,-float(d.L)*.5-.6),Vector3(0,0,float(d.L)*.5+.6)]:
@@ -51,14 +71,66 @@ static func _huelle(W:float,L:float)->ConvexPolygonShape3D:
 		for z in [-1.0,1.0]:
 			for x in [-1.0,1.0]:pk.append(Vector3(x*(W-.42),y,z*L*.5));pk.append(Vector3(x*(W-.14),y,z*(L*.5-.30)));pk.append(Vector3(x*W,y,z*(L*.5-.85)))
 	var c:=ConvexPolygonShape3D.new();c.points=pk;return c
+# ---- Schaeden ------------------------------------------------------------
+## Vier Beulen je Auto; der Shader drueckt das Blech dort ein und zerkratzt den Lack (shader/beulen.gdshaderinc)
+const BEULE:=["beule_a","beule_b","beule_c","beule_d"]
+var beulen:Array[Vector4]=[];var bruch:=0.0;var platt:=[false,false,false,false];var _brand:=-1.0;var _flammen:Array[Node3D]=[];var ausgebrannt:=false
+func beule(ort:Vector3,tiefe:float)->void:
+	var p:=karosse.global_transform.affine_inverse()*ort;p=p.clamp(Vector3(-float(d.W),.25,-float(d.L)*.5),Vector3(float(d.W),float(d.h),float(d.L)*.5));var n:=-1
+	for i in beulen.size():if Vector3(beulen[i].x,beulen[i].y,beulen[i].z).distance_to(p)<.6:n=i
+	if n>=0:beulen[n].w=minf(beulen[n].w+tiefe*.6,.34)
+	elif beulen.size()<4:n=beulen.size();beulen.append(Vector4(p.x,p.y,p.z,minf(tiefe,.34)))
+	else:
+		n=0;for i in 4:if beulen[i].w<beulen[n].w:n=i
+		if beulen[n].w>tiefe:return
+		beulen[n]=Vector4(p.x,p.y,p.z,minf(tiefe,.34))
+	karosse.set_instance_shader_parameter(BEULE[n],beulen[n])
+func glas(m:float)->void:
+	if bruch<.95 and bruch+m>=.95:Ton.spiele3d("glasbruch",global_position+Vector3.UP,-2.0,randf_range(.95,1.1),60.0);Wirkung.splitter(global_position+Vector3.UP*1.1)
+	bruch=minf(1.0,bruch+m);karosse.set_instance_shader_parameter("bruch",bruch)
+## Stelle der Karosserie, die in Richtung ri (Welt) zeigt
+func _seite_bei(ri:Vector3)->Vector3:
+	var l:=global_basis.inverse()*ri;l.y=0;if l.length()<.01:return global_position+Vector3.UP*.7
+	l=l.normalized();var t:=minf(float(d.W)/maxf(absf(l.x),.001),float(d.L)*.5/maxf(absf(l.z),.001));return global_transform*(l*t+Vector3.UP*randf_range(.5,.85))
+func reparieren()->void:
+	leben=100.0;beulen.clear();bruch=0.0;platt=[false,false,false,false];_brand=-1.0;_flammen_weg();karosse.set_instance_shader_parameter("bruch",0.0)
+	for b in BEULE:karosse.set_instance_shader_parameter(b,Vector4.ZERO)
+func _flammen_weg()->void:
+	for f in _flammen:if is_instance_valid(f):f.queue_free()
+	_flammen.clear()
+## Bei null Leben brennt der Motor, nach ein paar Sekunden verpufft der Tank
+func _brennen(dt:float)->void:
+	if _nass_t>0.0:_flammen_weg();_brand=-1.0;return
+	if _brand<0.0:
+		_brand=5.0;Ton.spiele3d("krach",global_position,-6.0,.6,60.0)
+		for x in [-.3,.3]:var f:=Szenen.flamme(.8);add_child(f);f.position=Vector3(x,.92,-float(d.L)*.36);_flammen.append(f)
+		if fahrer is Spieler:Spiel.hud.hinweis("Der Wagen brennt! {aktion} zum Aussteigen!",3.5)
+		if insasse:Spiel.verkehr.raus(self,true)
+		Spiel.leute.schreck(global_position,14.0)
+	_brand-=dt
+	if _brand<=0.0:_verpuffen()
+var _aus_t:=0.0
+func _verpuffen()->void:
+	ausgebrannt=true;_aus_t=_t+25.0;_flammen_weg();var o:=global_position+Vector3.UP*.7
+	if fahrer is Spieler:var s:=fahrer as Spieler;s.aussteigen(true);s.schaden(70.0,self,"explosion",o)
+	Ton.spiele3d("donner",o,6.0,1.5,200.0);Ton.spiele3d("krach",o,4.0,.55,160.0);Wirkung.explosion(o);Spiel.laerm.emit(o,60.0,self);frei=true;freeze=false;sleeping=false;verkehr={}
+	apply_central_impulse(Vector3.UP*mass*5.2);apply_torque_impulse(Vector3(randf_range(-1,1),0,randf_range(-1,1))*mass*1.6)
+	karosse.set_instance_shader_parameter("lack",Color(.02,.018,.016));karosse.set_instance_shader_parameter("schmutz",1.0);bruch=.9;glas(1.0);licht_an=false;blaulicht=false;sirene_an(false)
+	for i in 4:platt[i]=true;beule(global_transform*Vector3((-1.0 if i%2==0 else 1.0)*float(d.W),.7,(-1.0 if i<2 else 1.0)*float(d.L)*.4),.3)
+	for g:String in ["leute","gegner","spieler"]:
+		for m in get_tree().get_nodes_in_group(g):
+			var e:float=(m as Node3D).global_position.distance_to(o);if e<6.5 and m.has_method("schaden"):m.schaden(95.0*(1.0-e/6.5)+8.0,self,"explosion",o)
+	for a in Spiel.verkehr.autos:
+		if a==self or not is_instance_valid(a):continue
+		var e:=(a as Fahrzeug).global_position-global_position;if e.length()<6.5:a.befreien();a.schaden(110.0,self,"explosion",o);a.apply_central_impulse((e.normalized()+Vector3.UP*.4)*a.mass*3.0)
+	var k:=Spiel.kamera;if k and k.c.global_position.distance_to(o)<45.0:k.ruck(clampf(1.1-k.c.global_position.distance_to(o)/45.0,.2,.9))
 func befreien()->void:
 	if frei:return
 	frei=true;freeze=false;verkehr={};var v:=_alt_v;linear_velocity=v;sleeping=false
 func starr()->void:frei=false;freeze_mode=RigidBody3D.FREEZE_MODE_KINEMATIC;freeze=true
 func fahrer_rein(s:Node3D)->void:
 	fahrer=s;befreien();gehoert_spieler=true;ruhig=0.0
-	if insasse:insasse.queue_free();insasse=null
-	licht_an=Zeit.lampen>.02;_toene();Ton.spiele3d("autotuer",global_position,-3.0)
+	leeren();licht_an=Zeit.lampen>.02;_toene();Ton.spiele3d("autotuer",global_position,-3.0)
 	if _strahl.is_empty():
 		for s2 in [-1.0,1.0]:var l:=SpotLight3D.new();l.position=Vector3(s2*.6,.66,-float(d.L)*.5+.1);l.rotation.x=-.07;l.spot_range=34.0;l.spot_angle=32.0;l.spot_attenuation=1.2;l.light_color=Color(1,.92,.76);l.light_energy=.07;l.shadow_enabled=false;add_child(l);_strahl.append(l)
 func fahrer_raus()->void:
@@ -88,7 +160,7 @@ func _physics_process(dt:float)->void:
 		hand=true;gas=0.0
 		if v.length()<.15 and angular_velocity.length()<.1:ruhig+=dt
 		else:ruhig=0.0
-		if ruhig>1.5:sleeping=true;_rad_bilder(dt);return
+		if ruhig>1.5 and (leben>0.0 or ausgebrannt):sleeping=true;_rad_bilder(dt);return
 	var max_l:=lerpf(.62,.13,clampf(absf(vf)/28.0,0.0,1.0));_lw=lerpf(_lw,lenk*max_l,1.0-exp(-dt*(7.0 if absf(lenk)>.05 else 10.0)))
 	var rr:=float(d.rr);var W:=float(d.W)-.12;var feder_l:=.30;boden_raeder=0;_quer=0.0;var last:=mass*9.8*1.35*.25;var rueck:=gas<-.05 and vf<.6;var bremse:=(gas<-.05 and vf>.6) or (gas>.05 and vf<-.6);_brems=bremse or (hand and absf(vf)>.5)
 	var nass:=1.0-.16*Zeit.nass;var zug:=0.0
@@ -105,7 +177,7 @@ func _physics_process(dt:float)->void:
 		var rv:=vor;var rs:=re
 		if i<2:rv=vor.rotated(up,-_lw);rs=re.rotated(up,-_lw)
 		rv=(rv-n*rv.dot(n)).normalized();rs=(rs-n*rs.dot(n)).normalized();var vs:=pv.dot(rs);var vl:=pv.dot(rv)
-		var mu:=1.32*nass*(.42 if hand and i>=2 else 1.0)*(1.06 if i>=2 else .98);var fs:=clampf(-vs*mass*.25/dt*.55,-mu*maxf(fn,last*.4),mu*maxf(fn,last*.4));_quer=maxf(_quer,absf(vs))
+		var mu:=1.32*(.55 if platt[i] else 1.0)*nass*(.42 if hand and i>=2 else 1.0)*(1.06 if i>=2 else .98);var fs:=clampf(-vs*mass*.25/dt*.55,-mu*maxf(fn,last*.4),mu*maxf(fn,last*.4));_quer=maxf(_quer,absf(vs))
 		var fl:=0.0
 		if zug!=0.0:fl=zug*(.5 if i>=2 else .0)
 		if bremse:fl-=signf(vl)*minf(absf(vl)*mass*.25/dt*.5,2600.0*absf(gas)*nass)
@@ -123,7 +195,8 @@ func _physics_process(dt:float)->void:
 	if global_position.y<-.2:_im_wasser(dt)
 	if fahrer is Spieler and absf(gas)>.1 and absf(vf)<3.0:_weg_da(vor*signf(gas))
 	_rad_dreh+=vf*dt/rr;_rad_bilder(dt);_ton(dt,vf);_alt_v=v
-	if leben<45.0:
+	if leben<=0.0 and not ausgebrannt:_brennen(dt)
+	if leben<45.0 and (not ausgebrannt or _t<_aus_t):
 		_rauch_t-=dt
 		if _rauch_t<=0.0:_rauch_t=.25+leben*.012;Wirkung.rauch(global_position+vor*(float(d.L)*.40)+up*.95)
 var _weg_t:=0.0
@@ -146,12 +219,13 @@ var _nass_t:=0.0
 func _rad_bilder(_dt:float)->void:
 	var rr:=float(d.rr);var W:=float(d.W)-.10
 	for i in 4:
-		var m:=raeder[i];var y:=clampf(rr+_feder[i]-.0968,rr-.09,rr+.12) if frei else rr;m.position=Vector3(W*(1.0 if i%2==0 else -1.0),y,float(d.radV) if i<2 else float(d.radH))
+		var m:=raeder[i];var y:=clampf(rr+_feder[i]-.0968,rr-.09,rr+.12) if frei else rr;if platt[i]:y-=.055
+		m.position=Vector3(W*(1.0 if i%2==0 else -1.0),y,float(d.radV) if i<2 else float(d.radH))
 		var b:=Basis(Vector3.UP,(-_lw if i<2 else 0.0))*Basis(Vector3.RIGHT,_rad_dreh);if i%2==1:b=b*Basis(Vector3.UP,PI)
 		m.basis=b.scaled_local(Vector3.ONE*(rr/.32))
 	var blink:=1.0 if blinker!=0 and fmod(_t,.8)<.42 else 0.0;karosse.set_instance_shader_parameter("lichter",Vector4(1.0 if licht_an else 0.0,1.0 if _brems else 0.0,blink,1.0 if blaulicht else 0.0))
 	for l in _strahl:l.visible=licht_an and fahrer!=null;l.light_energy=.07*Zeit.vor
-	modell.position=Vector3(0,0,0)
+	modell.position=Vector3(0,0,0);_haende()
 func _ton(dt:float,vf:float)->void:
 	if _motor==null or not _motor.playing:return
 	var a:=absf(vf);var gang:=0.0;var g:=[0.0,6.5,12.5,19.5,40.0]
@@ -175,7 +249,22 @@ func _beruehrt(o:Node)->void:
 		if rel<=3.5 and ganz>6.0 and _krach<=0.0:_krach=.35;Ton.spiele3d("blech",global_position,-9.0,randf_range(.7,.85),50.0);Wirkung.funken(global_position+Vector3.UP*.7,Vector3.UP)
 	if rel>3.5 and _krach<=0.0:
 		_krach=.35;Ton.spiele3d("krach",global_position,clampf(rel-10.0,-10.0,4.0),randf_range(.85,1.1),90.0);leben=maxf(0.0,leben-maxf(0.0,rel-5.0)*(.8 if fahrer is Spieler else 1.5)/robust);rammt.emit(o,rel)
+		var wo:=_seite_bei((o as Node3D).global_position-global_position if o is Fahrzeug else _alt_v-linear_velocity);beule(wo,clampf((rel-3.0)*.017,.03,.30));Wirkung.funken(wo,Vector3.UP);if rel>8.0:glas(rel*.035);Wirkung.splitter(wo)
+		if o is Fahrzeug:
+			var b:=o as Fahrzeug;b.beule(b._seite_bei(global_position-b.global_position),clampf((rel-3.0)*.017,.03,.30));if rel>8.0:b.glas(rel*.03)
+			if b._krach<=0.0:b._krach=.35;b.leben=maxf(0.0,b.leben-maxf(0.0,rel-5.0)*1.2/b.robust)
+			if fahrer is Spieler and b.insasse and not b.has_meta("fest"):Spiel.verkehr.unfall(b,rel)
+			elif b.fahrer is Spieler and insasse and not has_meta("fest"):Spiel.verkehr.unfall(self,rel)   # beide Autos melden den Stoss, die Reihenfolge ist offen
+		if fahrer is Spieler and rel>13.0:Spiel.anhalten(.06)
 		if fahrer is Spieler:(fahrer as Spieler).kamera.ruck(clampf(rel*.035,.1,.7));Eingabe.ruettle(.5,.9,clampf(rel*.02,.08,.3))
-func schaden(m:float,durch:Node3D,_art:="",ort:=Vector3.ZERO)->void:
-	leben=maxf(0.0,leben-m*(.2*Einstellungen.haerte() if fahrer is Spieler else .35)/robust);Ton.spiele3d("blech",ort if ort!=Vector3.ZERO else global_position,-2.0,randf_range(.9,1.1));Wirkung.funken(ort if ort!=Vector3.ZERO else global_position+Vector3.UP,Vector3.UP)
+func schaden(m:float,durch:Node3D,art_:="",ort:=Vector3.ZERO)->void:
+	if ausgebrannt:return
+	var o:=ort if ort!=Vector3.ZERO else global_position+Vector3.UP;leben=maxf(0.0,leben-m*(.2*Einstellungen.haerte() if fahrer is Spieler else .35)/robust);Ton.spiele3d("blech",o,-2.0,randf_range(.9,1.1));Wirkung.funken(o,Vector3.UP);beule(o,.028 if art_=="schuss" else .05)
+	if art_=="schuss":
+		var l:=global_transform.affine_inverse()*o
+		if l.y>.88:
+			glas(.34);if insasse and absf(l.x+.38)<.42 and randf()<.5:Spiel.verkehr.fahrer_ko(self)
+		for i in 4:if not platt[i] and Vector3(raeder[i].position.x*-1.0,raeder[i].position.y,raeder[i].position.z*-1.0).distance_to(l)<.46:platt[i]=true;Ton.spiele3d("leer",o,4.0,.5,50.0);Wirkung.staub(o)
+	elif m>30.0:glas(.3)
 	if durch is Spieler and not gehoert_spieler and frei==false:befreien();verkehr={}
+	if leben<30.0 and insasse and not has_meta("fest"):Spiel.verkehr.raus(self,true)

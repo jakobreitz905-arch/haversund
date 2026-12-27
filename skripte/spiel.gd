@@ -97,7 +97,7 @@ func punkt(o:Variant,text:String,tu:Callable,r:=1.7,wenn:=Callable(),vorrang:=0.
 func punkt_weg(d:Dictionary)->void:punkte.erase(d)
 func _laerm(o:Vector3,w:float,wer:Node3D)->void:
 	for g in get_tree().get_nodes_in_group("gegner"):g.hoere(o,w,wer)
-	if w>40.0 and leute:leute.schreck(o,30.0)
+	if w>40.0 and leute:leute.schreck(o,30.0);verkehr.schreck(o,38.0)
 ## Kurzer Ausruf einer Figur als Untertitel und mit bewegtem Mund
 func ruf(wer:Node3D,text:String,dauer:=2.6)->void:
 	if hud==null or not is_instance_valid(wer):return
@@ -181,6 +181,7 @@ func _fahndung_takt(dt:float)->void:
 		if fahndung>0 and not s.has_meta("leer") and s.steht() and ((d<22.0 and spieler.z!=Spieler.Z.AUTO) or (d<11.0 and _parkt>1.4)):
 			s.set_meta("leer",true);s.ruhe=999.0
 			for k in 2:_wache_rein(a.global_transform*Vector3(1.6 if k==0 else -1.6,0,.3),a.rotation.y)
+	_sperre(dt)
 	if fahndung==0:return
 	var ges:=false
 	for g in wachen:if is_instance_valid(g) and not g.ko and g.sicht_t<.6 and g.a==Gegner.A.KAMPF:ges=true
@@ -221,6 +222,29 @@ func _fusswache()->void:
 		var k:=netz.gehn[i];var d:=k.distance_to(letzter_ort);if d<26.0 or d>75.0 or verkehr._sichtbar(k,70.0):continue
 		var w:=d+randf()*22.0;if w<bd:bd=w;best=k
 	if best!=Vector3.INF:_wache_rein(best,0.0)
+## Strassensperre: zwei Wagen quer voraus auf der Fluchtrichtung, ab Stufe 4
+var sperren:Array[Fahrzeug]=[];var _sperre_t:=8.0
+func _sperre(dt:float)->void:
+	for i in range(sperren.size()-1,-1,-1):
+		var a:=sperren[i];if not is_instance_valid(a):sperren.remove_at(i);continue
+		if a.global_position.distance_to(spieler.global_position)>210.0 or (fahndung==0 and not verkehr._sichtbar(a.global_position)):sperren.remove_at(i);verkehr.autos.erase(a);Uebergang.entferne(a)
+	if fahndung<4 or auftraege.aktiv or spieler.auto==null or not sperren.is_empty():return
+	_sperre_t-=dt;var v:=spieler.auto.linear_velocity;if _sperre_t>0.0 or v.length()<9.0:return
+	_sperre_t=1.0;var f:=v.normalized();var best:=Vector3.INF;var ri:=f;var bw:=.8
+	for sp:Dictionary in netz.spuren:
+		var q:PackedVector3Array=sp.p
+		for k in range(1,q.size()-1,2):
+			var e:=q[k]-spieler.global_position;var l:=e.length();if l<75.0 or l>135.0 or e.dot(f)/l<bw or verkehr._sichtbar(q[k],110.0):continue
+			var r2:=(q[k+1]-q[k]).normalized();if absf(r2.dot(f))<.6:continue
+			bw=e.dot(f)/l;best=q[k];ri=r2
+	if best==Vector3.INF:return
+	_sperre_t=30.0;var re:=ri.cross(Vector3.UP)
+	for k in 2:
+		var o:=best+re*(k*-4.6+.4);o.y=welt.boden_y(o.x,o.z)+.15
+		for b in verkehr.autos:if is_instance_valid(b) and b.global_position.distance_to(o)<4.5 and not b.gehoert_spieler and not b in sperren:verkehr.autos.erase(b);b.queue_free()
+		var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(re*(1.0 if k==0 else -1.0)+ri*.25,Vector3.UP),o);a.reset_physics_interpolation();a.sirene_an(true);if a._sir:a._sir.volume_db=-14.0
+		sperren.append(a);_wache_rein(o+ri*2.4*signf(ri.dot(f))+re*(k-.5),atan2(f.x,f.z))
+	hud.hinweis("Funk der Wache: „Straße dicht. Der kommt hier nicht durch.“",3.5)
 func _streife()->void:
 	var best:=-1;var bd:=1e9;var o:=Vector3.ZERO;var ri:=Vector3.FORWARD
 	for i in netz.spuren.size():
@@ -230,8 +254,10 @@ func _streife()->void:
 			var r:=(q[k+1]-q[k]).normalized();var w:=d*(1.4-r.dot((spieler.global_position-q[k]).normalized())*.4)+randf()*30.0;if w<bd:bd=w;best=i;o=q[k];ri=r
 	if best<0:return
 	for b in verkehr.autos:if is_instance_valid(b) and b.global_position.distance_to(o)<9.0:return
-	var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(ri,Vector3.UP),o+Vector3.UP*.12);a.reset_physics_interpolation();a.v_max=33.0;a.kraft=6400.0;var s:=Streifenwagen.neu(a);s.ziel=spieler;s.tempo=14.0+fahndung*1.3;streifen.append(s);a.linear_velocity=ri*9.0;a.sirene_an(true);a.licht_an=true;verkehr._fahrer(a)
+	var a:=Fahrzeug.neu("wache");verkehr.add_child(a);verkehr.autos.append(a);a.set_meta("fest",true);a.global_transform=Transform3D(Basis.looking_at(ri,Vector3.UP),o+Vector3.UP*.12);a.reset_physics_interpolation();a.v_max=33.0;a.kraft=6400.0;var s:=Streifenwagen.neu(a);s.ziel=spieler;s.tempo=15.0+fahndung*2.3;streifen.append(s);a.linear_velocity=ri*9.0;a.sirene_an(true);a.licht_an=true;verkehr._fahrer(a)
 func fahndung_leeren()->void:
+	for a in sperren:if is_instance_valid(a):verkehr.autos.erase(a);a.queue_free()
+	sperren.clear()
 	for g in wachen:if is_instance_valid(g) and not g.has_meta("fest"):g.queue_free()
 	for s in streifen:if is_instance_valid(s):verkehr.autos.erase(s.auto);s.auto.queue_free()
 	wachen=wachen.filter(func(g):return is_instance_valid(g) and g.has_meta("fest"));streifen.clear();_druck=0.0;_meldung=-1.0;fahndung=0;hud.fahndung(0);fahndung_neu.emit(0)

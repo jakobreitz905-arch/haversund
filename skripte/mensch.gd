@@ -117,7 +117,7 @@ func schlag_traf()->void:pass
 func schuss(ziel:Vector3,streuung:float,maske:int)->Dictionary:
 	magazin-=1;_schuss_t=float(WAFFEN.pistole.takt);var von:=muendung();var ri:=(ziel-von).normalized();ri=(ri+Vector3(randfn(0,1),randfn(0,1),randfn(0,1))*streuung).normalized()
 	fig.tu("pistole_schuss",1.9,false,.02,.12);Wirkung.muendungsfeuer(von,ri);Ton.spiele3d("schuss",von,4.0,randf_range(.95,1.05),70.0);laerm(48.0)
-	var q:=PhysicsRayQueryParameters3D.create(brust() if von.distance_to(brust())>1.4 else von,von+ri*90.0,maske,[get_rid()]);q.hit_from_inside=false;var h:=get_world_3d().direct_space_state.intersect_ray(q);var ende:Vector3=h.position if not h.is_empty() else von+ri*90.0;Wirkung.spur(von,ende)
+	var q:=PhysicsRayQueryParameters3D.create(brust() if von.distance_to(brust())>1.4 else von,von+ri*90.0,maske,_ausnahmen());q.hit_from_inside=false;var h:=get_world_3d().direct_space_state.intersect_ray(q);var ende:Vector3=h.position if not h.is_empty() else von+ri*90.0;Wirkung.spur(von,ende)
 	if h.is_empty():return {}
 	var o:Object=h.collider
 	if o and o.has_method("schaden"):
@@ -127,6 +127,8 @@ func schuss(ziel:Vector3,streuung:float,maske:int)->Dictionary:
 		if not h.mensch:Wirkung.einschlag(h.position,h.normal)
 	else:Wirkung.einschlag(h.position,h.normal);Ton.spiele3d("einschlag",h.position,-6.0,randf_range(.9,1.2))
 	return h
+## Was die eigenen Schuesse nicht treffen
+func _ausnahmen()->Array[RID]:return [get_rid()]
 func lade()->bool:
 	if waffe!="pistole" or lade_t>0.0 or magazin>=12 or munition<=0:return false
 	lade_t=fig.tu("pistole_laden",1.45);Ton.spiele3d("laden",brust(),-6.0);return true

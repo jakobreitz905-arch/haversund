@@ -172,8 +172,8 @@ func _marken(g:Vector2,s:Spieler)->void:
 		if p.x>g.x-330.0 and p.y>g.y-170.0:p.y=g.y-170.0
 		var c:Color=z.get("farbe",GOLD);var a:=.92;var r:=11.0;bild.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r-3),p+Vector2(r+3,0),p+Vector2(0,r+3),p+Vector2(-r-3,0)]),Color(.04,.06,.075,.85));bild.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r+1),p+Vector2(r-1,0),p+Vector2(0,r-1),p+Vector2(-r+1,0)]),Color(c,a));var t:="%d m"%int(d);_s(f_schmal,p+Vector2(-_w(f_schmal,t,22)*.5,36),t,22,Color(HELL,.9))
 func _waffe(g:Vector2,s:Spieler)->void:
-	if s.z==Spieler.Z.AUTO:return
-	var x:=g.x-64.0;var y:=g.y-74.0
+	if s.z==Spieler.Z.AUTO and not s.zielt:return
+	var x:=g.x-64.0;var y:=g.y-74.0-(110.0 if s.z==Spieler.Z.AUTO else 0.0)
 	if s.waffe=="pistole":
 		var t:=str(s.magazin);var u:="/ "+str(s.munition);x-=_w(f_schmal,u,32);_s(f_schmal,Vector2(x,y),u,32,Color(HELL,.65));x-=_w(f_schmal,t,64)+12;_s(f_schmal,Vector2(x,y),t,64,HELL if s.magazin>3 else SIGNAL)
 		if s.lade_t>0.0:_s(f_fett,Vector2(x-6,y-62),"Lädt nach",22,GOLD)
@@ -242,7 +242,7 @@ func _zettel_malen(g:Vector2)->void:
 	for z in zl:bild.draw_string(f_hand,Vector2(-b*.5+66,y+14),z,HORIZONTAL_ALIGNMENT_LEFT,-1,42,Color(.13,.15,.25));y+=50
 	bild.draw_set_transform(Vector2.ZERO);var t:="["+Eingabe.taste("weiter")+"] Weglegen";tastentext(Vector2(m.x-tastentext(Vector2.ZERO,t,26,HELL,true)*.5,m.y+h*.5+60),t,26,HELL)
 func _fadenkreuz(g:Vector2,s:Spieler)->void:
-	var m:=g*.5;var w:=9.0+s.streuung*620.0;_kreuz=lerpf(_kreuz,w,.35);var c:=HELL;if s.ziel_objekt is Gegner:c=SIGNAL
+	var m:=g*.5;var w:=9.0+s.streuung*620.0;_kreuz=lerpf(_kreuz,w,.35);var c:=HELL;if s.ziel_objekt is Gegner or (s.ziel_objekt is Fahrzeug and (s.ziel_objekt as Fahrzeug).art=="wache"):c=SIGNAL
 	elif s.ziel_objekt is Passant:c=BLAU
 	for i in 4:var r:=Vector2.RIGHT.rotated(i*PI*.5);bild.draw_line(m+r*_kreuz,m+r*(_kreuz+11),Color(0,0,0,.5),4.5,true);bild.draw_line(m+r*_kreuz,m+r*(_kreuz+11),Color(c,.95),2.4,true)
 	bild.draw_circle(m,1.8,c)

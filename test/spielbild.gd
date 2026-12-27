@@ -42,6 +42,9 @@ func lauf()->void:
 				s.visible=false;var v2:=s.vorn();var j2:=0
 				for ar in ["kombi","klein","limousine","wache"]:
 					var fz:=Fahrzeug.neu(ar,j2);Spiel.verkehr.add_child(fz);fz.starr();fz.global_transform=Transform3D(Basis(Vector3.UP,s.rotation.y+PI*.5),s.global_position+v2.cross(Vector3.UP)*(j2-1.5)*5.4+v2*3.0);fz.reset_physics_interpolation();Spiel.verkehr._fahrer(fz);e.append(fz);j2+=1
+					if q.size()>16:   # dazu Schaeden, von Auto zu Auto schlimmer
+						fz.beule(fz.global_transform*Vector3(-.5,.65,-float(fz.d.L)*.5),.08+.08*j2);fz.beule(fz.global_transform*Vector3(-float(fz.d.W),.7,-.6),.06*j2);fz.glas(.3*j2)
+						if j2==4:fz._brennen(.01)
 				await warte(1.0)
 			"nebel":Zeit.nebel=.9;Zeit.ziel_nebel=.9;Zeit.aktualisiere();await warte(.3)
 			"sturm":Zeit.setze(float(q[4]),1.0,.9,1.0);Zeit.sturm=1.0;await warte(2.5)

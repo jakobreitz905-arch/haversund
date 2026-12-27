@@ -99,12 +99,12 @@ func _fahrt(dt:float)->void:
 	if ziel==null:return
 	_eingabe(dt)
 	var t:=ziel.get_global_transform_interpolated();var vor:=-t.basis.z;var tg:=atan2(-vor.x,-vor.z)
-	if _ohne>1.1 and auto_v>1.5:gier=lerp_angle(gier,tg,1.0-exp(-dt*2.6*minf(1.0,_ohne-1.1)));neig=lerpf(neig,-.17,1.0-exp(-dt*1.4))
+	if _ohne>1.1 and auto_v>1.5 and not zielen:gier=lerp_angle(gier,tg,1.0-exp(-dt*2.6*minf(1.0,_ohne-1.1)));neig=lerpf(neig,-.17,1.0-exp(-dt*1.4))
 	neig=clampf(neig,-1.1,.35)
 	var p:=t.origin+Vector3.UP*1.45;dreh_punkt=dreh_punkt.lerp(p,1.0-exp(-dt*16.0))
 	if dreh_punkt.distance_to(p)>5.0:dreh_punkt=p
-	_w=lerpf(_w,5.2+clampf(auto_v*.045,0.0,1.6),1.0-exp(-dt*3.0));_f=lerpf(_f,60.0+clampf(auto_v*.55,0.0,16.0),1.0-exp(-dt*3.0))
-	var b:=Basis(Vector3.UP,gier)*Basis(Vector3.RIGHT,neig);var aus:Array[RID]=[(ziel as CollisionObject3D).get_rid()];var hin:=dreh_punkt+b.z*_w;var e:=_kugel(dreh_punkt,hin,.22,aus)
+	_w=lerpf(_w,3.9 if zielen else 5.2+clampf(auto_v*.045,0.0,1.6),1.0-exp(-dt*(7.0 if zielen else 3.0)));_f=lerpf(_f,50.0 if zielen else 60.0+clampf(auto_v*.55,0.0,16.0),1.0-exp(-dt*(7.0 if zielen else 3.0)));_s=lerpf(_s,-.75 if zielen else 0.0,1.0-exp(-dt*7.0))
+	var b:=Basis(Vector3.UP,gier)*Basis(Vector3.RIGHT,neig);var aus:Array[RID]=[(ziel as CollisionObject3D).get_rid()];var hin:=dreh_punkt+b.z*_w+b.x*_s+(b.y*.35 if zielen else Vector3.ZERO);var e:=_kugel(dreh_punkt,hin,.22,aus)
 	if e<1.0:hin=dreh_punkt+(hin-dreh_punkt)*e
 	c.global_transform=Transform3D(b,hin);c.fov=_f
 func _regie(dt:float)->void:

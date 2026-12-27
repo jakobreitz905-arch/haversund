@@ -9,6 +9,8 @@ varying float duenn;      // 0 = normales Teil, sonst wie stark ein Draht verbre
 #ifdef FAHRZEUG
 instance uniform vec4 lack : source_color, instance_index(0)=vec4(.5,.5,.5,1.0);
 instance uniform float schmutz : instance_index(1)=0.0;
+#include "res://shader/beulen.gdshaderinc"
+varying vec3 blech; // Ort am unverbeulten Netz
 #endif
 #ifdef RAUM
 uniform vec4 raum_lampe[14];
@@ -21,6 +23,9 @@ uniform vec4 raum_hi=vec4(0.0);
 void vertex(){
 	lagen=vec4(CUSTOM0.x*255.0+.5,CUSTOM0.y*255.0+.5,CUSTOM0.w*255.0/128.0,CUSTOM1.y*255.0+.5);
 	werte=vec4(CUSTOM0.z,CUSTOM1.x,CUSTOM1.z,CUSTOM1.w);
+#ifdef FAHRZEUG
+	blech=VERTEX;VERTEX=verbeult(VERTEX);
+#endif
 	wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;wnor=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);duenn=0.0;
 	// Draehte und Seile (Halbmesser steckt in CUSTOM1.w) bleiben in der Ferne gut einen Bildpunkt breit statt in Punkte zu zerfallen; dafuer werden sie blasser
 	float dr=CUSTOM1.w*255.0;
@@ -46,7 +51,11 @@ void fragment(){BLENDEN
 			float kante=m*(1.0-m)*4.0;alb=mix(alb,c2.rgb,m)*(1.0-.32*kante);rau=mix(rau,c2.a,m);n=mix(n,n2,m);n.a*=1.0-.25*kante;ao=n.a;hoehe=n.b;met*=1.0-m*step(.5,met);}
 	}
 	rau=clamp(rau*lagen.z,.04,1.0);
-	vec3 geo=normalize(wnor);if(!FRONT_FACING)geo=-geo;float oben=geo.y;
+	vec3 geo=normalize(wnor);
+#ifdef FAHRZEUG
+	float sr=schramme(blech),kratz=0.0;if(sr>.01){vec4 q1=texture(rauschen,blech.zy*.55+blech.x*.3),q2=texture(rauschen,vec2(blech.z*.25,blech.y*2.6)+blech.x);geo=normalize(geo+(q1.rgb-.5)*sr*1.5);kratz=smoothstep(.62-sr*.30,.70-sr*.25,q2.r*.6+q1.g*.4);}
+#endif
+	if(!FRONT_FACING)geo=-geo;float oben=geo.y;
 #ifndef RAUM
 	alb*=.86+.28*r1.r;
 #endif
@@ -57,7 +66,7 @@ void fragment(){BLENDEN
 	staub=(1.0-smoothstep(0.0,1.15,o.y+geo.y*3.0))*(1.0-abs(oben))*(.35+.65*r1.g);alb*=1.0-.42*staub;
 #endif
 #ifdef FAHRZEUG
-	float lk=step(.5,werte.w);alb=mix(alb,lack.rgb,lk);rau=mix(rau,.22+.25*schmutz,lk);
+	float lk=step(.5,werte.w);alb=mix(alb,lack.rgb,lk);rau=mix(rau,.22+.25*schmutz,lk);alb=mix(alb,vec3(.10,.095,.09),kratz*lk*.85);rau=mix(rau,.62,max(kratz,sr*.35)*lk);
 #endif
 	vec2 nn=n.rg*2.0-1.0;float tief=1.0;float nass=tages.x*werte.y;float pf=0.0;
 	if(nass>.01){

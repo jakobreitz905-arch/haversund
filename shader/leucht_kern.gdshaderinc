@@ -2,8 +2,13 @@
 varying vec3 wpos;varying vec3 wnor;varying flat float art;
 #ifdef FAHRZEUG
 instance uniform vec4 lichter : instance_index(2)=vec4(0.0); // Scheinwerfer, Bremse, Blinker, Blaulicht
+#include "res://shader/beulen.gdshaderinc"
 #endif
-void vertex(){art=floor(CUSTOM1.x*255.0+.5);wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;wnor=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);}
+void vertex(){
+#ifdef FAHRZEUG
+	VERTEX=verbeult(VERTEX);
+#endif
+	art=floor(CUSTOM1.x*255.0+.5);wpos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;wnor=normalize((MODEL_MATRIX*vec4(NORMAL,0.0)).xyz);}
 void fragment(){BLENDEN
 	vec3 c=pow(COLOR.rgb,vec3(2.2)),n=normalize(wnor),v=normalize(CAMERA_POSITION_WORLD-wpos);Ort o=ort_licht(wpos,n);vec3 Eu=ort_diffus(o,n);
 	vec3 aus=mix(vec3(dot(c,vec3(.33))),c,.6)*.55*Eu+ort_spiegel(o,reflect(-v,n),.1)*(.05+.6*pow(1.0-clamp(dot(n,v),0.0,1.0),5.0));float s=0.0;

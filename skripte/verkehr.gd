@@ -187,14 +187,47 @@ func _lage(a:Fahrzeug,dt:float)->void:
 	if _n%20==0:
 		a.licht_an=Zeit.lampen>.015
 		if fern<42.0 and a.insasse==null and a.gehoert_spieler==false:_fahrer(a)
-		elif fern>60.0 and a.insasse:a.insasse.queue_free();a.insasse=null
+		elif fern>60.0 and a.insasse:a.leeren()
 		if a._motor==null and fern<40.0 and Ton.hat("motor"):a._toene();a._motor.volume_db=-16.0;a._quietsch.stop()
 		elif a._motor and fern>48.0:a._motor.queue_free();a._quietsch.queue_free();a._motor=null;a._quietsch=null
 	if a._motor:a._motor.pitch_scale=.75+fmod(v.v,5.5)*.09
 	if a.insasse:a.insasse.fern=fern
+	for m2 in a.mitfahrer:if is_instance_valid(m2):m2.fern=fern
 func _fahrer(a:Fahrzeug,modell:="")->void:
 	var l:=Spiel.leute.modelle if a.art!="rolvering" else (Spiel.leute.hafen if Spiel.leute.hafen.size()>0 else Spiel.leute.modelle);if a.art=="wache":l=["Police_Male_03"]
-	var f:=Figur.neu(modell if modell!="" else l[randi()%l.size()]);var s:Array=a.d.sitz;f.position=Vector3(-float(s[0]),float(s[1])-.24,-float(s[2])+.08);a.add_child(f);f.spiele("fahren",0.0,1.0,randf());f.netz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;a.insasse=f
+	var f:=Figur.neu(modell if modell!="" else l[randi()%l.size()]);a.setz_hinein(f,0)
+	if a.art=="wache":a.setz_hinein(Figur.neu("Police_Female_01"),1)
+	elif a.art=="taxi":
+		if randf()<.5:a.setz_hinein(Figur.neu(Spiel.leute.modelle.pick_random()),3)
+	elif Einstellungen.stufe>0 and a.art!="lieferwagen" and a.art!="rolvering" and randf()<.38:a.setz_hinein(Figur.neu(Spiel.leute.modelle.pick_random()),1)
+## Alle Insassen steigen aus. flieht: sie laufen weg, sonst bleiben sie stehen und schimpfen
+func raus(a:Fahrzeug,flieht:bool,ruf_:="")->Passant:
+	var erster:Passant=null;var l:Array[Figur]=[];if a.insasse:l.append(a.insasse)
+	l.append_array(a.mitfahrer);var i:=0
+	for f in l:
+		if not is_instance_valid(f):continue
+		var m:=f.modell;var p:=a.ausstieg() if i==0 else a.global_transform*Vector3(float(a.d.W)+.6+.3*i,0,.2*i);p.y=Spiel.welt.boden_y(p.x,p.z);i+=1
+		if m.begins_with("Police"):continue
+		var q:=Passant.neu(m);Spiel.leute.add_child(q);q.setze(p,a.rotation.y);Spiel.leute.leute.append(q);q.t=Passant.T.WEG;if erster==null:erster=q
+		if flieht:q.fliehe.call_deferred(a.global_position)
+		else:Spiel.leute.neuer_weg.call_deferred(q);q._warte=randf_range(6.0,9.0);q.schau(Spiel.spieler.global_position)
+	a.leeren();_freigeben(a);if a.verkehr.has("p"):a.verkehr={}
+	a.frei=true;a.freeze=false
+	if erster and ruf_!="":Spiel.ruf(erster,ruf_)
+	return erster
+## Blechschaden: Kleine Rempler werden angehupt, nach einem kraeftigen steigt der Fahrer aus
+func unfall(a:Fahrzeug,rel:float)->void:
+	if rel<7.0:a.hupen();return
+	raus(a,rel>15.0,["Mein Auto! Das war mal gerade!","Wo hast du denn fahren gelernt? Auf dem Autoscooter?","Das bezahlst du! In Raten!","Rechts vor links! RECHTS! VOR! LINKS!","Der war fast abbezahlt!"].pick_random())
+func fahrer_ko(a:Fahrzeug)->void:
+	var war_fest:=a.has_meta("fest");raus(a,true);if war_fest:a.verkehr={}
+	Spiel.vergehen("schuss",a.global_position)
+## Schuesse in der Naehe: Autos geben Gas
+func schreck(o:Vector3,r:float)->void:
+	for a in autos:
+		if is_instance_valid(a) and not a.verkehr.is_empty() and a.verkehr.has("p") and not a.verkehr.has("eile") and a.global_position.distance_to(o)<r:
+			var b:=a as Fahrzeug;b.verkehr["eile"]=1.9;get_tree().create_timer(randf_range(6.0,10.0),false).timeout.connect(func():if is_instance_valid(b):b.verkehr.erase("eile"))
+			if randf()<.4:b.hupen()
 ## Das Auto, das auf Parkplatz i steht (l: x, y, z, Drehung)
 static func parkauto(i:int,l:Array)->Fahrzeug:
 	var a:=Fahrzeug.neu(["kombi","klein","limousine","klein","kombi","lieferwagen"][hash(i*31)%6],hash(i*17)%10);a.transform=Transform3D(Basis(Vector3.UP,l[3]+PI),Vector3(l[0],l[1]+.12,l[2]));return a
@@ -229,7 +262,7 @@ func neu_ordnen()->void:
 func nimm(a:Fahrzeug)->void:
 	var s:=Spiel.spieler
 	if a.insasse and a.fahrer==null:
-		var m:=a.insasse.modell;var p:=a.ausstieg();a.insasse.queue_free();a.insasse=null;var l:=Passant.neu(m);Spiel.leute.add_child(l);l.setze(p,a.rotation.y);Spiel.leute.leute.append(l);l.t=Passant.T.WEG;l.fliehe.call_deferred(s.global_position);Spiel.ruf(l,["He! Mein Auto!","Hilfe! Diebstahl!","Das ist doch nicht zu fassen!"][randi()%3]);Spiel.vergehen("autodiebstahl",p)
+		var p:=a.ausstieg();raus(a,true,["He! Mein Auto!","Hilfe! Diebstahl!","Das ist doch nicht zu fassen!"][randi()%3]);Spiel.vergehen("autodiebstahl",p)
 	elif a.has_meta("park") and not a.gestohlen:Spiel.vergehen("autoknacken",a.global_position)
 	_freigeben(a);a.gestohlen=true;s.einsteigen(a)
 func naechstes_auto(p:Vector3,w:=2.9)->Fahrzeug:

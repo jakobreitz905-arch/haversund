@@ -157,14 +157,14 @@ func _zielen_pruefen(dt:float)->void:
 	var v:=Vector2(velocity.x,velocity.z).length();streuung=lerpf(streuung,.006+.012*v/1.7+(.0 if geduckt>.5 else .003),1.0-exp(-dt*5.0))
 	if zielt:_zielpunkt()
 func _zielpunkt()->void:
-	var c:=kamera.c;var von:=c.global_position;var ri:=-c.global_basis.z;var q:=PhysicsRayQueryParameters3D.create(von+ri*.8,von+ri*90.0,1|2|4|8,[get_rid()]);var h:=get_world_3d().direct_space_state.intersect_ray(q)
+	var c:=kamera.c;var von:=c.global_position;var ri:=-c.global_basis.z;var q:=PhysicsRayQueryParameters3D.create(von+ri*.8,von+ri*90.0,1|2|4|8,_ausnahmen());var h:=get_world_3d().direct_space_state.intersect_ray(q)
 	ziel_punkt=h.position if not h.is_empty() else von+ri*90.0;ziel_objekt=h.collider if not h.is_empty() else null
 ## Zieht die Kamera beim Anlegen sanft auf den naechsten Gegner in der Bildmitte
 func _zielhilfe()->void:
 	if not Einstellungen.hilfe_zielen or not Eingabe.controller:return
 	var best:Mensch=null;var bw:=.30
 	for g in get_tree().get_nodes_in_group("gegner"):
-		if g.ko or g.global_position.distance_to(global_position)>45.0:continue
+		if g.ko or g.global_position.distance_to(global_position)>(70.0 if auto else 45.0):continue
 		var d:Vector3=(g.brust()-kamera.c.global_position).normalized();var w:=d.angle_to(kamera.vorn())
 		if w<bw and sicht(g):bw=w;best=g
 	if best:
@@ -348,7 +348,8 @@ func einsteigen(f:Fahrzeug)->void:
 	z=Z.AUTO;auto=f;zielt=false;waffe_nehmen("faust");fig.ziele(0,0);fig.koerper.ziel_menge=0.0;fig.koerper.unten=0.0;_unten=0.0;hoehe_setzen(0.0);collision_layer=0;kaps.disabled=true;fig.zustand("fahren",.2);f.fahrer_rein(self);kamera.ziel=f;kamera.modus=Kamera.M.AUTO;kamera.gier=atan2(f.global_basis.z.x,f.global_basis.z.z);lampe=false;_lampe.visible=false
 func aussteigen(sofort:=false)->void:
 	if auto==null:return
-	var f:=auto;auto=null;f.fahrer_raus();fig.koerper.hand_menge=0.0;collision_layer=2;kaps.disabled=false
+	var f:=auto;auto=null;f.fahrer_raus();fig.koerper.hand_menge=0.0;fig.koerper.hand_bezug=null;fig.koerper.hand_zeigt=Vector3.ZERO;fig.koerper.neigung=0.0;if zielt:zielt=false;waffe_nehmen("faust")
+	collision_layer=2;kaps.disabled=false
 	naechstes={};_interakt_t=.3   # sonst steigt derselbe Knopfdruck gleich wieder ein
 	var p:=f.ausstieg();global_position=p;var g:=atan2(f.global_basis.z.x,f.global_basis.z.z);rotation=Vector3(0,g,0);ziel_blick=g;z=Z.FREI;fig.zustand("",.25);velocity=f.linear_velocity*(.0 if sofort else .25);velocity.y=0;reset_physics_interpolation();kamera.ziel=self;kamera.modus=Kamera.M.FOLGEN
 # ---- Fahrrad ---------------------------------------------------------------
@@ -414,10 +415,35 @@ func _auto_richten()->void:
 		for a in Spiel.verkehr.autos:if is_instance_valid(a) and a!=auto and a.global_position.distance_to(p)<5.5:frei=false
 		if not frei:continue
 		var r:=Verkehr.punkt(q,o+1.5)-p;auto.global_transform=Transform3D(Basis(Vector3.UP,atan2(-r.x,-r.z)),p+Vector3.UP*.35);auto.linear_velocity=Vector3.ZERO;auto.angular_velocity=Vector3.ZERO;auto.reset_physics_interpolation();_klemmt=0.0;return
+func _ausnahmen()->Array[RID]:
+	var l:Array[RID]=[get_rid()];if auto:l.append(auto.get_rid())
+	return l
+## Aus dem fahrenden Auto zielen und schiessen. Maus: rechts zielen, links schiessen. Controller: L halten, Y schiesst (ZL und ZR sind Bremse und Gas)
+func _auto_waffe(dt:float)->void:
+	var will:=hat_waffe("pistole") and (Eingabe.gedrueckt("ducken") if Eingabe.controller else Eingabe.gedrueckt("zielen")) and auto.global_basis.y.y>.5
+	if will!=zielt:
+		zielt=will;waffe_nehmen("pistole" if will else "faust");fig.koerper.hand_zeigt=Vector3.ZERO;_abzug=0.0
+		if will:_zielhilfe()
+	if not zielt:return
+	_zielpunkt();var k:=fig.koerper;var schulter:=global_transform*Vector3(.06,1.02,.02);var ri:=(ziel_punkt-schulter).normalized();var l:=auto.global_basis.inverse()*ri
+	# Der Arm geht durchs Seitenfenster, nach vorn an der Scheibe vorbei
+	k.hand_bezug=null;k.hand_menge=1.0;k.hand_l=auto.global_transform*auto.lenkrad(-1.0);k.hand_r=schulter+(ri+auto.global_basis*Vector3(-.55 if l.x<.35 else .15,.10,0)).normalized()*.50;k.hand_zeigt=ri;k.blick_ziel=ziel_punkt
+	streuung=lerpf(streuung,.010+.0008*auto.linear_velocity.length(),1.0-exp(-dt*5.0))
+	if Eingabe.eben("laden") and _klemmt<2.0:_auto_laden()
+	if Eingabe.eben("schlagen") or (not Eingabe.controller and Eingabe.eben("schiessen")):_abzug=.2
+	if _abzug<=0.0 or _schuss_t>0.0 or lade_t>0.0:return
+	_abzug=0.0
+	if magazin<=0:Ton.spiele("leer",-6.0);_schuss_t=.25;_auto_laden();return
+	var h:=schuss(ziel_punkt,streuung,1|2|4|8);streuung=minf(streuung+.018,.07);kamera.ruck(.10);Eingabe.ruettle(.3,.5,.10);Spiel.schuss_gefallen.emit(global_position)
+	if h.get("mensch",false):Spiel.hud.treffer(h.get("kopf",false))
+	elif h.get("collider") is Fahrzeug:Spiel.hud.treffer(false)
+func _auto_laden()->void:
+	if lade_t>0.0 or magazin>=12 or munition<=0:return
+	lade_t=1.6;Ton.spiele("laden",-6.0)
 func _im_auto(dt:float)->void:
 	if not is_instance_valid(auto):aussteigen(true);return
-	var t:=auto.sitz();global_transform=t;fig.koerper.hand_l=auto.lenkrad(-1.0);fig.koerper.hand_r=auto.lenkrad(1.0);fig.koerper.hand_menge=1.0;fig.fern=1.0;kamera.auto_v=auto.linear_velocity.length()
-	auto.steuern(Eingabe.staerke("gas")-Eingabe.staerke("bremse"),Eingabe.lauf().x,Eingabe.gedrueckt("handbremse"))
+	var t:=auto.sitz();global_transform=t;fig.fern=1.0;kamera.auto_v=auto.linear_velocity.length()
+	_auto_waffe(dt);auto.steuern(Eingabe.staerke("gas")-Eingabe.staerke("bremse"),Eingabe.lauf().x,Eingabe.gedrueckt("handbremse"))
 	if Eingabe.eben("hupe"):auto.hupen()
 	_klemmt=_klemmt+dt if maxf(Eingabe.staerke("gas"),Eingabe.staerke("bremse"))>.5 and auto.linear_velocity.length()<.7 else maxf(0.0,_klemmt-dt*1.5)
 	if _klemmt>2.6:
@@ -426,7 +452,8 @@ func _im_auto(dt:float)->void:
 	if Eingabe.eben("licht"):auto.licht_an=not auto.licht_an;Ton.spiele("schalter",-10.0)
 	if Eingabe.eben("waffe") and Spiel.radio:Spiel.radio.weiter()
 	if Eingabe.eben("aktion") and auto.linear_velocity.length()<6.0 and not Spiel.auto_gesperrt:aussteigen()
-	_ruhe_t=0.0;fig.koerper.blick_ziel=Vector3.INF
+	_ruhe_t=0.0
+	if not zielt:fig.koerper.blick_ziel=Vector3.INF
 # ---- festgehalten (Gespraech, Zwischenszene) ------------------------------
 func _festgehalten(dt:float)->void:
 	var v:=Vector3.ZERO

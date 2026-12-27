@@ -3,6 +3,20 @@ class_name Streifenwagen extends Node
 var auto:Fahrzeug;var modus:="jagd"  # jagd, flucht, ziel
 var ziel:Node3D;var route:PackedVector3Array=[];var ri:=0;var _t:=0.0;var _steck:=0.0;var _rueck:=0.0;var tempo:=17.0;var fertig:=false;var ruhe:=0.0;var ziel_ort:=Vector3.INF
 var _halt_t:=0.0;var eng:PackedByteArray=[] # 1 = enger Weg ueber Hof oder Hafenflaeche
+var _feuer_t:=2.5
+## Ab dieser Fahndungsstufe wird gerammt und aus dem Fenster geschossen; waehrend der Auftraege und auf Leicht erst spaeter
+static func hart()->int:return 3+(1 if Einstellungen.schwer==0 else 0)+(1 if Spiel.auftraege and Spiel.auftraege.aktiv else 0)
+func _schiessen(dt:float,s:Spieler,d:float)->void:
+	_feuer_t-=dt
+	if _feuer_t>0.0 or d>36.0 or d<3.0 or s.ko or auto.mitfahrer.is_empty():return
+	_feuer_t=randf_range(1.0,2.1);var von:=auto.global_transform*Vector3(float(auto.d.W)+.12,1.12,-.35);var drin:=s.auto!=null;var zi:=(s.auto.global_position+Vector3.UP*.85) if drin else s.brust()
+	var tempo_:=s.auto.linear_velocity.length() if drin else s.velocity.length();var trifft_:=randf()<clampf(.26+.06*Spiel.fahndung-tempo_*.008,.08,.6)
+	if not trifft_:zi+=Vector3(randf_range(-1.6,1.6),randf_range(-.4,1.1),randf_range(-1.6,1.6))
+	var ri:=(zi-von).normalized();Wirkung.muendungsfeuer(von,ri);Ton.spiele3d("schuss",von,2.0,randf_range(.92,1.04),70.0);Wirkung.spur(von,zi if trifft_ else von+ri*70.0)
+	if not trifft_:return
+	if drin:
+		s.auto.schaden(10.0,auto,"schuss",s.auto.global_transform*Vector3(randf_range(-.7,.7),randf_range(.45,1.2),float(s.auto.d.L)*.45));if randf()<.3:s.schaden(9.0,auto,"schuss",zi)
+	else:s.schaden(8.0,auto,"schuss",zi)
 static func neu(a:Fahrzeug,m:="jagd")->Streifenwagen:
 	var s:=Streifenwagen.new();s.auto=a;s.modus=m;a.add_child(s);a.befreien();a.fahrer=null;a.verkehr={"ki":true};return s
 func _physics_process(dt:float)->void:
@@ -25,6 +39,11 @@ func _physics_process(dt:float)->void:
 	if not direkt and ri<route.size()-1:
 		var a:=(route[ri]-p);a.y=0;var b:=route[mini(ri+2,route.size()-1)]-route[ri];b.y=0;if b.length()>.5 and a.length()>.5:var k:=a.normalized().angle_to(b.normalized());if a.length()<8.0+absf(v)*1.1:soll=minf(soll,lerpf(tempo,6.0,clampf(k/1.2,0.0,1.0)))
 	var abst:=4.5 if (ziel is Spieler and (ziel as Spieler).auto) else 9.0
+	if direkt and modus=="jagd" and ziel is Spieler and Spiel.fahndung>=hart():
+		var s:=ziel as Spieler;_schiessen(dt,s,d)
+		# Rammen: auf das Heck des Fluchtwagens zielen, damit er sich dreht
+		if s.auto and s.auto.linear_velocity.length()>5.0:
+			abst=0.0;var hk:=s.auto.global_transform*Vector3(signf((s.auto.global_transform.affine_inverse()*p).x+.01)*.7,0,float(s.auto.d.L)*.42)+s.auto.linear_velocity*clampf(d/26.0,0.0,1.0);l=auto.global_transform.affine_inverse()*hk;w=atan2(l.x,-l.z);lenk=clampf(w*2.1,-1.0,1.0);soll=tempo*1.12*clampf(1.2-absf(w),.35,1.0)
 	if direkt and d<abst+absf(v)*.45:soll=0.0 if d<abst else minf(soll,6.0)
 	if _rueck>0.0:_rueck-=dt;auto.steuern(-1.0,-lenk,false);return
 	if soll>3.0 and absf(v)<.8:_steck+=dt

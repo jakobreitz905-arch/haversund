@@ -12,7 +12,7 @@ var ik:=-1;var ih:=-1;var ikf:=-1;var iw:=-1;var i1:=-1;var i2:=-1;var ihr:=-1;v
 var vk:=Vector3.ZERO;var vh:=Vector3.ZERO;var lauf_l:=Vector3.ZERO;var rng:=RandomNumberGenerator.new()
 var lid_rest:Array[Transform3D]=[]
 ## Haende an Weltpunkte fuehren (Lenkrad, Kante): Menge 0..1
-var hand_l:=Vector3.ZERO;var hand_r:=Vector3.ZERO;var hand_menge:=0.0;var _hm:=0.0
+var hand_l:=Vector3.ZERO;var hand_r:=Vector3.ZERO;var hand_menge:=0.0;var hand_bezug:Node3D=null;var hand_zeigt:=Vector3.ZERO;var _hm:=0.0
 var fuss_l:=0.0;var fuss_r:=0.0;var huefte:=0.0 # Fussanpassung an Stufen und Schraegen
 var _arm_i:={}
 func einrichten(fig:Figur)->void:
@@ -40,10 +40,11 @@ func _process_modification_with_delta(dt:float)->void:
 			_drehe_global(s,i1 if k==0 else i2,Quaternion.IDENTITY.slerp(q,ziel_menge*(1.0 if k==1 else .6)))
 	_hm=lerpf(_hm,hand_menge,1.0-exp(-dt*14.0))
 	if _hm>.02:
-		var inv:=s.global_transform.affine_inverse()
+		var inv:=s.global_transform.affine_inverse();if hand_bezug and is_instance_valid(hand_bezug):inv=inv*hand_bezug.global_transform
 		for x in [["L",hand_l,Vector3(-.6,-.9,.35)],["R",hand_r,Vector3(.6,-.9,.35)]]:
 			if not _arm_i.has(x[0]):_arm_i[x[0]]=[s.find_bone("Bip01 %s UpperArm"%x[0]),s.find_bone("Bip01 %s Forearm"%x[0]),s.find_bone("Bip01 %s Hand"%x[0])]
 			var i:Array=_arm_i[x[0]];_glied(s,i[0],i[1],i[2],inv*(x[1] as Vector3),x[2],_hm)
+		if hand_zeigt!=Vector3.ZERO:_drehe_global(s,ihr,Quaternion((s.get_bone_global_pose(ihr).basis*lauf_l).normalized(),(s.global_basis.inverse()*hand_zeigt).normalized()))
 	if not nah:return
 	var zb:=Vector2.ZERO
 	if blick_ziel!=Vector3.INF:
